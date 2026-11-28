@@ -13,7 +13,6 @@ namespace SshDeck;
 
 public partial class MainWindow : Window
 {
-    bool _loadingLang;
 
     public MainWindow()
     {
@@ -26,11 +25,8 @@ public partial class MainWindow : Window
         LeftCol.Width = new GridLength(st.LeftPanelWidth);
         RightCol.Width = new GridLength(st.RightPanelWidth);
 
-        _loadingLang = true;
-        LangBox.ItemsSource = Loc.Languages.Select(l => new { l.Code, l.Name }).ToList();
-        LangBox.SelectedValue = Loc.Current;
-        FillThemeBox();
-        _loadingLang = false;
+        BuildThemeMenu();
+        BuildLangMenu();
 
         var v = typeof(MainWindow).Assembly.GetName().Version;
         Title = $"SshDeck {v?.Major}.{v?.Minor}.{v?.Build}";
@@ -473,6 +469,7 @@ public partial class MainWindow : Window
     {
         _broadcast = on;
         BcToggle.IsChecked = on;
+        MiBroadcast.IsChecked = on;
         foreach (var (_, view, box) in TabParts())
         {
             box.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
@@ -697,6 +694,12 @@ public partial class MainWindow : Window
         else MessageBox.Show(this, Loc.T("Files_NoTab"), "SFTP", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
+    void Appearance_Click(object sender, RoutedEventArgs e) =>
+        AppearanceDialog.Show(this, () =>
+        {
+            foreach (var (_, view, _) in TabParts()) view.ApplyAppearance();
+        });
+
     void ChangeFont(int delta)
     {
         var s = AppData.Settings;
@@ -706,33 +709,87 @@ public partial class MainWindow : Window
         AppData.SaveSettings();
     }
 
-    void LangBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    // ================= Menu =================
+
+    void BuildThemeMenu()
     {
-        if (_loadingLang || LangBox.SelectedValue is not string code) return;
+        MiTheme.Items.Clear();
+        foreach (var m in Theme.Modes)
+        {
+            var mode = m;
+            var mi = new MenuItem { Header = Loc.T("Theme_" + m), IsCheckable = true, IsChecked = m == Theme.Current };
+            mi.Click += (_, _) =>
+            {
+                Theme.Apply(mode);
+                AppData.Settings.Theme = mode;
+                AppData.SaveSettings();
+                BuildThemeMenu();
+            };
+            MiTheme.Items.Add(mi);
+        }
+    }
+
+    void BuildLangMenu()
+    {
+        MiLang.Items.Clear();
+        foreach (var (code, name) in Loc.Languages)
+        {
+            var c = code;
+            var mi = new MenuItem { Header = name, IsCheckable = true, IsChecked = code == Loc.Current };
+            mi.Click += (_, _) => SetLanguage(c);
+            MiLang.Items.Add(mi);
+        }
+    }
+
+    void SetLanguage(string code)
+    {
         Loc.Apply(code);
         AppData.Settings.Language = code;
         AppData.SaveSettings();
         if (BuiltInCommands.Relocalize(AppData.Commands)) AppData.SaveCommands();
         RefreshCommands();
         UpdateBroadcastUi();
-        _loadingLang = true;
-        FillThemeBox(); // theme names are translated too
-        _loadingLang = false;
+        BuildThemeMenu(); // theme names are translated too
+        BuildLangMenu();
     }
 
-    void FillThemeBox()
+    /// <summary>The Terminal menu acts on the active tab: enable what makes sense there.</summary>
+    void TermMenu_Opened(object sender, RoutedEventArgs e)
     {
-        ThemeBox.ItemsSource = Theme.Modes.Select(m => new { Code = m, Name = Loc.T("Theme_" + m) }).ToList();
-        ThemeBox.SelectedValue = Theme.Current;
+        var t = ActiveTerminal;
+        MiFiles.IsEnabled = t != null && !t.Session.IsSerial;
+        MiSearch.IsEnabled = t != null;
+        MiLog.IsEnabled = t != null;
+        MiLog.IsChecked = t?.IsLogging == true;
+        MiReconnect.IsEnabled = t?.State == TabState.Disconnected;
+        MiBroadcast.IsChecked = _broadcast;
     }
 
-    void ThemeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    void MiBroadcast_Click(object sender, RoutedEventArgs e) => SetBroadcast(MiBroadcast.IsChecked);
+    void MiSearch_Click(object sender, RoutedEventArgs e) => ActiveTerminal?.OpenSearch();
+    void MiReconnect_Click(object sender, RoutedEventArgs e) => ActiveTerminal?.Reconnect();
+
+    void MiLog_Click(object sender, RoutedEventArgs e)
     {
-        if (_loadingLang || ThemeBox.SelectedValue is not string mode || mode == Theme.Current) return;
-        Theme.Apply(mode);
-        AppData.Settings.Theme = mode;
-        AppData.SaveSettings();
+        if (ActiveTerminal is not { } t) return;
+        if (t.IsLogging) t.StopLog(); else t.StartLog();
     }
+
+    void QuickFocus_Click(object sender, RoutedEventArgs e)
+    {
+        QuickBox.Focus();
+        if (QuickBox.Template.FindName("PART_EditableTextBox", QuickBox) is TextBox tb) tb.SelectAll();
+    }
+
+    void Exit_Click(object sender, RoutedEventArgs e) => Close();
+
+    void OpenLogFolder_Click(object sender, RoutedEventArgs e)
+    {
+        System.IO.Directory.CreateDirectory(TerminalView.LogFolder);
+        Process.Start(new ProcessStartInfo("explorer.exe", TerminalView.LogFolder) { UseShellExecute = true });
+    }
+
+    void KnownHosts_Click(object sender, RoutedEventArgs e) => KnownHostsDialog.Show(this);
 
     void OpenDataFolder_Click(object sender, RoutedEventArgs e)
     {

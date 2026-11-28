@@ -272,4 +272,41 @@
     <sys:String x:Key="Session_ProxyHint" xml:space="preserve">Ha ebből a hálózatból csak proxyn át lehet kimenni. Ugrógépes kapcsolatnál a proxyt az első gép (az ugrógép) beállításai adják. A proxy jelszavát a Windows titkosítva tárolja; üresen hagyva megmarad a mentett.</sys:String>
     <sys:String x:Key="Session_ErrProxyHost" xml:space="preserve">Add meg a proxy címét.</sys:String>
     <sys:String x:Key="Proxy_None" xml:space="preserve">nincs</sys:String>
+    <sys:String x:Key="Tb_KnownHosts" xml:space="preserve">🔑 Szerverkulcsok</sys:String>
+    <sys:String x:Key="Tb_KnownHostsTip" xml:space="preserve">Az elfogadott szerverkulcsok listája (mint az OpenSSH known_hosts): megtekintés, ujjlenyomat másolása, törlés.</sys:String>
+    <sys:String x:Key="Kh_Title" xml:space="preserve">Elfogadott szerverkulcsok</sys:String>
+    <sys:String x:Key="Kh_Help" xml:space="preserve">Ezekben a szerverekben bízol meg: csatlakozáskor a program ellenőrzi, hogy a szerver kulcsa egyezik-e az itt mentettel. Ha egy szervert újratelepítettek vagy kicserélték a kulcsát, töröld innen a régi bejegyzést – a következő csatlakozáskor újra rákérdez, mint egy új gépnél.</sys:String>
+    <sys:String x:Key="Kh_ColHost" xml:space="preserve">Gép:port</sys:String>
+    <sys:String x:Key="Kh_ColType" xml:space="preserve">Kulcs típusa</sys:String>
+    <sys:String x:Key="Kh_ColFp" xml:space="preserve">Ujjlenyomat (SHA256)</sys:String>
+    <sys:String x:Key="Kh_ColDate" xml:space="preserve">Elfogadva</sys:String>
+    <sys:String x:Key="Kh_ColUsed" xml:space="preserve">Kapcsolatok</sys:String>
+    <sys:String x:Key="Kh_Copy" xml:space="preserve">Ujjlenyomat másolása</sys:String>
+    <sys:String x:Key="Kh_Delete" xml:space="preserve">Törlés (Del)</sys:String>
+    <sys:String x:Key="Kh_Close" xml:space="preserve">Bezárás</sys:String>
+    <sys:String x:Key="Kh_Count" xml:space="preserve">{0} látszik / összesen {1}</sys:String>
+    <sys:String x:Key="Kh_DeleteQ" xml:space="preserve">Törlöd ezeket a szerverkulcsokat?&#x0a;&#x0a;{0}&#x0a;&#x0a;A következő csatlakozáskor a program újra rákérdez, megbízol-e a szerverben.</sys:String>
+    <sys:String x:Key="Tb_Appearance" xml:space="preserve">🎨 Megjelenés</sys:String>
+    <sys:String x:Key="Tb_AppearanceTip" xml:space="preserve">A terminál betűtípusa, mérete, színsémája és kurzora</sys:String>
+    <sys:String x:Key="App_Title" xml:space="preserve">Terminál megjelenése</sys:String>
+    <sys:String x:Key="App_Font" xml:space="preserve">Betűtípus:</sys:String>
+    <sys:String x:Key="App_Size" xml:space="preserve">Betűméret:</sys:String>
+    <sys:String x:Key="App_Scheme" xml:space="preserve">Színséma:</sys:String>
+    <sys:String x:Key="App_SchemeAuto" xml:space="preserve">Automatikus (a sötét/világos módhoz igazodik)</sys:String>
+    <sys:String x:Key="App_Cursor" xml:space="preserve">Kurzor:</sys:String>
+    <sys:String x:Key="App_CurBlock" xml:space="preserve">Blokk ▮</sys:String>
+    <sys:String x:Key="App_CurBar" xml:space="preserve">Vonal ▏</sys:String>
+    <sys:String x:Key="App_CurUnderline" xml:space="preserve">Aláhúzás ▁</sys:String>
+    <sys:String x:Key="App_Blink" xml:space="preserve">Villog</sys:String>
+    <sys:String x:Key="Mn_Connection" xml:space="preserve">Kapcsolat</sys:String>
+    <sys:String x:Key="Mn_Terminal" xml:space="preserve">Terminál</sys:String>
+    <sys:String x:Key="Mn_View" xml:space="preserve">Nézet</sys:String>
+    <sys:String x:Key="Mn_Tools" xml:space="preserve">Eszközök</sys:String>
+    <sys:String x:Key="Mn_Help" xml:space="preserve">Súgó</sys:String>
+    <sys:String x:Key="Mn_QuickConnect" xml:space="preserve">Gyors csatlakozás</sys:String>
+    <sys:String x:Key="Mn_Exit" xml:space="preserve">Kilépés</sys:String>
+    <sys:String x:Key="Mn_Broadcast" xml:space="preserve">Több fülre gépelés</sys:String>
+    <sys:String x:Key="Mn_FontBigger" xml:space="preserve">Nagyobb betű</sys:String>
+    <sys:String x:Key="Mn_FontSmaller" xml:space="preserve">Kisebb betű</sys:String>
+    <sys:String x:Key="Mn_Language" xml:space="preserve">Nyelv</sys:String>
 </ResourceDictionary>

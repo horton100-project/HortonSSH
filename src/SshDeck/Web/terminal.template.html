@@ -45,8 +45,7 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
   const LIGHT = { background: '#ffffff', foreground: '#1e1e1e', cursor: '#1e1e1e', cursorAccent: '#ffffff', selectionBackground: '#add6ff',
     black: '#000000', red: '#cd3131', green: '#107c10', yellow: '#949800', blue: '#0451a5', magenta: '#bc05bc', cyan: '#0598bc', white: '#555555',
     brightBlack: '#666666', brightRed: '#cd3131', brightGreen: '#14ce14', brightYellow: '#b5ba00', brightBlue: '#0451a5', brightMagenta: '#bc05bc', brightCyan: '#0598bc', brightWhite: '#a5a5a5' };
-  const setTheme = (dark) => {
-    const th = dark ? DARK : LIGHT;
+  const setTheme = (th, dark) => {
     term.options.theme = th;
     document.documentElement.style.background = document.body.style.background = th.background;
     const st = document.documentElement.style;
@@ -140,9 +139,17 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
     switch (m.t) {
       case 'out': term.write(m.d); break;
       case 'focus': term.focus(); break;
-      case 'font': term.options.fontSize = m.size; doFit(); break;
+      case 'font':
+        if (m.size) term.options.fontSize = m.size;
+        if (m.family) term.options.fontFamily = "'" + String(m.family).replace(/'/g, '') + "', 'Cascadia Mono', Consolas, 'Courier New', monospace";
+        doFit();
+        break;
+      case 'cursor':
+        if (m.style) term.options.cursorStyle = m.style;
+        term.options.cursorBlink = !!m.blink;
+        break;
       case 'clear': term.clear(); break;
-      case 'theme': setTheme(!!m.dark); break;
+      case 'theme': setTheme(m.theme || (m.dark ? DARK : LIGHT), !!m.dark); break;
       case 'search': openSearch(); break;
       case 'labels': sq.placeholder = m.search || ''; break;
     }

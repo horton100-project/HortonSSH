@@ -189,6 +189,13 @@ public sealed class AppSettings
     public double LeftPanelWidth { get; set; } = 230;
     public double RightPanelWidth { get; set; } = 300;
     public int FontSize { get; set; } = 14;
+    /// <summary>Terminal font family (a monospace font installed on the PC).</summary>
+    public string TerminalFont { get; set; } = "Cascadia Mono";
+    /// <summary>Terminal color scheme id (TerminalSchemes), "auto" = follows light/dark mode.</summary>
+    public string TerminalScheme { get; set; } = "auto";
+    /// <summary>block | bar | underline</summary>
+    public string CursorStyle { get; set; } = "block";
+    public bool CursorBlink { get; set; } = true;
     /// <summary>"System", "Dark" or "Light".</summary>
     public string Theme { get; set; } = "System";
     /// <summary>Folder of the session logs. Empty = Documents\\SshDeck\\Logs.</summary>

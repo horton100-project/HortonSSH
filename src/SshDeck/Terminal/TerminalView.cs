@@ -69,15 +69,23 @@ public sealed class TerminalView : Grid, IDisposable
         Theme.Changed += OnThemeChanged;
     }
 
-    void SetWebBackground() =>
-        _web.DefaultBackgroundColor = Theme.IsDark
-            ? System.Drawing.Color.FromArgb(0x1e, 0x1e, 0x1e)
-            : System.Drawing.Color.White;
-
-    void OnThemeChanged()
+    void SetWebBackground()
     {
+        var (r, g, b) = TerminalSchemes.Rgb(TerminalSchemes.Effective().Background);
+        _web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(r, g, b);
+    }
+
+    void OnThemeChanged() => ApplyAppearance(); // the "auto" scheme follows light/dark mode
+
+    /// <summary>Sends font, colors and cursor from the settings to the terminal page.</summary>
+    public void ApplyAppearance()
+    {
+        var st = AppData.Settings;
+        var sch = TerminalSchemes.Effective();
         SetWebBackground();
-        PostJson(new { t = "theme", dark = Theme.IsDark });
+        PostJson(new { t = "theme", dark = sch.Dark, theme = sch.Colors });
+        PostJson(new { t = "font", size = st.FontSize, family = st.TerminalFont });
+        PostJson(new { t = "cursor", style = st.CursorStyle, blink = st.CursorBlink });
     }
 
     Window? Owner => Window.GetWindow(this) ?? Application.Current.MainWindow;
@@ -109,8 +117,7 @@ public sealed class TerminalView : Grid, IDisposable
                 _cols = (uint)m.GetProperty("cols").GetInt32();
                 _rows = (uint)m.GetProperty("rows").GetInt32();
                 _ready = true;
-                PostJson(new { t = "font", size = AppData.Settings.FontSize });
-                PostJson(new { t = "theme", dark = Theme.IsDark });
+                ApplyAppearance();
                 PostJson(new { t = "labels", search = Loc.T("Term_SearchPh") });
                 _ = ConnectAsync();
                 break;

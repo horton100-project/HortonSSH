@@ -272,4 +272,41 @@
     <sys:String x:Key="Session_ProxyHint" xml:space="preserve">When this network can only go out through a proxy. With jump hosts, the proxy of the first machine (the jump host) is used. The proxy password is stored encrypted by Windows; leave it empty to keep the saved one.</sys:String>
     <sys:String x:Key="Session_ErrProxyHost" xml:space="preserve">Enter the proxy address.</sys:String>
     <sys:String x:Key="Proxy_None" xml:space="preserve">none</sys:String>
+    <sys:String x:Key="Tb_KnownHosts" xml:space="preserve">🔑 Host keys</sys:String>
+    <sys:String x:Key="Tb_KnownHostsTip" xml:space="preserve">The trusted server host keys (like OpenSSH known_hosts): view, copy fingerprint, delete.</sys:String>
+    <sys:String x:Key="Kh_Title" xml:space="preserve">Trusted host keys</sys:String>
+    <sys:String x:Key="Kh_Help" xml:space="preserve">You trust these servers: when connecting, SshDeck checks that the server key matches the one saved here. If a server was reinstalled or its key was replaced, delete the old entry here – you will be asked again on the next connection, as with a new server.</sys:String>
+    <sys:String x:Key="Kh_ColHost" xml:space="preserve">Host:port</sys:String>
+    <sys:String x:Key="Kh_ColType" xml:space="preserve">Key type</sys:String>
+    <sys:String x:Key="Kh_ColFp" xml:space="preserve">Fingerprint (SHA256)</sys:String>
+    <sys:String x:Key="Kh_ColDate" xml:space="preserve">Trusted on</sys:String>
+    <sys:String x:Key="Kh_ColUsed" xml:space="preserve">Sessions</sys:String>
+    <sys:String x:Key="Kh_Copy" xml:space="preserve">Copy fingerprint</sys:String>
+    <sys:String x:Key="Kh_Delete" xml:space="preserve">Delete (Del)</sys:String>
+    <sys:String x:Key="Kh_Close" xml:space="preserve">Close</sys:String>
+    <sys:String x:Key="Kh_Count" xml:space="preserve">{0} shown / {1} in total</sys:String>
+    <sys:String x:Key="Kh_DeleteQ" xml:space="preserve">Delete these host keys?&#x0a;&#x0a;{0}&#x0a;&#x0a;On the next connection you will be asked again whether you trust the server.</sys:String>
+    <sys:String x:Key="Tb_Appearance" xml:space="preserve">🎨 Appearance</sys:String>
+    <sys:String x:Key="Tb_AppearanceTip" xml:space="preserve">Terminal font, size, color scheme and cursor</sys:String>
+    <sys:String x:Key="App_Title" xml:space="preserve">Terminal appearance</sys:String>
+    <sys:String x:Key="App_Font" xml:space="preserve">Font:</sys:String>
+    <sys:String x:Key="App_Size" xml:space="preserve">Font size:</sys:String>
+    <sys:String x:Key="App_Scheme" xml:space="preserve">Color scheme:</sys:String>
+    <sys:String x:Key="App_SchemeAuto" xml:space="preserve">Automatic (follows light/dark mode)</sys:String>
+    <sys:String x:Key="App_Cursor" xml:space="preserve">Cursor:</sys:String>
+    <sys:String x:Key="App_CurBlock" xml:space="preserve">Block ▮</sys:String>
+    <sys:String x:Key="App_CurBar" xml:space="preserve">Bar ▏</sys:String>
+    <sys:String x:Key="App_CurUnderline" xml:space="preserve">Underline ▁</sys:String>
+    <sys:String x:Key="App_Blink" xml:space="preserve">Blinking</sys:String>
+    <sys:String x:Key="Mn_Connection" xml:space="preserve">Connection</sys:String>
+    <sys:String x:Key="Mn_Terminal" xml:space="preserve">Terminal</sys:String>
+    <sys:String x:Key="Mn_View" xml:space="preserve">View</sys:String>
+    <sys:String x:Key="Mn_Tools" xml:space="preserve">Tools</sys:String>
+    <sys:String x:Key="Mn_Help" xml:space="preserve">Help</sys:String>
+    <sys:String x:Key="Mn_QuickConnect" xml:space="preserve">Quick connect</sys:String>
+    <sys:String x:Key="Mn_Exit" xml:space="preserve">Exit</sys:String>
+    <sys:String x:Key="Mn_Broadcast" xml:space="preserve">Type into several tabs</sys:String>
+    <sys:String x:Key="Mn_FontBigger" xml:space="preserve">Larger font</sys:String>
+    <sys:String x:Key="Mn_FontSmaller" xml:space="preserve">Smaller font</sys:String>
+    <sys:String x:Key="Mn_Language" xml:space="preserve">Language</sys:String>
 </ResourceDictionary>

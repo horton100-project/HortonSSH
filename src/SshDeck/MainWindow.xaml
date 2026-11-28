@@ -3,7 +3,46 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="SshDeck" Width="1400" Height="850" MinWidth="800" MinHeight="450">
     <DockPanel>
-        <!-- Toolbar -->
+        <!-- Menu: everything, grouped -->
+        <Menu DockPanel.Dock="Top" Padding="2,0">
+            <MenuItem Header="{DynamicResource Mn_Connection}">
+                <MenuItem Header="{DynamicResource Tb_NewSession}" Click="NewSession_Click"/>
+                <MenuItem Header="{DynamicResource Mn_QuickConnect}" Click="QuickFocus_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Tb_ImportPutty}" Click="ImportPutty_Click"/>
+                <MenuItem Header="{DynamicResource Tb_ImportFile}" Click="ImportFile_Click"/>
+                <MenuItem Header="{DynamicResource Tb_Export}" Click="Export_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Mn_Exit}" Click="Exit_Click"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Mn_Terminal}" SubmenuOpened="TermMenu_Opened">
+                <MenuItem x:Name="MiFiles" Header="{DynamicResource Tb_Files}" Click="Files_Click"/>
+                <MenuItem x:Name="MiBroadcast" Header="{DynamicResource Mn_Broadcast}" IsCheckable="True" InputGestureText="Ctrl+Shift+B" Click="MiBroadcast_Click"/>
+                <MenuItem x:Name="MiSearch" Header="{DynamicResource Menu_Search}" InputGestureText="Ctrl+Shift+F" Click="MiSearch_Click"/>
+                <MenuItem x:Name="MiLog" Header="{DynamicResource Menu_Log}" IsCheckable="True" Click="MiLog_Click"/>
+                <MenuItem x:Name="MiReconnect" Header="{DynamicResource Menu_Reconnect}" Click="MiReconnect_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Mn_FontBigger}" Click="FontPlus_Click"/>
+                <MenuItem Header="{DynamicResource Mn_FontSmaller}" Click="FontMinus_Click"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Mn_View}">
+                <MenuItem Header="{DynamicResource Tb_Appearance}" Click="Appearance_Click"/>
+                <MenuItem x:Name="MiTheme" Header="{DynamicResource Tb_Theme}"/>
+                <MenuItem x:Name="MiLang" Header="{DynamicResource Mn_Language}"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Mn_Tools}">
+                <MenuItem Header="{DynamicResource Tb_NewCommand}" Click="NewCommand_Click"/>
+                <MenuItem Header="{DynamicResource Tb_KnownHosts}" Click="KnownHosts_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Tb_DataFolder}" Click="OpenDataFolder_Click"/>
+                <MenuItem Header="{DynamicResource Menu_LogFolder}" Click="OpenLogFolder_Click"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Mn_Help}">
+                <MenuItem Header="{DynamicResource Tb_About}" Click="About_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- Toolbar: only the everyday buttons -->
         <Border DockPanel.Dock="Top" Background="Transparent" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="6,4">
             <DockPanel LastChildFill="False">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
@@ -12,25 +51,13 @@
                     <ComboBox x:Name="QuickBox" IsEditable="True" Width="210" Margin="0,0,2,0" ToolTip="{DynamicResource Quick_Tip}"
                               PreviewKeyDown="QuickBox_PreviewKeyDown"/>
                     <Button Click="QuickConnect_Click" Content="→" Width="30" Margin="0,0,12,0" ToolTip="{DynamicResource Quick_Go}"/>
-                    <Button Click="ImportPutty_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_ImportPutty}"/>
-                    <Button Click="ImportFile_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_ImportFile}"/>
-                    <Button Click="Export_Click" Padding="8,3" Margin="0,0,12,0" Content="{DynamicResource Tb_Export}"/>
-                    <Button Click="NewCommand_Click" Padding="8,3" Margin="0,0,12,0" Content="{DynamicResource Tb_NewCommand}"/>
-                    <TextBlock Text="{DynamicResource Tb_Font}" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <Button Click="FontMinus_Click" Content="A−" Width="30" Margin="0,0,2,0"/>
-                    <Button Click="FontPlus_Click" Content="A+" Width="30" Margin="0,0,12,0"/>
                     <Button Click="Files_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_Files}" ToolTip="{DynamicResource Tb_FilesTip}"/>
                     <ToggleButton x:Name="BcToggle" Click="BcToggle_Click" Padding="8,3" Margin="0,0,12,0" Content="{DynamicResource Tb_Broadcast}" ToolTip="{DynamicResource Tb_BroadcastTip}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                    <TextBlock Text="🌓" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="{DynamicResource Tb_Theme}"/>
-                    <ComboBox x:Name="ThemeBox" Width="120" Margin="0,0,12,0" SelectionChanged="ThemeBox_SelectionChanged"
-                              DisplayMemberPath="Name" SelectedValuePath="Code" ToolTip="{DynamicResource Tb_Theme}"/>
-                    <TextBlock Text="🌐" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <ComboBox x:Name="LangBox" Width="120" Margin="0,0,8,0" SelectionChanged="LangBox_SelectionChanged"
-                              DisplayMemberPath="Name" SelectedValuePath="Code"/>
-                    <Button Click="OpenDataFolder_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_DataFolder}"/>
-                    <Button Click="About_Click" Padding="8,3" Content="{DynamicResource Tb_About}"/>
+                    <Button Click="FontMinus_Click" Content="A−" Width="30" Margin="0,0,2,0" ToolTip="{DynamicResource Mn_FontSmaller}"/>
+                    <Button Click="FontPlus_Click" Content="A+" Width="30" Margin="0,0,4,0" ToolTip="{DynamicResource Mn_FontBigger}"/>
+                    <Button Click="Appearance_Click" Padding="8,3" Content="{DynamicResource Tb_Appearance}" ToolTip="{DynamicResource Tb_AppearanceTip}"/>
                 </StackPanel>
             </DockPanel>
         </Border>
