@@ -42,15 +42,22 @@ public static class Storage
         }
     }
 
+    /// <summary>Held while a data file is written or read for a backup.</summary>
+    public static readonly object FileLock = new();
+
     public static void Save<T>(string file, T data)
     {
         Directory.CreateDirectory(DataDir);
         var p = PathOf(file);
         var tmp = p + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(data, Opts), new UTF8Encoding(false));
-        // Atomic replace: a crash mid-write cannot destroy the existing file.
-        if (File.Exists(p)) File.Replace(tmp, p, p + ".bak");
-        else File.Move(tmp, p);
+        lock (FileLock)
+        {
+            File.WriteAllText(tmp, JsonSerializer.Serialize(data, Opts), new UTF8Encoding(false));
+            // Atomic replace: a crash mid-write cannot destroy the existing file.
+            if (File.Exists(p)) File.Replace(tmp, p, p + ".bak");
+            else File.Move(tmp, p);
+        }
+        Backup.Changed(file);
     }
 
     // Export files: same format, but empty (null) fields are left out to keep them short.

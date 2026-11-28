@@ -213,4 +213,16 @@ public sealed class AppSettings
     public bool CommandsOnlyActive { get; set; } = true;
     /// <summary>Last quick-connect addresses, newest first.</summary>
     public List<string> QuickHistory { get; set; } = new();
+
+    // Automatic backups
+    public bool BackupEnabled { get; set; } = true;
+    /// <summary>change | hour | day | week (at most one backup per period; "change" = after each change, merged over 1 minute)</summary>
+    public string BackupInterval { get; set; } = "change";
+    public int BackupKeep { get; set; } = 7;
+    /// <summary>Empty = data folder\Backups.</summary>
+    public string BackupFolder { get; set; } = "";
+    public bool BackupFolderAsked { get; set; }
+    public DateTime? LastBackupAt { get; set; }
+    public bool BackupPending { get; set; }
+    public string? BackupLastHash { get; set; }
 }

@@ -340,4 +340,28 @@
     <sys:String x:Key="Imp_SecretPw" xml:space="preserve">A fájl {0} titkosított jelszót tartalmaz. Add meg az exportáláskor megadott jelszót.&#x0a;&#x0a;Üresen hagyva a jelszavak nélkül importálok (csatlakozáskor majd kérdezi őket).</sys:String>
     <sys:String x:Key="Imp_SecretWrong" xml:space="preserve">Ez a jelszó nem jó. Próbáld újra, vagy hagyd üresen a jelszavak nélküli importáláshoz.</sys:String>
     <sys:String x:Key="Imp_DoneSecrets" xml:space="preserve">{0} jelszót visszaállítottam, és a Windows titkosításával mentettem ezen a gépen.</sys:String>
+    <sys:String x:Key="Bk_Menu" xml:space="preserve">Biztonsági mentés…</sys:String>
+    <sys:String x:Key="Bk_Title" xml:space="preserve">Biztonsági mentés</sys:String>
+    <sys:String x:Key="Bk_Help" xml:space="preserve">A kapcsolatokról, a kitűzött parancsokról, a szerverkulcsokról és a beállításokról zip-mentés készül. A jelszavak a mentésben is a Windows titkosításával vannak, így csak ezen a gépen, a te fiókoddal állíthatók vissza.</sys:String>
+    <sys:String x:Key="Bk_Enabled" xml:space="preserve">Automatikus biztonsági mentés</sys:String>
+    <sys:String x:Key="Bk_Interval" xml:space="preserve">Gyakoriság:</sys:String>
+    <sys:String x:Key="Bk_IntChange" xml:space="preserve">Minden fontos változás után (1 perc összevonással)</sys:String>
+    <sys:String x:Key="Bk_IntHour" xml:space="preserve">Változás esetén legfeljebb óránként</sys:String>
+    <sys:String x:Key="Bk_IntDay" xml:space="preserve">Változás esetén legfeljebb naponta</sys:String>
+    <sys:String x:Key="Bk_IntWeek" xml:space="preserve">Változás esetén legfeljebb hetente</sys:String>
+    <sys:String x:Key="Bk_Folder" xml:space="preserve">Mentések helye:</sys:String>
+    <sys:String x:Key="Bk_Default" xml:space="preserve">Alapértelmezett</sys:String>
+    <sys:String x:Key="Bk_DefaultShort" xml:space="preserve">alapértelmezett</sys:String>
+    <sys:String x:Key="Bk_Keep" xml:space="preserve">Megtartott mentések:</sys:String>
+    <sys:String x:Key="Bk_Info" xml:space="preserve">Utolsó mentés: {0} · mentések ebben a mappában: {1}</sys:String>
+    <sys:String x:Key="Bk_Now" xml:space="preserve">Mentés most</sys:String>
+    <sys:String x:Key="Bk_Restore" xml:space="preserve">Visszaállítás…</sys:String>
+    <sys:String x:Key="Bk_OpenFolder" xml:space="preserve">Mappa megnyitása</sys:String>
+    <sys:String x:Key="Bk_ErrKeep" xml:space="preserve">A megtartott mentések száma 1 és 100 között legyen.</sys:String>
+    <sys:String x:Key="Bk_Done" xml:space="preserve">Kész: {0}</sys:String>
+    <sys:String x:Key="Bk_RestoreQ" xml:space="preserve">Visszaállítod ezt a mentést?&#x0a;{0}&#x0a;&#x0a;A kapcsolatok, a parancsok és a szerverkulcsok a mentésben lévő állapotra cserélődnek (a beállítások maradnak). Előtte a mostani állapotról is mentés készül, így ez visszavonható.&#x0a;&#x0a;A visszaállítás a program újraindításakor történik meg.</sys:String>
+    <sys:String x:Key="Bk_Restart" xml:space="preserve">A program most újraindul, és visszaállítja a mentést. Ha mégsem lépsz ki (nyitott kapcsolatok miatt), a visszaállítás a következő indításkor történik meg.</sys:String>
+    <sys:String x:Key="Bk_Restored" xml:space="preserve">A biztonsági mentés visszaállítva: {0}</sys:String>
+    <sys:String x:Key="Bk_RestoreFailed" xml:space="preserve">A visszaállítás nem sikerült: {0}</sys:String>
+    <sys:String x:Key="Bk_FirstAsk" xml:space="preserve">Az SshDeck mostantól minden fontos változás után biztonsági mentést készít a kapcsolatokról, parancsokról és szerverkulcsokról (az utolsó 7 marad meg).&#x0a;&#x0a;Szeretnél saját mappát választani a mentéseknek (például OneDrive vagy hálózati meghajtó)?&#x0a;&#x0a;Igen: mappa választása&#x0a;Nem: alapértelmezett hely: {0}&#x0a;&#x0a;Ez később az Eszközök → Biztonsági mentés menüben módosítható vagy kikapcsolható.</sys:String>
 </ResourceDictionary>

@@ -340,4 +340,28 @@
     <sys:String x:Key="Imp_SecretPw" xml:space="preserve">The file contains {0} encrypted passwords. Enter the password given at export.&#x0a;&#x0a;Leave it empty to import without them (they will be asked when connecting).</sys:String>
     <sys:String x:Key="Imp_SecretWrong" xml:space="preserve">This password is not correct. Try again, or leave it empty to import without the passwords.</sys:String>
     <sys:String x:Key="Imp_DoneSecrets" xml:space="preserve">{0} passwords were restored and saved with Windows encryption on this PC.</sys:String>
+    <sys:String x:Key="Bk_Menu" xml:space="preserve">Backup…</sys:String>
+    <sys:String x:Key="Bk_Title" xml:space="preserve">Backup</sys:String>
+    <sys:String x:Key="Bk_Help" xml:space="preserve">Zip backups are made of the sessions, pinned commands, host keys and settings. Passwords stay encrypted by Windows in the backup too, so they can only be restored on this PC with your account.</sys:String>
+    <sys:String x:Key="Bk_Enabled" xml:space="preserve">Automatic backup</sys:String>
+    <sys:String x:Key="Bk_Interval" xml:space="preserve">Frequency:</sys:String>
+    <sys:String x:Key="Bk_IntChange" xml:space="preserve">After every important change (merged over 1 minute)</sys:String>
+    <sys:String x:Key="Bk_IntHour" xml:space="preserve">On change, at most hourly</sys:String>
+    <sys:String x:Key="Bk_IntDay" xml:space="preserve">On change, at most daily</sys:String>
+    <sys:String x:Key="Bk_IntWeek" xml:space="preserve">On change, at most weekly</sys:String>
+    <sys:String x:Key="Bk_Folder" xml:space="preserve">Backup folder:</sys:String>
+    <sys:String x:Key="Bk_Default" xml:space="preserve">Default</sys:String>
+    <sys:String x:Key="Bk_DefaultShort" xml:space="preserve">default</sys:String>
+    <sys:String x:Key="Bk_Keep" xml:space="preserve">Backups to keep:</sys:String>
+    <sys:String x:Key="Bk_Info" xml:space="preserve">Last backup: {0} · backups in this folder: {1}</sys:String>
+    <sys:String x:Key="Bk_Now" xml:space="preserve">Back up now</sys:String>
+    <sys:String x:Key="Bk_Restore" xml:space="preserve">Restore…</sys:String>
+    <sys:String x:Key="Bk_OpenFolder" xml:space="preserve">Open folder</sys:String>
+    <sys:String x:Key="Bk_ErrKeep" xml:space="preserve">The number of backups to keep must be between 1 and 100.</sys:String>
+    <sys:String x:Key="Bk_Done" xml:space="preserve">Done: {0}</sys:String>
+    <sys:String x:Key="Bk_RestoreQ" xml:space="preserve">Restore this backup?&#x0a;{0}&#x0a;&#x0a;Sessions, commands and host keys are replaced by the backup (settings stay). The current state is backed up first, so this can be undone.&#x0a;&#x0a;The restore happens when the program restarts.</sys:String>
+    <sys:String x:Key="Bk_Restart" xml:space="preserve">SshDeck restarts now and restores the backup. If you do not exit (because of open connections), the restore happens at the next start.</sys:String>
+    <sys:String x:Key="Bk_Restored" xml:space="preserve">Backup restored: {0}</sys:String>
+    <sys:String x:Key="Bk_RestoreFailed" xml:space="preserve">Restore failed: {0}</sys:String>
+    <sys:String x:Key="Bk_FirstAsk" xml:space="preserve">From now on SshDeck makes a backup of your sessions, commands and host keys after every important change (the last 7 are kept).&#x0a;&#x0a;Do you want to choose your own folder for the backups (e.g. OneDrive or a network drive)?&#x0a;&#x0a;Yes: choose a folder&#x0a;No: default location: {0}&#x0a;&#x0a;You can change or turn this off later in Tools → Backup.</sys:String>
 </ResourceDictionary>

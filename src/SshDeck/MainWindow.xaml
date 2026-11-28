@@ -41,6 +41,8 @@
                 <Separator/>
                 <MenuItem Header="{DynamicResource Tb_DataFolder}" Click="OpenDataFolder_Click"/>
                 <MenuItem Header="{DynamicResource Menu_LogFolder}" Click="OpenLogFolder_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Bk_Menu}" Click="Backup_Click"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource Mn_Help}">
                 <MenuItem Header="{DynamicResource Mn_Shortcuts}" Click="Shortcuts_Click"/>

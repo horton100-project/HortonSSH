@@ -36,6 +36,7 @@ public partial class MainWindow : Window
         QuickBox.ItemsSource = AppData.Settings.QuickHistory.ToList();
         RefreshCommands();
         Closing += MainWindow_Closing;
+        Loaded += (_, _) => { if (!AppData.Settings.BackupFolderAsked) AskBackupFolderFirstTime(); };
     }
 
     // ================= Sessions (left) =================
@@ -1101,6 +1102,35 @@ public partial class MainWindow : Window
 
     void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
+    // ================= Backups =================
+
+    bool _restartAfterClose;
+
+    void Backup_Click(object sender, RoutedEventArgs e)
+    {
+        if (!BackupDialog.Show(this)) return;
+        // A restore is pending: it is applied at start. Restart now (the exit question still protects open connections).
+        MessageBox.Show(this, Loc.T("Bk_Restart"), "SshDeck", MessageBoxButton.OK, MessageBoxImage.Information);
+        _restartAfterClose = true;
+        Close();
+        _restartAfterClose = false; // closing was cancelled: the restore waits for the next start
+    }
+
+    /// <summary>First start with backups: ask where to save them. No choice = the default folder.</summary>
+    void AskBackupFolderFirstTime()
+    {
+        var st = AppData.Settings;
+        var r = MessageBox.Show(this, Loc.T("Bk_FirstAsk", Backup.DefaultFolder), Loc.T("Bk_Title"),
+            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        if (r == MessageBoxResult.Yes)
+        {
+            var d = new Microsoft.Win32.OpenFolderDialog { Title = Loc.T("Bk_Folder") };
+            if (d.ShowDialog(this) == true) st.BackupFolder = d.FolderName;
+        }
+        st.BackupFolderAsked = true;
+        AppData.SaveSettings();
+    }
+
     void OpenLogFolder_Click(object sender, RoutedEventArgs e)
     {
         System.IO.Directory.CreateDirectory(TerminalView.LogFolder);
@@ -1141,8 +1171,11 @@ public partial class MainWindow : Window
         st.LeftPanelWidth = LeftCol.ActualWidth;
         st.RightPanelWidth = RightCol.ActualWidth;
         try { AppData.SaveSettings(); } catch { }
+        try { Backup.OnExit(); } catch { }
 
         foreach (var v in open) v.Dispose();
+        if (_restartAfterClose && Environment.ProcessPath is { } exe)
+            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
     }
 
     static T? FindAncestor<T>(DependencyObject? d) where T : DependencyObject

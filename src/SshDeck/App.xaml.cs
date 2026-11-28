@@ -23,6 +23,7 @@ public partial class App : Application
         Theme.Apply(AppData.Settings.Theme);
         Theme.WatchSystem();
         Loc.Apply(string.IsNullOrEmpty(AppData.Settings.Language) ? Loc.DefaultLanguage() : AppData.Settings.Language);
+        Backup.ApplyPendingRestore();   // a restore chosen last time, before anything is loaded
         AppData.LoadData();
 
         using (var s = typeof(App).Assembly.GetManifestResourceStream("SshDeck.Web.terminal.html")!)
@@ -45,6 +46,7 @@ public partial class App : Application
         var w = new MainWindow();
         MainWindow = w;
         w.Show();
+        Backup.Startup();
     }
 
     string? _lastError;
