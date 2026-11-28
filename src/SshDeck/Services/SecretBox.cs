@@ -11,7 +11,7 @@ namespace SshDeck.Services;
 public static class SecretBox
 {
     public const int DefaultIterations = 600_000;
-    public const string CheckText = "SshDeck";
+    public const string CheckText = "SshDeck"; // must stay: it checks passwords of files made with any version
 
     public static byte[] NewSalt() => RandomNumberGenerator.GetBytes(16);
 

@@ -81,7 +81,7 @@ public sealed class SessionEntry
         ? $"{ComPort} · {BaudRate}"
         : $"{(User.Length > 0 ? User + "@" : "")}{Host}:{Port}";
 
-    /// <summary>Write the terminal output to a log file (Documents\\SshDeck\\Logs by default).</summary>
+    /// <summary>Write the terminal output to a log file (Documents\\HortonSSH\\Logs by default).</summary>
     public bool LogToFile { get; set; }
 
     /// <summary>Typed into the shell right after login (e.g. "sudo -i"). Several lines = several commands.</summary>
@@ -207,7 +207,7 @@ public sealed class AppSettings
     public bool CursorBlink { get; set; } = true;
     /// <summary>"System", "Dark" or "Light".</summary>
     public string Theme { get; set; } = "System";
-    /// <summary>Folder of the session logs. Empty = Documents\\SshDeck\\Logs.</summary>
+    /// <summary>Folder of the session logs. Empty = Documents\\HortonSSH\\Logs.</summary>
     public string LogFolder { get; set; } = "";
     /// <summary>Command panel shows only the commands meant for the active tab's session.</summary>
     public bool CommandsOnlyActive { get; set; } = true;

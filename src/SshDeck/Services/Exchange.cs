@@ -6,7 +6,7 @@ namespace SshDeck.Services;
 /// <summary>Contents of an export file. Readable JSON, safe to share: there is no field for passwords at all.</summary>
 public sealed class ExportFile
 {
-    public string Format { get; set; } = "SshDeck";
+    public string Format { get; set; } = "HortonSSH";
     public int Version { get; set; } = 1;
     public DateTime Exported { get; set; } = DateTime.Now;
     public List<ExportSession>? Sessions { get; set; }
@@ -176,8 +176,8 @@ public static class Exchange
     public static Preview Read(string path)
     {
         var f = Storage.ReadJson<ExportFile>(path) ?? throw new InvalidDataException("empty file");
-        if (f.Format != "SshDeck") throw new InvalidDataException("not an SshDeck export");
-        if (f.Version > CurrentVersion) throw new InvalidDataException($"made by a newer SshDeck (format {f.Version})");
+        if (f.Format is not ("HortonSSH" or "SshDeck")) throw new InvalidDataException("not a Horton SSH export"); // SshDeck = files made before the rename
+        if (f.Version > CurrentVersion) throw new InvalidDataException($"made by a newer Horton SSH (format {f.Version})");
 
         var p = new Preview { SecretsInfo = f.Secrets };
         var jumpNames = new List<(SessionEntry Session, string Jump)>();

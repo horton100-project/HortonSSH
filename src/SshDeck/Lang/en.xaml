@@ -77,7 +77,7 @@
     <sys:String x:Key="Confirm_Exit" xml:space="preserve">{0} connection(s) are still open. Exit anyway?</sys:String>
     <sys:String x:Key="Copy_Suffix" xml:space="preserve">(copy)</sys:String>
     <sys:String x:Key="Err_WebView2" xml:space="preserve">The Microsoft Edge WebView2 Runtime is required for the terminal. It is part of Windows 10/11; if missing, install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703</sys:String>
-    <sys:String x:Key="About_Text" xml:space="preserve">SSH session manager with tabbed terminals and pinned commands.&#x0a;&#x0a;Free and open source (MIT License).&#x0a;Developed with the help of AI (Claude by Anthropic).&#x0a;&#x0a;Third-party components: SSH.NET (MIT), xterm.js (MIT), Microsoft Edge WebView2.&#x0a;&#x0a;Data folder: %APPDATA%\SshDeck</sys:String>
+    <sys:String x:Key="About_Text" xml:space="preserve">SSH session manager with tabbed terminals and pinned commands.&#x0a;&#x0a;Free and open source (MIT License).&#x0a;Developed with the help of AI (Claude by Anthropic).&#x0a;&#x0a;Third-party components: SSH.NET (MIT), xterm.js (MIT), Microsoft Edge WebView2.&#x0a;&#x0a;Data folder: %APPDATA%\HortonSSH</sys:String>
     <sys:String x:Key="Tb_Theme" xml:space="preserve">Theme</sys:String>
     <sys:String x:Key="Theme_System" xml:space="preserve">System</sys:String>
     <sys:String x:Key="Theme_Dark" xml:space="preserve">Dark</sys:String>
@@ -93,10 +93,10 @@
     <sys:String x:Key="Imp_Text" xml:space="preserve">What should be imported?&#x0a;&#x0a;Items you already have (same name, host, port and user, or the same command in the same folder) are skipped.</sys:String>
     <sys:String x:Key="Imp_Sessions" xml:space="preserve">Sessions: {0} new ({1} already exist)</sys:String>
     <sys:String x:Key="Imp_Commands" xml:space="preserve">Commands: {0} new ({1} already exist)</sys:String>
-    <sys:String x:Key="Imp_Bad" xml:space="preserve">This file cannot be read. It is not an SshDeck export, or it is damaged.&#x0a;&#x0a;{0}</sys:String>
+    <sys:String x:Key="Imp_Bad" xml:space="preserve">This file cannot be read. It is not a Horton SSH export, or it is damaged.&#x0a;&#x0a;{0}</sys:String>
     <sys:String x:Key="Imp_Nothing" xml:space="preserve">Nothing new in this file: all {0} sessions and {1} commands already exist.</sys:String>
     <sys:String x:Key="Imp_Done" xml:space="preserve">Done: {0} sessions and {1} commands imported.&#x0a;Passwords, and key files you skipped, are asked at the first connection.</sys:String>
-    <sys:String x:Key="File_Filter" xml:space="preserve">SshDeck export (*.json)|*.json|All files (*.*)|*.*</sys:String>
+    <sys:String x:Key="File_Filter" xml:space="preserve">Horton SSH export (*.json)|*.json|All files (*.*)|*.*</sys:String>
     <sys:String x:Key="Key_Title" xml:space="preserve">Key file</sys:String>
     <sys:String x:Key="Key_Text" xml:space="preserve">These sessions log in with a private key:&#x0a;{0}&#x0a;&#x0a;Where is the key file on this computer?</sys:String>
     <sys:String x:Key="Key_Original" xml:space="preserve">Original location: {0}</sys:String>
@@ -121,7 +121,7 @@
     <sys:String x:Key="Def_Fsmo_T" xml:space="preserve">FSMO roles</sys:String>
     <sys:String x:Key="Def_Fsmo_D" xml:space="preserve">Which DC holds which FSMO role</sys:String>
     <sys:String x:Key="Session_Jump" xml:space="preserve">Jump host:</sys:String>
-    <sys:String x:Key="Session_JumpHint" xml:space="preserve">If this server is only reachable through another server, pick that saved session here. SshDeck logs in there first and reaches this server through a tunnel (like OpenSSH ProxyJump).</sys:String>
+    <sys:String x:Key="Session_JumpHint" xml:space="preserve">If this server is only reachable through another server, pick that saved session here. Horton SSH logs in there first and reaches this server through a tunnel (like OpenSSH ProxyJump).</sys:String>
     <sys:String x:Key="Jump_None" xml:space="preserve">(none – direct connection)</sys:String>
     <sys:String x:Key="Jump_Tip" xml:space="preserve">↳ via jump host: {0}</sys:String>
     <sys:String x:Key="Jump_NotFound" xml:space="preserve">The jump host set for “{0}” no longer exists. Edit the session and pick another one.</sys:String>
@@ -205,9 +205,9 @@
     <sys:String x:Key="Session_StartupHint" xml:space="preserve">This command (or commands, one per line) is typed and sent right after login, e.g. sudo -i or cd /var/log. Do not put passwords here: this is saved unencrypted.</sys:String>
     <sys:String x:Key="Session_Options" xml:space="preserve">Options:</sys:String>
     <sys:String x:Key="Session_Log" xml:space="preserve">Log to file</sys:String>
-    <sys:String x:Key="Session_LogHint" xml:space="preserve">Saves the terminal output to a file (Documents\SshDeck\Logs). Typed passwords are not included, because the server does not echo them.</sys:String>
+    <sys:String x:Key="Session_LogHint" xml:space="preserve">Saves the terminal output to a file (Documents\HortonSSH\Logs). Typed passwords are not included, because the server does not echo them.</sys:String>
     <sys:String x:Key="Session_AutoReconnect" xml:space="preserve">Reconnect automatically</sys:String>
-    <sys:String x:Key="Session_AutoReconnectHint" xml:space="preserve">When the connection drops (network, VPN, sleep), SshDeck tries again by itself with growing pauses, at most 10 times. Not after a normal logout (exit).</sys:String>
+    <sys:String x:Key="Session_AutoReconnectHint" xml:space="preserve">When the connection drops (network, VPN, sleep), Horton SSH tries again by itself with growing pauses, at most 10 times. Not after a normal logout (exit).</sys:String>
     <sys:String x:Key="Session_KeepAlive" xml:space="preserve">Keepalive:</sys:String>
     <sys:String x:Key="Session_KeepAliveUnit" xml:space="preserve">s (0 = off)</sys:String>
     <sys:String x:Key="Session_KeepAliveHint" xml:space="preserve">Signals the server at this interval so firewalls/NAT do not drop an idle connection. Default: 30.</sys:String>
@@ -275,7 +275,7 @@
     <sys:String x:Key="Tb_KnownHosts" xml:space="preserve">🔑 Host keys</sys:String>
     <sys:String x:Key="Tb_KnownHostsTip" xml:space="preserve">The trusted server host keys (like OpenSSH known_hosts): view, copy fingerprint, delete.</sys:String>
     <sys:String x:Key="Kh_Title" xml:space="preserve">Trusted host keys</sys:String>
-    <sys:String x:Key="Kh_Help" xml:space="preserve">You trust these servers: when connecting, SshDeck checks that the server key matches the one saved here. If a server was reinstalled or its key was replaced, delete the old entry here – you will be asked again on the next connection, as with a new server.</sys:String>
+    <sys:String x:Key="Kh_Help" xml:space="preserve">You trust these servers: when connecting, Horton SSH checks that the server key matches the one saved here. If a server was reinstalled or its key was replaced, delete the old entry here – you will be asked again on the next connection, as with a new server.</sys:String>
     <sys:String x:Key="Kh_ColHost" xml:space="preserve">Host:port</sys:String>
     <sys:String x:Key="Kh_ColType" xml:space="preserve">Key type</sys:String>
     <sys:String x:Key="Kh_ColFp" xml:space="preserve">Fingerprint (SHA256)</sys:String>
@@ -360,8 +360,8 @@
     <sys:String x:Key="Bk_ErrKeep" xml:space="preserve">The number of backups to keep must be between 1 and 100.</sys:String>
     <sys:String x:Key="Bk_Done" xml:space="preserve">Done: {0}</sys:String>
     <sys:String x:Key="Bk_RestoreQ" xml:space="preserve">Restore this backup?&#x0a;{0}&#x0a;&#x0a;Sessions, commands and host keys are replaced by the backup (settings stay). The current state is backed up first, so this can be undone.&#x0a;&#x0a;The restore happens when the program restarts.</sys:String>
-    <sys:String x:Key="Bk_Restart" xml:space="preserve">SshDeck restarts now and restores the backup. If you do not exit (because of open connections), the restore happens at the next start.</sys:String>
+    <sys:String x:Key="Bk_Restart" xml:space="preserve">Horton SSH restarts now and restores the backup. If you do not exit (because of open connections), the restore happens at the next start.</sys:String>
     <sys:String x:Key="Bk_Restored" xml:space="preserve">Backup restored: {0}</sys:String>
     <sys:String x:Key="Bk_RestoreFailed" xml:space="preserve">Restore failed: {0}</sys:String>
-    <sys:String x:Key="Bk_FirstAsk" xml:space="preserve">From now on SshDeck makes a backup of your sessions, commands and host keys after every important change (the last 7 are kept).&#x0a;&#x0a;Do you want to choose your own folder for the backups (e.g. OneDrive or a network drive)?&#x0a;&#x0a;Yes: choose a folder&#x0a;No: default location: {0}&#x0a;&#x0a;You can change or turn this off later in Tools → Backup.</sys:String>
+    <sys:String x:Key="Bk_FirstAsk" xml:space="preserve">From now on Horton SSH makes a backup of your sessions, commands and host keys after every important change (the last 7 are kept).&#x0a;&#x0a;Do you want to choose your own folder for the backups (e.g. OneDrive or a network drive)?&#x0a;&#x0a;Yes: choose a folder&#x0a;No: default location: {0}&#x0a;&#x0a;You can change or turn this off later in Tools → Backup.</sys:String>
 </ResourceDictionary>

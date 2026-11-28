@@ -536,7 +536,7 @@ public sealed class TerminalView : Grid, IDisposable
 
     public static string LogFolder =>
         string.IsNullOrWhiteSpace(AppData.Settings.LogFolder)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "SshDeck", "Logs")
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), AppInfo.FolderName, "Logs")
             : Environment.ExpandEnvironmentVariables(AppData.Settings.LogFolder);
 
     // Terminal control sequences (colors, cursor moves, window titles) – not wanted in a readable log.
@@ -553,7 +553,7 @@ public sealed class TerminalView : Grid, IDisposable
             var safe = string.Concat(Session.Name.Select(c => bad.Contains(c) ? '_' : c));
             var path = Path.Combine(LogFolder, $"{safe}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.log");
             var w = new StreamWriter(path, append: true, new UTF8Encoding(true)) { AutoFlush = true };
-            w.WriteLine($"=== SshDeck – {Session.Name} ({Session.User}@{Session.Host}:{Session.Port}) – {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
+            w.WriteLine($"=== {AppInfo.Name} – {Session.Name} ({Session.User}@{Session.Host}:{Session.Port}) – {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
             LogPath = path;
             lock (_logLock) _log = w;
             WriteLocal($"\x1b[90m{Loc.T("Log_Started", path)}\x1b[0m\r\n");
@@ -838,7 +838,7 @@ public sealed class TerminalView : Grid, IDisposable
         catch (Exception ex)
         {
             CloseSplit(ask: false);
-            MessageBox.Show(Owner ?? Application.Current.MainWindow!, Loc.T("Err_WebView2") + "\n\n" + ex.Message, "SshDeck");
+            MessageBox.Show(Owner ?? Application.Current.MainWindow!, Loc.T("Err_WebView2") + "\n\n" + ex.Message, AppInfo.Name);
         }
     }
 
@@ -884,7 +884,7 @@ public sealed class TerminalView : Grid, IDisposable
         var p = _pane;
         if (p == null) return;
         if (ask && p.State == TabState.Connected &&
-            MessageBox.Show(Owner ?? Application.Current.MainWindow!, Loc.T("Confirm_CloseTab", p.Session.Name), "SshDeck",
+            MessageBox.Show(Owner ?? Application.Current.MainWindow!, Loc.T("Confirm_CloseTab", p.Session.Name), AppInfo.Name,
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
             return;
         _pane = null;

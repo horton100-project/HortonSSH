@@ -77,7 +77,7 @@
     <sys:String x:Key="Confirm_Exit" xml:space="preserve">{0} kapcsolat még nyitva van. Mégis kilépsz?</sys:String>
     <sys:String x:Key="Copy_Suffix" xml:space="preserve">(másolat)</sys:String>
     <sys:String x:Key="Err_WebView2" xml:space="preserve">A terminálhoz a Microsoft Edge WebView2 Runtime kell. Windows 10/11 része; ha hiányzik, innen telepíthető: https://go.microsoft.com/fwlink/p/?LinkId=2124703</sys:String>
-    <sys:String x:Key="About_Text" xml:space="preserve">SSH-kapcsolatkezelő füles terminállal és kitűzött parancsokkal.&#x0a;&#x0a;Ingyenes, nyílt forráskódú (MIT licenc).&#x0a;Mesterséges intelligencia (Claude, Anthropic) segítségével készült.&#x0a;&#x0a;Külső komponensek: SSH.NET (MIT), xterm.js (MIT), Microsoft Edge WebView2.&#x0a;&#x0a;Adatmappa: %APPDATA%\SshDeck</sys:String>
+    <sys:String x:Key="About_Text" xml:space="preserve">SSH-kapcsolatkezelő füles terminállal és kitűzött parancsokkal.&#x0a;&#x0a;Ingyenes, nyílt forráskódú (MIT licenc).&#x0a;Mesterséges intelligencia (Claude, Anthropic) segítségével készült.&#x0a;&#x0a;Külső komponensek: SSH.NET (MIT), xterm.js (MIT), Microsoft Edge WebView2.&#x0a;&#x0a;Adatmappa: %APPDATA%\HortonSSH</sys:String>
     <sys:String x:Key="Tb_Theme" xml:space="preserve">Téma</sys:String>
     <sys:String x:Key="Theme_System" xml:space="preserve">Rendszer</sys:String>
     <sys:String x:Key="Theme_Dark" xml:space="preserve">Sötét</sys:String>
@@ -93,10 +93,10 @@
     <sys:String x:Key="Imp_Text" xml:space="preserve">Mit vegyek át a fájlból?&#x0a;&#x0a;Ami már megvan (ugyanaz a név, cím, port és felhasználó, illetve ugyanaz a parancs ugyanabban a mappában), azt kihagyom.</sys:String>
     <sys:String x:Key="Imp_Sessions" xml:space="preserve">Kapcsolatok: {0} új ({1} már megvan)</sys:String>
     <sys:String x:Key="Imp_Commands" xml:space="preserve">Parancsok: {0} új ({1} már megvan)</sys:String>
-    <sys:String x:Key="Imp_Bad" xml:space="preserve">Ezt a fájlt nem tudom beolvasni. Nem SshDeck exportfájl, vagy sérült.&#x0a;&#x0a;{0}</sys:String>
+    <sys:String x:Key="Imp_Bad" xml:space="preserve">Ezt a fájlt nem tudom beolvasni. Nem Horton SSH exportfájl, vagy sérült.&#x0a;&#x0a;{0}</sys:String>
     <sys:String x:Key="Imp_Nothing" xml:space="preserve">A fájlban nincs semmi új: a {0} kapcsolat és {1} parancs már mind megvan.</sys:String>
     <sys:String x:Key="Imp_Done" xml:space="preserve">Kész: {0} kapcsolat és {1} parancs importálva.&#x0a;A jelszót, és ahol nem adtad meg, a kulcsfájlt az első csatlakozáskor kéri a program.</sys:String>
-    <sys:String x:Key="File_Filter" xml:space="preserve">SshDeck export (*.json)|*.json|Minden fájl (*.*)|*.*</sys:String>
+    <sys:String x:Key="File_Filter" xml:space="preserve">Horton SSH export (*.json)|*.json|Minden fájl (*.*)|*.*</sys:String>
     <sys:String x:Key="Key_Title" xml:space="preserve">Kulcsfájl megadása</sys:String>
     <sys:String x:Key="Key_Text" xml:space="preserve">Ezek a kapcsolatok privát kulccsal lépnek be:&#x0a;{0}&#x0a;&#x0a;Hol van a kulcsfájl ezen a gépen?</sys:String>
     <sys:String x:Key="Key_Original" xml:space="preserve">Az eredeti helye: {0}</sys:String>
@@ -205,7 +205,7 @@
     <sys:String x:Key="Session_StartupHint" xml:space="preserve">Ezt a parancsot (vagy parancsokat, soronként egyet) a program belépés után beírja és elküldi, például: sudo -i vagy cd /var/log. Jelszót ide ne írj, mert titkosítás nélkül mentődik.</sys:String>
     <sys:String x:Key="Session_Options" xml:space="preserve">Beállítások:</sys:String>
     <sys:String x:Key="Session_Log" xml:space="preserve">Naplózás fájlba</sys:String>
-    <sys:String x:Key="Session_LogHint" xml:space="preserve">A terminál kimenetét fájlba menti (Dokumentumok\SshDeck\Logs). A beírt jelszavak nem kerülnek bele, mert a szerver nem írja vissza őket.</sys:String>
+    <sys:String x:Key="Session_LogHint" xml:space="preserve">A terminál kimenetét fájlba menti (Dokumentumok\HortonSSH\Logs). A beírt jelszavak nem kerülnek bele, mert a szerver nem írja vissza őket.</sys:String>
     <sys:String x:Key="Session_AutoReconnect" xml:space="preserve">Automatikus újracsatlakozás</sys:String>
     <sys:String x:Key="Session_AutoReconnectHint" xml:space="preserve">Ha a kapcsolat megszakad (hálózat, VPN, alvás), a program magától újrapróbálja, egyre hosszabb szünetekkel, legfeljebb 10-szer. Kilépés (exit) után nem.</sys:String>
     <sys:String x:Key="Session_KeepAlive" xml:space="preserve">Keepalive:</sys:String>
@@ -363,5 +363,5 @@
     <sys:String x:Key="Bk_Restart" xml:space="preserve">A program most újraindul, és visszaállítja a mentést. Ha mégsem lépsz ki (nyitott kapcsolatok miatt), a visszaállítás a következő indításkor történik meg.</sys:String>
     <sys:String x:Key="Bk_Restored" xml:space="preserve">A biztonsági mentés visszaállítva: {0}</sys:String>
     <sys:String x:Key="Bk_RestoreFailed" xml:space="preserve">A visszaállítás nem sikerült: {0}</sys:String>
-    <sys:String x:Key="Bk_FirstAsk" xml:space="preserve">Az SshDeck mostantól minden fontos változás után biztonsági mentést készít a kapcsolatokról, parancsokról és szerverkulcsokról (az utolsó 7 marad meg).&#x0a;&#x0a;Szeretnél saját mappát választani a mentéseknek (például OneDrive vagy hálózati meghajtó)?&#x0a;&#x0a;Igen: mappa választása&#x0a;Nem: alapértelmezett hely: {0}&#x0a;&#x0a;Ez később az Eszközök → Biztonsági mentés menüben módosítható vagy kikapcsolható.</sys:String>
+    <sys:String x:Key="Bk_FirstAsk" xml:space="preserve">A Horton SSH mostantól minden fontos változás után biztonsági mentést készít a kapcsolatokról, parancsokról és szerverkulcsokról (az utolsó 7 marad meg).&#x0a;&#x0a;Szeretnél saját mappát választani a mentéseknek (például OneDrive vagy hálózati meghajtó)?&#x0a;&#x0a;Igen: mappa választása&#x0a;Nem: alapértelmezett hely: {0}&#x0a;&#x0a;Ez később az Eszközök → Biztonsági mentés menüben módosítható vagy kikapcsolható.</sys:String>
 </ResourceDictionary>

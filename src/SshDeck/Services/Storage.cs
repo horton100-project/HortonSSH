@@ -7,13 +7,13 @@ using SshDeck.Models;
 namespace SshDeck.Services;
 
 /// <summary>
-/// Stores everything as readable JSON files in %APPDATA%\SshDeck.
+/// Stores everything as readable JSON files in %APPDATA%\HortonSSH (before the rename: %APPDATA%\SshDeck).
 /// Passwords inside are DPAPI-encrypted, so the files are only usable by the same Windows user.
 /// </summary>
 public static class Storage
 {
     public static string DataDir { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SshDeck");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppInfo.FolderName);
 
     static readonly JsonSerializerOptions Opts = new()
     {
@@ -37,7 +37,7 @@ public static class Storage
         {
             // Keep a copy of the broken file, never silently overwrite the user's data.
             try { File.Copy(PathOf(file), PathOf(file + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss")), true); } catch { }
-            System.Windows.MessageBox.Show($"{file}: {ex.Message}", "SshDeck");
+            System.Windows.MessageBox.Show($"{file}: {ex.Message}", AppInfo.Name);
             return fallback();
         }
     }

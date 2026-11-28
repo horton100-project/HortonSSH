@@ -17,7 +17,9 @@ public static class Backup
     static readonly string[] Important = { "sessions.json", "commands.json", "known_hosts.json" };
     /// <summary>Files put into a backup.</summary>
     static readonly string[] All = { "sessions.json", "commands.json", "known_hosts.json", "settings.json" };
-    const string Prefix = "SshDeck-backup-";
+    const string Prefix = "HortonSSH-backup-";
+    /// <summary>Backups made before the rename are listed too.</summary>
+    const string OldPrefix = "SshDeck-backup-";
     const string RestoreMarker = "restore.pending";
 
     public static readonly (string Id, string Key)[] Intervals =
@@ -185,7 +187,10 @@ public static class Backup
     {
         folder ??= Folder;
         if (!Directory.Exists(folder)) return new();
-        return Directory.GetFiles(folder, Prefix + "*.zip").OrderByDescending(f => Path.GetFileName(f)).ToList();
+        return Directory.GetFiles(folder, Prefix + "*.zip")
+            .Concat(Directory.GetFiles(folder, OldPrefix + "*.zip"))
+            .OrderByDescending(f => Path.GetFileName(f)[(Path.GetFileName(f).StartsWith(Prefix) ? Prefix.Length : OldPrefix.Length)..])
+            .ToList();
     }
 
     // ---------- restore ----------
@@ -195,7 +200,7 @@ public static class Backup
     {
         using (var za = ZipFile.OpenRead(zip))
             if (!Important.Any(f => za.GetEntry(f) != null))
-                throw new InvalidDataException("not an SshDeck backup");
+                throw new InvalidDataException("not a Horton SSH backup");
         RunNow(force: true); // the current state is not lost
         File.WriteAllText(Path.Combine(Storage.DataDir, RestoreMarker), zip);
     }
@@ -217,12 +222,12 @@ public static class Backup
                 e.ExtractToFile(target + ".restore", overwrite: true);
                 File.Move(target + ".restore", target, overwrite: true);
             }
-            MessageBox.Show(Loc.T("Bk_Restored", Path.GetFileName(zip)), "SshDeck", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc.T("Bk_Restored", Path.GetFileName(zip)), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             Log(ex);
-            MessageBox.Show(Loc.T("Bk_RestoreFailed", ex.Message), "SshDeck", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Loc.T("Bk_RestoreFailed", ex.Message), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

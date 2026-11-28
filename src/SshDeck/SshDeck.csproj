@@ -10,9 +10,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RootNamespace>SshDeck</RootNamespace>
-    <AssemblyName>SshDeck</AssemblyName>
+    <AssemblyName>HortonSSH</AssemblyName>
     <Version>0.1.0</Version>
-    <Product>SshDeck</Product>
+    <Product>Horton SSH</Product>
+    <ApplicationIcon>Assets\HortonSSH.ico</ApplicationIcon>
     <Description>SSH session manager with tabbed terminals and a pinned command panel</Description>
     <Copyright>MIT License</Copyright>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -34,6 +35,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Web\terminal.html" LogicalName="SshDeck.Web.terminal.html" />
+    <Resource Include="Assets\HortonSSH.ico" />
   </ItemGroup>
 
 </Project>

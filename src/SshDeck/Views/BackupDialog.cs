@@ -156,7 +156,7 @@ public sealed class BackupDialog : Window
         var d = new OpenFileDialog
         {
             Title = Loc.T("Bk_Restore"),
-            Filter = "SshDeck backup (*.zip)|SshDeck-backup-*.zip|*.zip|*.zip",
+            Filter = "Horton SSH backup (*.zip)|HortonSSH-backup-*.zip;SshDeck-backup-*.zip|*.zip|*.zip",
             InitialDirectory = Directory.Exists(EffectiveFolder) ? EffectiveFolder : Storage.DataDir
         };
         if (d.ShowDialog(this) != true) return;

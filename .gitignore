@@ -15,3 +15,6 @@ publish/
 *.tmp
 Thumbs.db
 desktop.ini
+
+# Claude desktop app scratch folder
+Claude outputs/

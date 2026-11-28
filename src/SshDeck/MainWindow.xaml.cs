@@ -29,7 +29,7 @@ public partial class MainWindow : Window
         BuildLangMenu();
 
         var v = typeof(MainWindow).Assembly.GetName().Version;
-        Title = $"SshDeck {v?.Major}.{v?.Minor}.{v?.Build}";
+        Title = $"{AppInfo.Name} {v?.Major}.{v?.Minor}.{v?.Build}";
 
         RefreshSessions();
         CmdOnlyActive.IsChecked = AppData.Settings.CommandsOnlyActive;
@@ -186,7 +186,7 @@ public partial class MainWindow : Window
     void SessionDelete_Click(object sender, RoutedEventArgs e)
     {
         if (SelectedSession is not { } s) return;
-        if (MessageBox.Show(this, Loc.T("Confirm_DeleteSession", s.Name), "SshDeck",
+        if (MessageBox.Show(this, Loc.T("Confirm_DeleteSession", s.Name), AppInfo.Name,
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         AppData.Sessions.RemoveAll(x => x.Id == s.Id);
         AppData.SaveSessions();
@@ -258,7 +258,7 @@ public partial class MainWindow : Window
         var s = QuickConnect.Parse(text);
         if (s == null)
         {
-            MessageBox.Show(this, Loc.T("Quick_Bad", text), "SshDeck", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.T("Quick_Bad", text), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -295,7 +295,7 @@ public partial class MainWindow : Window
         {
             Title = Loc.T("Exp_Title"),
             Filter = Loc.T("File_Filter"),
-            FileName = $"SshDeck-export-{DateTime.Now:yyyy-MM-dd}.json",
+            FileName = $"HortonSSH-export-{DateTime.Now:yyyy-MM-dd}.json",
             DefaultExt = ".json",
             AddExtension = true
         };
@@ -615,7 +615,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, Loc.T("Err_WebView2") + "\n\n" + ex.Message, "SshDeck", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, Loc.T("Err_WebView2") + "\n\n" + ex.Message, AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
             CloseTab(tab);
         }
     }
@@ -625,7 +625,7 @@ public partial class MainWindow : Window
         if (tab.Content is TerminalView v)
         {
             if (v.State == TabState.Connected &&
-                MessageBox.Show(this, Loc.T("Confirm_CloseTab", v.Session.Name), "SshDeck",
+                MessageBox.Show(this, Loc.T("Confirm_CloseTab", v.Session.Name), AppInfo.Name,
                     MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
                 return;
             v.Dispose();
@@ -878,7 +878,7 @@ public partial class MainWindow : Window
     void CommandDelete_Click(object sender, RoutedEventArgs e)
     {
         if (SelectedCommand is not { } c) return;
-        if (MessageBox.Show(this, Loc.T("Confirm_DeleteCommand", c.Title), "SshDeck",
+        if (MessageBox.Show(this, Loc.T("Confirm_DeleteCommand", c.Title), AppInfo.Name,
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         AppData.Commands.RemoveAll(x => x.Id == c.Id);
         AppData.SaveCommands();
@@ -1110,7 +1110,7 @@ public partial class MainWindow : Window
     {
         if (!BackupDialog.Show(this)) return;
         // A restore is pending: it is applied at start. Restart now (the exit question still protects open connections).
-        MessageBox.Show(this, Loc.T("Bk_Restart"), "SshDeck", MessageBoxButton.OK, MessageBoxImage.Information);
+        MessageBox.Show(this, Loc.T("Bk_Restart"), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Information);
         _restartAfterClose = true;
         Close();
         _restartAfterClose = false; // closing was cancelled: the restore waits for the next start
@@ -1156,7 +1156,7 @@ public partial class MainWindow : Window
     {
         var open = Tabs.Items.OfType<TabItem>().Select(t => t.Content).OfType<TerminalView>().ToList();
         int connected = open.Count(v => v.State == TabState.Connected);
-        if (connected > 0 && MessageBox.Show(this, Loc.T("Confirm_Exit", connected), "SshDeck",
+        if (connected > 0 && MessageBox.Show(this, Loc.T("Confirm_Exit", connected), AppInfo.Name,
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
         {
             e.Cancel = true;

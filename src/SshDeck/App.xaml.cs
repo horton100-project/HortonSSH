@@ -19,6 +19,7 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandled;
 
+        AppInfo.MigrateFromOldName();   // SshDeck -> Horton SSH, once
         AppData.LoadSettings();
         Theme.Apply(AppData.Settings.Theme);
         Theme.WatchSystem();
@@ -33,12 +34,12 @@ public partial class App : Application
         try
         {
             // Keep WebView2's cache out of the exe folder (which may be read-only / on the desktop).
-            var udf = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SshDeck", "WebView2");
+            var udf = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppInfo.FolderName, "WebView2");
             WebEnvironment = await CoreWebView2Environment.CreateAsync(null, udf);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Loc.T("Err_WebView2") + "\n\n" + ex.Message, "SshDeck", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Loc.T("Err_WebView2") + "\n\n" + ex.Message, AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
         }
@@ -69,7 +70,7 @@ public partial class App : Application
         _lastError = msg;
         _lastErrorAt = DateTime.Now;
         _showingError = true;
-        try { MessageBox.Show(msg + "\n\n" + Loc.T("Err_LogHint"), "SshDeck – error", MessageBoxButton.OK, MessageBoxImage.Error); }
+        try { MessageBox.Show(msg + "\n\n" + Loc.T("Err_LogHint"), AppInfo.Name + " – error", MessageBoxButton.OK, MessageBoxImage.Error); }
         finally { _showingError = false; }
     }
 }

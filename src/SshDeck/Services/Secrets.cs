@@ -10,7 +10,7 @@ namespace SshDeck.Services;
 public static class Secrets
 {
     // Extra entropy so other programs using DPAPI for the same user can't trivially reuse our blobs.
-    static readonly byte[] Entropy = Encoding.UTF8.GetBytes("SshDeck.v1");
+    static readonly byte[] Entropy = Encoding.UTF8.GetBytes("SshDeck.v1"); // must never change, or saved passwords cannot be read
 
     public static string? Protect(string? plain)
     {

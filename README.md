@@ -1,4 +1,6 @@
-# SshDeck
+# Horton SSH
+
+<img src="docs/HortonSSH-1024.png" width="128" alt="Horton SSH">
 
 A small Windows SSH client: saved sessions on the left, tabbed terminals in the middle,
 and **your own pinned commands** on the right – the commands you need now and then but keep forgetting.
@@ -20,12 +22,16 @@ and **your own pinned commands** on the right – the commands you need now and 
 ## Requirements
 
 Windows 10/11 x64 with the Microsoft Edge WebView2 Runtime (included in Windows 11 and up-to-date Windows 10).
-The published `SshDeck.exe` is self-contained: no .NET installation needed.
+The published `HortonSSH.exe` is self-contained: no .NET installation needed.
 
 ## Data
 
-Everything is stored as JSON in `%APPDATA%\SshDeck`:
+Everything is stored as JSON in `%APPDATA%\HortonSSH`:
 `sessions.json`, `commands.json`, `known_hosts.json`, `settings.json`.
+
+The program was called SshDeck before. On the first start Horton SSH copies the data from `%APPDATA%\SshDeck`
+(the old folder stays as a safety copy) and moves the session logs from `Documents\SshDeck` to `Documents\HortonSSH`.
+Export files and backups made with SshDeck can still be imported and restored.
 
 ## Build
 
