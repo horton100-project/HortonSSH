@@ -123,7 +123,29 @@ public sealed class CommandEntry
     public string Command { get; set; } = "";
     public string? Description { get; set; }
 
-    public CommandEntry Clone() => (CommandEntry)MemberwiseClone();
+    List<string> _showForGroups = new();
+    List<Guid> _showForSessions = new();
+
+    /// <summary>Session folders this command is meant for. Empty (and no sessions either) = everywhere.</summary>
+    public List<string> ShowForGroups { get => _showForGroups; set => _showForGroups = value ?? new(); }
+
+    /// <summary>Single sessions this command is meant for.</summary>
+    public List<Guid> ShowForSessions { get => _showForSessions; set => _showForSessions = value ?? new(); }
+
+    [JsonIgnore] public bool IsScoped => _showForGroups.Count > 0 || _showForSessions.Count > 0;
+
+    public bool AppliesTo(SessionEntry s) =>
+        !IsScoped
+        || _showForSessions.Contains(s.Id)
+        || _showForGroups.Any(g => string.Equals(g, s.Group, StringComparison.CurrentCultureIgnoreCase));
+
+    public CommandEntry Clone()
+    {
+        var c = (CommandEntry)MemberwiseClone();
+        c._showForGroups = new List<string>(_showForGroups);
+        c._showForSessions = new List<Guid>(_showForSessions);
+        return c;
+    }
 }
 
 /// <summary>A trusted server host key (like PuTTY's SshHostKeys / OpenSSH known_hosts).</summary>
@@ -148,4 +170,6 @@ public sealed class AppSettings
     public string Theme { get; set; } = "System";
     /// <summary>Folder of the session logs. Empty = Documents\\SshDeck\\Logs.</summary>
     public string LogFolder { get; set; } = "";
+    /// <summary>Command panel shows only the commands meant for the active tab's session.</summary>
+    public bool CommandsOnlyActive { get; set; } = true;
 }

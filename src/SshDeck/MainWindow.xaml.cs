@@ -36,6 +36,7 @@ public partial class MainWindow : Window
         Title = $"SshDeck {v?.Major}.{v?.Minor}.{v?.Build}";
 
         RefreshSessions();
+        CmdOnlyActive.IsChecked = AppData.Settings.CommandsOnlyActive;
         RefreshCommands();
         Closing += MainWindow_Closing;
     }
@@ -468,6 +469,7 @@ public partial class MainWindow : Window
     void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (e.OriginalSource != Tabs) return;
+        if (CmdOnlyActive.IsChecked == true) RefreshCommands(); // the list follows the active machine
         var v = ActiveTerminal;
         if (v != null) Dispatcher.InvokeAsync(() => v.Focus(), System.Windows.Threading.DispatcherPriority.Input);
     }
@@ -481,7 +483,9 @@ public partial class MainWindow : Window
             .Where(i => !i.IsExpanded).Select(i => i.Tag as string).ToHashSet();
 
         CommandTree.Items.Clear();
-        var list = AppData.Commands.Where(c => filter.Length == 0
+        // "Only for the active session": commands bound to other machines/folders are hidden.
+        var active = CmdOnlyActive.IsChecked == true ? ActiveTerminal?.Session : null;
+        var list = AppData.Commands.Where(c => active == null || c.AppliesTo(active)).Where(c => filter.Length == 0
             || c.Title.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
             || c.Command.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
             || (c.Description?.Contains(filter, StringComparison.CurrentCultureIgnoreCase) ?? false));
@@ -506,7 +510,7 @@ public partial class MainWindow : Window
                 var sp = new StackPanel { Margin = new Thickness(0, 1, 0, 3) };
                 sp.Children.Add(new TextBlock
                 {
-                    Text = c.Title + (CommandVars.Prompts(c.Command).Count > 0 ? "  ✎" : ""),
+                    Text = c.Title + (CommandVars.Prompts(c.Command).Count > 0 ? "  ✎" : "") + (c.IsScoped ? "  📌" : ""),
                     FontWeight = FontWeights.Medium
                 });
                 sp.Children.Add(new TextBlock
@@ -515,10 +519,23 @@ public partial class MainWindow : Window
                     FontFamily = mono, FontSize = 11.5, Foreground = Brushes.Gray,
                     TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 600
                 });
-                var tip = c.Command + (c.Description != null ? "\n\n" + c.Description : "");
+                var tip = c.Command + (c.Description != null ? "\n\n" + c.Description : "")
+                          + (c.IsScoped ? "\n\n📌 " + Loc.T("Cmd_ScopeTip", ScopeText(c)) : "");
                 parent.Items.Add(new TreeViewItem { Header = sp, Tag = c, ToolTip = tip, Cursor = Cursors.Hand });
             }
         }
+    }
+
+    static string ScopeText(CommandEntry c) =>
+        string.Join(", ", c.ShowForGroups.Select(g => "📁 " + g)
+            .Concat(c.ShowForSessions.Select(id => AppData.Sessions.FirstOrDefault(s => s.Id == id)?.Name).OfType<string>()));
+
+    void CmdOnlyActive_Changed(object sender, RoutedEventArgs e)
+    {
+        if (CommandTree == null) return;
+        AppData.Settings.CommandsOnlyActive = CmdOnlyActive.IsChecked == true;
+        AppData.SaveSettings();
+        RefreshCommands();
     }
 
     CommandEntry? SelectedCommand => (CommandTree.SelectedItem as TreeViewItem)?.Tag as CommandEntry;

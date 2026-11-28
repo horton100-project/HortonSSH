@@ -15,6 +15,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Grid.Resources>
             <Style TargetType="TextBlock">
@@ -43,7 +44,20 @@
         <TextBlock Grid.Row="4" Text="{DynamicResource Cmd_Description}" VerticalAlignment="Top" Margin="0,4,10,8"/>
         <TextBox Grid.Row="4" Grid.Column="1" x:Name="DescBox" Height="50" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
 
-        <StackPanel Grid.Row="5" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+        <TextBlock Grid.Row="5" Text="{DynamicResource Cmd_Scope}" VerticalAlignment="Top" Margin="0,4,10,8"/>
+        <StackPanel Grid.Row="5" Grid.Column="1" Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal" Margin="0,2,0,6">
+                <RadioButton x:Name="ScopeAll" GroupName="Scope" Content="{DynamicResource Cmd_ScopeAll}" Margin="0,0,16,0" Checked="Scope_Changed"/>
+                <RadioButton x:Name="ScopeSome" GroupName="Scope" Content="{DynamicResource Cmd_ScopeSome}" Checked="Scope_Changed"/>
+            </StackPanel>
+            <Border BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" CornerRadius="4">
+                <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="ScopeList" Margin="6,4"/>
+                </ScrollViewer>
+            </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Row="6" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
             <Button Content="{DynamicResource Btn_Save}" MinWidth="80" Padding="8,3" Margin="0,0,8,0" Click="Save_Click"/>
             <Button Content="{DynamicResource Btn_Cancel}" IsCancel="True" MinWidth="80" Padding="8,3"/>
         </StackPanel>

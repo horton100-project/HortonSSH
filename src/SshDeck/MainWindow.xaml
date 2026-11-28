@@ -87,6 +87,8 @@
                 <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Pane_Commands}" FontWeight="SemiBold" Margin="2,0,0,4"/>
                 <TextBox DockPanel.Dock="Top" x:Name="CommandFilter" Margin="0,0,0,4" Padding="3"
                          TextChanged="CommandFilter_TextChanged" ToolTip="{DynamicResource Pane_Filter}"/>
+                <CheckBox DockPanel.Dock="Top" x:Name="CmdOnlyActive" Content="{DynamicResource Pane_OnlyActive}" Margin="2,0,0,4"
+                          ToolTip="{DynamicResource Pane_OnlyActiveTip}" Checked="CmdOnlyActive_Changed" Unchecked="CmdOnlyActive_Changed"/>
                 <TextBlock DockPanel.Dock="Bottom" Text="{DynamicResource Pane_CommandsHint}" Foreground="Gray" FontSize="11"
                            TextWrapping="Wrap" Margin="2,4,0,0"/>
                 <TreeView x:Name="CommandTree" PreviewMouseLeftButtonUp="CommandTree_Click">

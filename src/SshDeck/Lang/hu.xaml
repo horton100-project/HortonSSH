@@ -254,4 +254,11 @@
     <sys:String x:Key="Serial_NoFiles" xml:space="preserve">Soros kapcsolaton nincs fájlkezelő, az csak SSH-kapcsolatnál érhető el.</sys:String>
     <sys:String x:Key="Menu_Break" xml:space="preserve">Break küldése (soros)</sys:String>
     <sys:String x:Key="Cmd_VarsHint" xml:space="preserve">Változók: {host} {port} {user} {name} {date} {time} – az aktív fül adataival (broadcastnál fülenként). {?Kérdés} vagy {?Kérdés=alapérték} – használatkor rákérdez. A ✎ jel mutatja a listában, ha a parancs kérdezni fog.</sys:String>
+    <sys:String x:Key="Cmd_Scope" xml:space="preserve">Hol látszódjon:</sys:String>
+    <sys:String x:Key="Cmd_ScopeAll" xml:space="preserve">Minden gépnél</sys:String>
+    <sys:String x:Key="Cmd_ScopeSome" xml:space="preserve">Csak ezeknél:</sys:String>
+    <sys:String x:Key="Cmd_ErrScope" xml:space="preserve">Jelölj be legalább egy mappát vagy gépet, vagy válaszd a „Minden gépnél” lehetőséget.</sys:String>
+    <sys:String x:Key="Cmd_ScopeTip" xml:space="preserve">Csak itt látszik: {0}</sys:String>
+    <sys:String x:Key="Pane_OnlyActive" xml:space="preserve">Csak az aktív géphez tartozók</sys:String>
+    <sys:String x:Key="Pane_OnlyActiveTip" xml:space="preserve">Bekapcsolva a lista az aktív fül gépéhez illő parancsokat mutatja (a 📌 jelű parancsok csak a beállított mappáknál és gépeknél látszanak). Kikapcsolva minden parancs látszik.</sys:String>
 </ResourceDictionary>

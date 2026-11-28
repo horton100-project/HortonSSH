@@ -47,6 +47,10 @@ public sealed class ExportCommand
     public string? Title { get; set; }
     public string? Command { get; set; }
     public string? Description { get; set; }
+    /// <summary>Session folders the command is meant for.</summary>
+    public List<string>? ShowForGroups { get; set; }
+    /// <summary>Sessions the command is meant for, by name (ids are not exported).</summary>
+    public List<string>? ShowForSessions { get; set; }
 }
 
 /// <summary>Export / import of saved sessions and pinned commands.</summary>
@@ -138,7 +142,13 @@ public static class Exchange
                 Command = cmd.Command,
                 Group = cmd.Group?.Trim() ?? "",
                 Title = string.IsNullOrWhiteSpace(cmd.Title) ? cmd.Command.Trim() : cmd.Title.Trim(),
-                Description = string.IsNullOrWhiteSpace(cmd.Description) ? null : cmd.Description
+                Description = string.IsNullOrWhiteSpace(cmd.Description) ? null : cmd.Description,
+                ShowForGroups = cmd.ShowForGroups?.Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim()).ToList() ?? new(),
+                // Sessions by name: from the same file first, then from what is already saved.
+                ShowForSessions = (cmd.ShowForSessions ?? new())
+                    .Select(n => p.NewSessions.FirstOrDefault(x => x.Name.Equals(n, StringComparison.CurrentCultureIgnoreCase))
+                              ?? AppData.Sessions.FirstOrDefault(x => x.Name.Equals(n, StringComparison.CurrentCultureIgnoreCase)))
+                    .OfType<SessionEntry>().Select(x => x.Id).Distinct().ToList()
             };
 
             if (AppData.Commands.Concat(p.NewCommands).Any(o => SameCommand(o, c))) p.DupCommands++;
@@ -181,7 +191,11 @@ public static class Exchange
         Group = NullIfEmpty(c.Group),
         Title = c.Title,
         Command = c.Command,
-        Description = NullIfEmpty(c.Description)
+        Description = NullIfEmpty(c.Description),
+        ShowForGroups = c.ShowForGroups.Count > 0 ? c.ShowForGroups.ToList() : null,
+        ShowForSessions = c.ShowForSessions.Count > 0
+            ? c.ShowForSessions.Select(id => AppData.Sessions.FirstOrDefault(s => s.Id == id)?.Name).OfType<string>().ToList()
+            : null
     };
 
     static bool SameSession(SessionEntry a, SessionEntry b) =>
