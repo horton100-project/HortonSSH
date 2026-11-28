@@ -28,6 +28,9 @@ public sealed class TerminalView : Grid, IDisposable
     /// <summary>Text the user sent to this tab (keys, paste, pinned command). Used to mirror it in broadcast mode.</summary>
     public event Action<TerminalView, string>? UserInput;
 
+    /// <summary>An app shortcut pressed in the terminal (nexttab, close, quick, ...).</summary>
+    public event Action<string>? Shortcut;
+
     /// <summary>Ctrl+Shift+B pressed in the terminal.</summary>
     public event Action? BroadcastToggleRequested;
 
@@ -164,6 +167,10 @@ public sealed class TerminalView : Grid, IDisposable
                     _conn?.Send(text);
                     UserInput?.Invoke(this, text);
                 }
+                break;
+
+            case "key":
+                Shortcut?.Invoke(m.GetProperty("k").GetString() ?? "");
                 break;
 
             case "bcast":

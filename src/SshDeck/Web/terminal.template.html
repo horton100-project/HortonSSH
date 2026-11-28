@@ -121,11 +121,35 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
   // PuTTY style: right click pastes from the clipboard
   el.addEventListener('contextmenu', e => { e.preventDefault(); post({ t: 'paste' }); });
 
+  // Ctrl + mouse wheel = font size (instead of scrolling)
+  el.addEventListener('wheel', e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    post({ t: 'key', k: e.deltaY < 0 ? 'fontup' : 'fontdown' });
+  }, { passive: false, capture: true });
+
   // Ctrl+Shift+C / Ctrl+Shift+V / Shift+Insert
   term.attachCustomKeyEventHandler(e => {
     if (e.type !== 'keydown') return true;
     if (e.ctrlKey && e.shiftKey && e.code === 'KeyF') { openSearch(); return false; }
     if (e.ctrlKey && e.shiftKey && e.code === 'KeyB') { post({ t: 'bcast' }); return false; }
+    // App shortcuts (Ctrl+Shift, like Windows Terminal: plain Ctrl+W / Ctrl+T belong to the shell)
+    const sc = (k) => { post({ t: 'key', k: k }); return false; };
+    if (e.ctrlKey && !e.altKey && e.code === 'Tab') return sc(e.shiftKey ? 'prevtab' : 'nexttab');
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && e.code === 'PageDown') return sc('nexttab');
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && e.code === 'PageUp') return sc('prevtab');
+    if (e.ctrlKey && e.shiftKey && !e.altKey) {
+      switch (e.code) {
+        case 'KeyW': return sc('close');
+        case 'KeyT': return sc('quick');
+        case 'KeyN': return sc('new');
+        case 'KeyD': return sc('dup');
+        case 'KeyR': return sc('reconnect');
+        case 'KeyE': return sc('files');
+      }
+      if (/^Digit[1-9]$/.test(e.code)) return sc('tab' + e.code.slice(5));
+    }
     if (e.ctrlKey && e.shiftKey && (e.code === 'KeyC')) { const s = term.getSelection(); if (s) post({ t: 'copy', d: s }); return false; }
     if (e.ctrlKey && e.shiftKey && (e.code === 'KeyV')) { post({ t: 'paste' }); return false; }
     if (e.shiftKey && e.code === 'Insert') { post({ t: 'paste' }); return false; }

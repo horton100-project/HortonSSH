@@ -309,4 +309,6 @@
     <sys:String x:Key="Mn_FontBigger" xml:space="preserve">Nagyobb betű</sys:String>
     <sys:String x:Key="Mn_FontSmaller" xml:space="preserve">Kisebb betű</sys:String>
     <sys:String x:Key="Mn_Language" xml:space="preserve">Nyelv</sys:String>
+    <sys:String x:Key="Mn_Shortcuts" xml:space="preserve">Gyorsbillentyűk</sys:String>
+    <sys:String x:Key="Shortcuts_Text" xml:space="preserve">Fülek&#x0a;  Ctrl+Tab / Ctrl+Shift+Tab – következő / előző fül (Ctrl+PageDown / PageUp is)&#x0a;  Ctrl+Shift+1…9 – ugrás az adott fülre&#x0a;  Ctrl+Shift+W – fül bezárása&#x0a;  Ctrl+Shift+D – új fül ugyanahhoz a géphez&#x0a;  Ctrl+Shift+R – újracsatlakozás&#x0a;&#x0a;Kapcsolatok&#x0a;  Ctrl+Shift+T – gyors csatlakozás&#x0a;  Ctrl+Shift+N – új kapcsolat&#x0a;&#x0a;Terminál&#x0a;  Ctrl+Shift+F – keresés&#x0a;  Ctrl+Shift+B – több fülre gépelés be/ki&#x0a;  Ctrl+Shift+E – fájlpanel (SFTP)&#x0a;  Ctrl+Shift+C / Ctrl+Shift+V – másolás / beillesztés (kijelölés = másolás, jobb klikk = beillesztés)&#x0a;  Ctrl + egérgörgő – betűméret&#x0a;&#x0a;A sima Ctrl+W, Ctrl+T stb. a terminálé marad (például a bashben Ctrl+W = előző szó törlése).</sys:String>
 </ResourceDictionary>

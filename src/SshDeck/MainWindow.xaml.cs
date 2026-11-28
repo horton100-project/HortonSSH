@@ -355,18 +355,19 @@ public partial class MainWindow : Window
 
         var tab = new TabItem { Header = header, Content = view, ToolTip = s.Address, Tag = bc };
         view.UserInput += MirrorInput;
+        view.Shortcut += HandleShortcut;
         view.BroadcastToggleRequested += () => SetBroadcast(!_broadcast);
         close.Click += (_, _) => CloseTab(tab);
         header.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) CloseTab(tab); };
 
         var ctx = new ContextMenu();
-        var miRe = new MenuItem { Header = Loc.T("Menu_Reconnect") };
+        var miRe = new MenuItem { Header = Loc.T("Menu_Reconnect"), InputGestureText = "Ctrl+Shift+R" };
         miRe.Click += (_, _) => view.Reconnect();
-        var miDup = new MenuItem { Header = Loc.T("Menu_DuplicateTab") };
+        var miDup = new MenuItem { Header = Loc.T("Menu_DuplicateTab"), InputGestureText = "Ctrl+Shift+D" };
         miDup.Click += (_, _) => OpenTab(view.Session);
-        var miClose = new MenuItem { Header = Loc.T("Menu_CloseTab") };
+        var miClose = new MenuItem { Header = Loc.T("Menu_CloseTab"), InputGestureText = "Ctrl+Shift+W" };
         miClose.Click += (_, _) => CloseTab(tab);
-        var miFiles = new MenuItem { Header = Loc.T("Menu_Files") };
+        var miFiles = new MenuItem { Header = Loc.T("Menu_Files"), InputGestureText = "Ctrl+Shift+E" };
         miFiles.Click += (_, _) => { Tabs.SelectedItem = tab; view.ToggleFiles(); };
         var miSearch = new MenuItem { Header = Loc.T("Menu_Search"), InputGestureText = "Ctrl+Shift+F" };
         miSearch.Click += (_, _) => { Tabs.SelectedItem = tab; view.OpenSearch(); };
@@ -708,6 +709,66 @@ public partial class MainWindow : Window
             t.SetFontSize(s.FontSize);
         AppData.SaveSettings();
     }
+
+    // ================= Keyboard shortcuts =================
+
+    /// <summary>Shortcuts while a WPF control has the focus (the terminal sends its own via HandleShortcut).</summary>
+    void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var mods = Keyboard.Modifiers;
+        bool ctrl = mods.HasFlag(ModifierKeys.Control), shift = mods.HasFlag(ModifierKeys.Shift), alt = mods.HasFlag(ModifierKeys.Alt);
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        string? k = null;
+        if (ctrl && !alt && key == Key.Tab) k = shift ? "prevtab" : "nexttab";
+        else if (ctrl && !shift && !alt && key == Key.PageDown) k = "nexttab";
+        else if (ctrl && !shift && !alt && key == Key.PageUp) k = "prevtab";
+        else if (ctrl && shift && !alt)
+        {
+            k = key switch
+            {
+                Key.W => "close", Key.T => "quick", Key.N => "new", Key.D => "dup",
+                Key.R => "reconnect", Key.E => "files", Key.F => "search", Key.B => "bcast",
+                >= Key.D1 and <= Key.D9 => "tab" + (key - Key.D0),
+                _ => null
+            };
+        }
+        if (k == null) return;
+        HandleShortcut(k);
+        e.Handled = true;
+    }
+
+    void HandleShortcut(string k)
+    {
+        switch (k)
+        {
+            case "nexttab": SwitchTab(+1); break;
+            case "prevtab": SwitchTab(-1); break;
+            case "close": if (Tabs.SelectedItem is TabItem t) CloseTab(t); break;
+            case "quick": QuickFocus_Click(this, new RoutedEventArgs()); break;
+            case "new": NewSession_Click(this, new RoutedEventArgs()); break;
+            case "dup": if (ActiveTerminal is { } v) OpenTab(v.Session); break;
+            case "reconnect": ActiveTerminal?.Reconnect(); break;
+            case "files": ActiveTerminal?.ToggleFiles(); break;
+            case "search": ActiveTerminal?.OpenSearch(); break;
+            case "bcast": SetBroadcast(!_broadcast); break;
+            case "fontup": ChangeFont(+1); break;
+            case "fontdown": ChangeFont(-1); break;
+            default:
+                if (k.StartsWith("tab") && int.TryParse(k[3..], out var n) && n >= 1 && n <= Tabs.Items.Count)
+                    Tabs.SelectedIndex = n - 1;
+                break;
+        }
+    }
+
+    void SwitchTab(int delta)
+    {
+        int c = Tabs.Items.Count;
+        if (c < 2) return;
+        Tabs.SelectedIndex = ((Tabs.SelectedIndex + delta) % c + c) % c;
+    }
+
+    void Shortcuts_Click(object sender, RoutedEventArgs e) =>
+        MessageBox.Show(this, Loc.T("Shortcuts_Text"), Loc.T("Mn_Shortcuts"), MessageBoxButton.OK, MessageBoxImage.Information);
 
     // ================= Menu =================
 
