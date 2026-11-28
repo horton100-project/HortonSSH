@@ -15,7 +15,8 @@
                     <TextBlock Text="{DynamicResource Tb_Font}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <Button Click="FontMinus_Click" Content="A−" Width="30" Margin="0,0,2,0"/>
                     <Button Click="FontPlus_Click" Content="A+" Width="30" Margin="0,0,12,0"/>
-                    <Button Click="Files_Click" Padding="8,3" Margin="0,0,12,0" Content="{DynamicResource Tb_Files}" ToolTip="{DynamicResource Tb_FilesTip}"/>
+                    <Button Click="Files_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_Files}" ToolTip="{DynamicResource Tb_FilesTip}"/>
+                    <ToggleButton x:Name="BcToggle" Click="BcToggle_Click" Padding="8,3" Margin="0,0,12,0" Content="{DynamicResource Tb_Broadcast}" ToolTip="{DynamicResource Tb_BroadcastTip}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                     <TextBlock Text="🌓" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="{DynamicResource Tb_Theme}"/>
@@ -63,9 +64,20 @@
 
             <!-- Center: terminal tabs -->
             <Grid Grid.Column="2" Margin="0,6,0,6">
-                <TextBlock x:Name="EmptyHint" Text="{DynamicResource Empty_Hint}" Foreground="Gray" FontSize="14"
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <!-- Broadcast warning: impossible to miss while it is on -->
+                <Border x:Name="BcBanner" Grid.Row="0" Background="#D35400" CornerRadius="4" Padding="10,5" Margin="0,0,0,4" Visibility="Collapsed">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{DynamicResource Bc_Off}" Click="BcOff_Click" Padding="10,2" Margin="8,0,0,0"/>
+                        <TextBlock x:Name="BcBannerText" Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    </DockPanel>
+                </Border>
+                <TextBlock Grid.Row="1" x:Name="EmptyHint" Text="{DynamicResource Empty_Hint}" Foreground="Gray" FontSize="14"
                            HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="30"/>
-                <TabControl x:Name="Tabs" Visibility="Collapsed" SelectionChanged="Tabs_SelectionChanged" Padding="0"/>
+                <TabControl Grid.Row="1" x:Name="Tabs" Visibility="Collapsed" SelectionChanged="Tabs_SelectionChanged" Padding="0"/>
             </Grid>
 
             <GridSplitter Grid.Column="3" Width="5" HorizontalAlignment="Stretch" Background="Transparent"/>

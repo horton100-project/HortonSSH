@@ -25,6 +25,15 @@ public sealed class TerminalView : Grid, IDisposable
     public TabState State { get; private set; } = TabState.Connecting;
     public event Action? StateChanged;
 
+    /// <summary>Text the user sent to this tab (keys, paste, pinned command). Used to mirror it in broadcast mode.</summary>
+    public event Action<TerminalView, string>? UserInput;
+
+    /// <summary>Ctrl+Shift+B pressed in the terminal.</summary>
+    public event Action? BroadcastToggleRequested;
+
+    /// <summary>Takes part in broadcast typing (the checkbox on the tab).</summary>
+    public bool InBroadcast { get; set; }
+
     readonly WebView2 _web = new();
     SshConnection? _conn;
     bool _ready;
@@ -108,7 +117,11 @@ public sealed class TerminalView : Grid, IDisposable
 
             case "in":
                 var d = m.GetProperty("d").GetString() ?? "";
-                if (State == TabState.Connected) _conn?.Send(d);
+                if (State == TabState.Connected)
+                {
+                    _conn?.Send(d);
+                    UserInput?.Invoke(this, d);
+                }
                 else if (State == TabState.Disconnected)
                 {
                     if (d == "\x1b" && _autoCts != null)
@@ -139,7 +152,15 @@ public sealed class TerminalView : Grid, IDisposable
 
             case "paste":
                 if (State == TabState.Connected && Clipboard.ContainsText())
-                    _conn?.Send(NormalizeNewlines(Clipboard.GetText()));
+                {
+                    var text = NormalizeNewlines(Clipboard.GetText());
+                    _conn?.Send(text);
+                    UserInput?.Invoke(this, text);
+                }
+                break;
+
+            case "bcast":
+                BroadcastToggleRequested?.Invoke();
                 break;
         }
     }
@@ -619,8 +640,16 @@ public sealed class TerminalView : Grid, IDisposable
     public void SendText(string text)
     {
         if (State != TabState.Connected) return;
-        _conn?.Send(NormalizeNewlines(text));
+        var t = NormalizeNewlines(text);
+        _conn?.Send(t);
+        UserInput?.Invoke(this, t);
         Focus();
+    }
+
+    /// <summary>Broadcast: text typed in another tab. Does not raise UserInput again (no loops).</summary>
+    public void SendMirrored(string text)
+    {
+        if (State == TabState.Connected) _conn?.Send(text);
     }
 
     public void SetFontSize(int size) => PostJson(new { t = "font", size });

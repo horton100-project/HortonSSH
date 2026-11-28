@@ -223,4 +223,9 @@
     <sys:String x:Key="Menu_Log" xml:space="preserve">Log to file</sys:String>
     <sys:String x:Key="Menu_LogFolder" xml:space="preserve">Open log folder</sys:String>
     <sys:String x:Key="Term_SearchPh" xml:space="preserve">Search…</sys:String>
+    <sys:String x:Key="Tb_Broadcast" xml:space="preserve">📡 Multi-tab</sys:String>
+    <sys:String x:Key="Tb_BroadcastTip" xml:space="preserve">Type into several tabs at once (Ctrl+Shift+B in the terminal). When switched on, all connected tabs take part; untick a tab to leave it out.</sys:String>
+    <sys:String x:Key="Bc_Banner" xml:space="preserve">⚠ MULTI-TAB TYPING IS ON – what you type or paste, and pinned commands, go to {0} tabs at once.</sys:String>
+    <sys:String x:Key="Bc_Off" xml:space="preserve">Turn off</sys:String>
+    <sys:String x:Key="Bc_TabTip" xml:space="preserve">This tab receives the typing too</sys:String>
 </ResourceDictionary>

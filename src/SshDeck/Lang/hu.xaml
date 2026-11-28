@@ -223,4 +223,9 @@
     <sys:String x:Key="Menu_Log" xml:space="preserve">Naplózás fájlba</sys:String>
     <sys:String x:Key="Menu_LogFolder" xml:space="preserve">Naplómappa megnyitása</sys:String>
     <sys:String x:Key="Term_SearchPh" xml:space="preserve">Keresés…</sys:String>
+    <sys:String x:Key="Tb_Broadcast" xml:space="preserve">📡 Több fülre</sys:String>
+    <sys:String x:Key="Tb_BroadcastTip" xml:space="preserve">Gépelés egyszerre több fülre (Ctrl+Shift+B a terminálban). Bekapcsoláskor a csatlakozott fülek mind részt vesznek, a fülön lévő pipával kizárhatod őket.</sys:String>
+    <sys:String x:Key="Bc_Banner" xml:space="preserve">⚠ TÖBB FÜLRE GÉPELÉS BEKAPCSOLVA – amit beírsz vagy beillesztesz, és a kitűzött parancsok {0} fülre mennek egyszerre.</sys:String>
+    <sys:String x:Key="Bc_Off" xml:space="preserve">Kikapcsolás</sys:String>
+    <sys:String x:Key="Bc_TabTip" xml:space="preserve">Ez a fül is megkapja a gépelést</sys:String>
 </ResourceDictionary>

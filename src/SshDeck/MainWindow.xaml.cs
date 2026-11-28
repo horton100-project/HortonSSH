@@ -308,11 +308,24 @@ public partial class MainWindow : Window
             VerticalAlignment = VerticalAlignment.Center
         };
         var header = new StackPanel { Orientation = Orientation.Horizontal };
+        // Broadcast checkbox: visible only while broadcast is on. New tabs start unticked on purpose.
+        var bc = new CheckBox
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 6, 0),
+            Visibility = _broadcast ? Visibility.Visible : Visibility.Collapsed,
+            ToolTip = Loc.T("Bc_TabTip")
+        };
+        bc.Checked += (_, _) => { view.InBroadcast = true; UpdateBroadcastUi(); };
+        bc.Unchecked += (_, _) => { view.InBroadcast = false; UpdateBroadcastUi(); };
+        header.Children.Add(bc);
         header.Children.Add(dot);
         header.Children.Add(new TextBlock { Text = s.Name, VerticalAlignment = VerticalAlignment.Center });
         header.Children.Add(close);
 
-        var tab = new TabItem { Header = header, Content = view, ToolTip = $"{s.Host}:{s.Port}" };
+        var tab = new TabItem { Header = header, Content = view, ToolTip = $"{s.Host}:{s.Port}", Tag = bc };
+        view.UserInput += MirrorInput;
+        view.BroadcastToggleRequested += () => SetBroadcast(!_broadcast);
         close.Click += (_, _) => CloseTab(tab);
         header.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) CloseTab(tab); };
 
@@ -345,11 +358,15 @@ public partial class MainWindow : Window
         };
         header.ContextMenu = ctx;
 
-        view.StateChanged += () => dot.Fill = view.State switch
+        view.StateChanged += () =>
         {
-            TabState.Connected => Brushes.LimeGreen,
-            TabState.Connecting => Brushes.Orange,
-            _ => Brushes.IndianRed
+            dot.Fill = view.State switch
+            {
+                TabState.Connected => Brushes.LimeGreen,
+                TabState.Connecting => Brushes.Orange,
+                _ => Brushes.IndianRed
+            };
+            UpdateBroadcastUi();
         };
 
         Tabs.Items.Add(tab);
@@ -379,6 +396,7 @@ public partial class MainWindow : Window
         }
         Tabs.Items.Remove(tab);
         UpdateEmptyHint();
+        UpdateBroadcastUi();
     }
 
     void UpdateEmptyHint()
@@ -386,6 +404,57 @@ public partial class MainWindow : Window
         bool any = Tabs.Items.Count > 0;
         Tabs.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
         EmptyHint.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    // ================= Broadcast (typing into several tabs) =================
+
+    bool _broadcast;
+    static readonly Brush BroadcastTabBrush = new SolidColorBrush(Color.FromArgb(0x60, 0xD3, 0x54, 0x00));
+
+    IEnumerable<(TabItem Tab, TerminalView View, CheckBox Box)> TabParts() =>
+        Tabs.Items.OfType<TabItem>()
+            .Where(t => t.Content is TerminalView && t.Tag is CheckBox)
+            .Select(t => (t, (TerminalView)t.Content, (CheckBox)t.Tag));
+
+    void BcToggle_Click(object sender, RoutedEventArgs e) => SetBroadcast(BcToggle.IsChecked == true);
+    void BcOff_Click(object sender, RoutedEventArgs e) => SetBroadcast(false);
+
+    void SetBroadcast(bool on)
+    {
+        _broadcast = on;
+        BcToggle.IsChecked = on;
+        foreach (var (_, view, box) in TabParts())
+        {
+            box.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            // Switching on: every connected tab takes part (untick the ones you do not want).
+            // Switching off: nobody takes part, so nothing is left armed for next time.
+            box.IsChecked = on && view.State == TabState.Connected;
+            view.InBroadcast = box.IsChecked == true;
+        }
+        UpdateBroadcastUi();
+        ActiveTerminal?.Focus();
+    }
+
+    void UpdateBroadcastUi()
+    {
+        int n = 0;
+        foreach (var (tab, view, _) in TabParts())
+        {
+            bool active = _broadcast && view.InBroadcast;
+            if (active && view.State == TabState.Connected) n++;
+            if (tab.Header is Panel p) p.Background = active ? BroadcastTabBrush : Brushes.Transparent;
+        }
+        BcBanner.Visibility = _broadcast ? Visibility.Visible : Visibility.Collapsed;
+        BcBannerText.Text = Loc.T("Bc_Banner", n);
+    }
+
+    /// <summary>What is typed into a ticked tab goes to every other ticked, connected tab too.</summary>
+    void MirrorInput(TerminalView source, string text)
+    {
+        if (!_broadcast || !source.InBroadcast) return;
+        foreach (var (_, view, _) in TabParts())
+            if (!ReferenceEquals(view, source) && view.InBroadcast)
+                view.SendMirrored(text);
     }
 
     TerminalView? ActiveTerminal => (Tabs.SelectedItem as TabItem)?.Content as TerminalView;
@@ -545,6 +614,7 @@ public partial class MainWindow : Window
         AppData.SaveSettings();
         if (BuiltInCommands.Relocalize(AppData.Commands)) AppData.SaveCommands();
         RefreshCommands();
+        UpdateBroadcastUi();
         _loadingLang = true;
         FillThemeBox(); // theme names are translated too
         _loadingLang = false;

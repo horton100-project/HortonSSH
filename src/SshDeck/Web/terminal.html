@@ -414,6 +414,7 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
   term.attachCustomKeyEventHandler(e => {
     if (e.type !== 'keydown') return true;
     if (e.ctrlKey && e.shiftKey && e.code === 'KeyF') { openSearch(); return false; }
+    if (e.ctrlKey && e.shiftKey && e.code === 'KeyB') { post({ t: 'bcast' }); return false; }
     if (e.ctrlKey && e.shiftKey && (e.code === 'KeyC')) { const s = term.getSelection(); if (s) post({ t: 'copy', d: s }); return false; }
     if (e.ctrlKey && e.shiftKey && (e.code === 'KeyV')) { post({ t: 'paste' }); return false; }
     if (e.shiftKey && e.code === 'Insert') { post({ t: 'paste' }); return false; }
