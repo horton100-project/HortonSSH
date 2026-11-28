@@ -37,8 +37,14 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
 </script>
 <script>
 (function () {
-  const host = window.chrome.webview;
-  const post = (m) => host.postMessage(m);
+  // Host bridge. Windows (WPF): WebView2's chrome.webview. Avalonia (Windows, Linux, macOS):
+  // invokeCSharpAction(json) to the host, and the host calls window.hostMsg(obj).
+  const wv = window.chrome && window.chrome.webview;
+  const post = (m) => {
+    if (typeof window.invokeCSharpAction === 'function') window.invokeCSharpAction(JSON.stringify(m));
+    else if (wv && !window.__avalonia) wv.postMessage(m);
+    else setTimeout(() => post(m), 30); // bridge not injected yet
+  };
 
   // Dark: VS Code style. Light: palette readable on white (default yellow/white would vanish).
   const DARK = { background: '#1e1e1e', foreground: '#d4d4d4', cursor: '#d4d4d4', cursorAccent: '#1e1e1e', selectionBackground: '#264f78' };
@@ -161,8 +167,7 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
   });
 
   // Host -> terminal
-  host.addEventListener('message', e => {
-    const m = e.data;
+  const onHost = (m) => {
     if (!m) return;
     switch (m.t) {
       case 'out': term.write(m.d); break;
@@ -181,8 +186,11 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
       case 'search': openSearch(); break;
       case 'labels': sq.placeholder = m.search || ''; break;
     }
-  });
+  };
+  window.hostMsg = onHost;
+  if (wv) wv.addEventListener('message', e => onHost(e.data));
 
+  window.hostReady = () => post({ t: 'ready', cols: term.cols, rows: term.rows }); // host may ask again
   post({ t: 'ready', cols: term.cols, rows: term.rows });
   term.focus();
 })();

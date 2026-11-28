@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Cross-platform version (Windows, Linux, macOS) with Avalonia.
+    PROTOTYPE on the cross-platform branch: saved sessions + SSH terminal tabs.
+    The SSH core is shared with the WPF project (linked files below).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>HortonSSH</RootNamespace>
+    <AssemblyName>HortonSSH</AssemblyName>
+    <Version>0.3.0</Version>
+    <Product>Horton SSH</Product>
+    <Description>SSH session manager with tabbed terminals and a pinned command panel</Description>
+    <Copyright>MIT License</Copyright>
+    <ApplicationIcon>..\SshDeck\Assets\HortonSSH.ico</ApplicationIcon>
+    <!-- DPAPI (saved passwords) only exists on Windows; elsewhere it returns null and the password is asked -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+    <PackageReference Include="System.IO.Ports" Version="10.0.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+  </ItemGroup>
+
+  <!-- Shared with the WPF version: no UI code in these -->
+  <ItemGroup>
+    <Compile Include="..\SshDeck\Models\Models.cs" Link="Shared\Models.cs" />
+    <Compile Include="..\SshDeck\Terminal\SshRoute.cs" Link="Shared\SshRoute.cs" />
+    <Compile Include="..\SshDeck\Terminal\SshConnection.cs" Link="Shared\SshConnection.cs" />
+    <Compile Include="..\SshDeck\Terminal\SerialConnection.cs" Link="Shared\SerialConnection.cs" />
+    <Compile Include="..\SshDeck\Services\Secrets.cs" Link="Shared\Secrets.cs" />
+    <Compile Include="..\SshDeck\Services\QuickConnect.cs" Link="Shared\QuickConnect.cs" />
+    <EmbeddedResource Include="..\SshDeck\Web\terminal.html" LogicalName="HortonSSH.terminal.html" />
+    <AvaloniaResource Include="..\SshDeck\Assets\HortonSSH.ico" Link="Assets\HortonSSH.ico" />
+  </ItemGroup>
+
+</Project>
