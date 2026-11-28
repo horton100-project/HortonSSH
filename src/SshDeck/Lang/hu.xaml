@@ -85,7 +85,7 @@
     <sys:String x:Key="Tb_ImportFile" xml:space="preserve">Importálás fájlból…</sys:String>
     <sys:String x:Key="Tb_Export" xml:space="preserve">Exportálás…</sys:String>
     <sys:String x:Key="Exp_Title" xml:space="preserve">Exportálás</sys:String>
-    <sys:String x:Key="Exp_Text" xml:space="preserve">Mi kerüljön a fájlba?&#x0a;&#x0a;A jelszavak és a kulcsok jelmondatai soha nem kerülnek bele. A kulcsfájlok sem, csak az elérési útjuk. A fájl így nyugodtan átadható.</sys:String>
+    <sys:String x:Key="Exp_Text" xml:space="preserve">Mi kerüljön a fájlba?&#x0a;&#x0a;A mentett jelszavak alapból nem kerülnek bele, és a kulcsfájlok sem, csak az elérési útjuk. Ha a jelszavakat is át akarod vinni egy másik gépre, pipáld be az utolsó lehetőséget: ekkor egy általad megadott jelszóval titkosítva kerülnek a fájlba.</sys:String>
     <sys:String x:Key="Exp_Sessions" xml:space="preserve">Mentett kapcsolatok ({0} db)</sys:String>
     <sys:String x:Key="Exp_Commands" xml:space="preserve">Kitűzött parancsok ({0} db)</sys:String>
     <sys:String x:Key="Exp_Done" xml:space="preserve">Kész: {0} kapcsolat és {1} parancs mentve ide:&#x0a;{2}</sys:String>
@@ -331,4 +331,13 @@
     <sys:String x:Key="Pane_Favorites" xml:space="preserve">Kedvencek</sys:String>
     <sys:String x:Key="Pane_Recent" xml:space="preserve">Legutóbbiak</sys:String>
     <sys:String x:Key="Menu_Favorite" xml:space="preserve">Kedvenc ⭐</sys:String>
+    <sys:String x:Key="Exp_Secrets" xml:space="preserve">Mentett jelszavak is (saját jelszóval titkosítva)</sys:String>
+    <sys:String x:Key="Exp_SecretPw" xml:space="preserve">Add meg a jelszót, amivel a fájlban lévő jelszavakat titkosítom (legalább 8 karakter).&#x0a;&#x0a;Importáláskor ezt kell majd megadni. Ha elfelejted, a jelszavak nem állíthatók vissza (a kapcsolatok enélkül is importálhatók).</sys:String>
+    <sys:String x:Key="Exp_SecretPw2" xml:space="preserve">Írd be még egyszer a jelszót:</sys:String>
+    <sys:String x:Key="Exp_SecretShort" xml:space="preserve">A jelszó legyen legalább 8 karakter.</sys:String>
+    <sys:String x:Key="Exp_SecretMismatch" xml:space="preserve">A két jelszó nem egyezik. Próbáld újra.</sys:String>
+    <sys:String x:Key="Exp_DoneSecrets" xml:space="preserve">{0} mentett jelszó titkosítva került a fájlba (AES-256-GCM). A fájlt ennek ellenére kezeld bizalmasan.</sys:String>
+    <sys:String x:Key="Imp_SecretPw" xml:space="preserve">A fájl {0} titkosított jelszót tartalmaz. Add meg az exportáláskor megadott jelszót.&#x0a;&#x0a;Üresen hagyva a jelszavak nélkül importálok (csatlakozáskor majd kérdezi őket).</sys:String>
+    <sys:String x:Key="Imp_SecretWrong" xml:space="preserve">Ez a jelszó nem jó. Próbáld újra, vagy hagyd üresen a jelszavak nélküli importáláshoz.</sys:String>
+    <sys:String x:Key="Imp_DoneSecrets" xml:space="preserve">{0} jelszót visszaállítottam, és a Windows titkosításával mentettem ezen a gépen.</sys:String>
 </ResourceDictionary>

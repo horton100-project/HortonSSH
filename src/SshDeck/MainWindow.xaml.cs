@@ -277,10 +277,18 @@ public partial class MainWindow : Window
     void Export_Click(object sender, RoutedEventArgs e)
     {
         int ns = AppData.Sessions.Count, nc = AppData.Commands.Count;
-        var pick = ChoiceDialog.Ask(this, Loc.T("Exp_Title"), Loc.T("Exp_Text"),
-            (Loc.T("Exp_Sessions", ns), ns > 0),
-            (Loc.T("Exp_Commands", nc), nc > 0));
+        var pick = ChoiceDialog.AskEx(this, Loc.T("Exp_Title"), Loc.T("Exp_Text"),
+            (Loc.T("Exp_Sessions", ns), ns > 0, true),
+            (Loc.T("Exp_Commands", nc), nc > 0, true),
+            (Loc.T("Exp_Secrets"), Exchange.HasSavedSecrets(), false)); // never ticked by default
         if (pick == null) return;
+
+        string? secretsPassword = null;
+        if (pick[0] && pick[2])
+        {
+            secretsPassword = AskNewExportPassword();
+            if (secretsPassword == null) return;
+        }
 
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
@@ -294,13 +302,36 @@ public partial class MainWindow : Window
 
         try
         {
-            var n = Exchange.Export(dlg.FileName, pick[0], pick[1]);
-            MessageBox.Show(this, Loc.T("Exp_Done", n.Sessions, n.Commands, dlg.FileName),
-                Loc.T("Exp_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Mouse.OverrideCursor = Cursors.Wait;
+            (int Sessions, int Commands, int Secrets) n;
+            try { n = Exchange.Export(dlg.FileName, pick[0], pick[1], secretsPassword); }
+            finally { Mouse.OverrideCursor = null; }
+            var done = Loc.T("Exp_Done", n.Sessions, n.Commands, dlg.FileName);
+            if (secretsPassword != null) done += "\n\n" + Loc.T("Exp_DoneSecrets", n.Secrets);
+            MessageBox.Show(this, done, Loc.T("Exp_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             MessageBox.Show(this, ex.Message, Loc.T("Exp_Title"), MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>Asks the export password twice. Null if cancelled.</summary>
+    string? AskNewExportPassword()
+    {
+        while (true)
+        {
+            var a = PromptDialog.Ask(this, Loc.T("Exp_Title"), Loc.T("Exp_SecretPw"), secret: true);
+            if (a == null) return null;
+            if (a.Value.Value.Length < 8)
+            {
+                MessageBox.Show(this, Loc.T("Exp_SecretShort"), Loc.T("Exp_Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                continue;
+            }
+            var b = PromptDialog.Ask(this, Loc.T("Exp_Title"), Loc.T("Exp_SecretPw2"), secret: true);
+            if (b == null) return null;
+            if (a.Value.Value == b.Value.Value) return a.Value.Value;
+            MessageBox.Show(this, Loc.T("Exp_SecretMismatch"), Loc.T("Exp_Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -329,9 +360,25 @@ public partial class MainWindow : Window
             (Loc.T("Imp_Commands", p.NewCommands.Count, p.DupCommands), p.NewCommands.Count > 0));
         if (pick == null) return;
 
-        int ns = 0, nc = 0;
+        int ns = 0, nc = 0, secrets = 0;
         if (pick[0])
         {
+            // Saved passwords in the file: ask the export password (empty = import without them).
+            if (p.EncryptedCount > 0)
+            {
+                while (true)
+                {
+                    var r = PromptDialog.Ask(this, Loc.T("Imp_Title"), Loc.T("Imp_SecretPw", p.EncryptedCount), secret: true);
+                    if (r == null || r.Value.Value.Length == 0) break;
+                    Mouse.OverrideCursor = Cursors.Wait;
+                    int? restored;
+                    try { restored = Exchange.UnlockSecrets(p, r.Value.Value); }
+                    finally { Mouse.OverrideCursor = null; }
+                    if (restored != null) { secrets = restored.Value; break; }
+                    MessageBox.Show(this, Loc.T("Imp_SecretWrong"), Loc.T("Imp_Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+
             // Key files are on the exporting computer: ask once per key where it is here.
             foreach (var g in p.NewSessions.Where(s => s.Auth == AuthKind.PrivateKey)
                                            .GroupBy(s => s.KeyPath ?? "", StringComparer.OrdinalIgnoreCase))
@@ -356,7 +403,9 @@ public partial class MainWindow : Window
             CommandFilter.Text = "";
             RefreshCommands();
         }
-        MessageBox.Show(this, Loc.T("Imp_Done", ns, nc), Loc.T("Imp_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
+        var doneText = Loc.T("Imp_Done", ns, nc);
+        if (secrets > 0) doneText += "\n\n" + Loc.T("Imp_DoneSecrets", secrets);
+        MessageBox.Show(this, doneText, Loc.T("Imp_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     // ================= Tabs (center) =================

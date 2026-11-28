@@ -85,7 +85,7 @@
     <sys:String x:Key="Tb_ImportFile" xml:space="preserve">Import from file…</sys:String>
     <sys:String x:Key="Tb_Export" xml:space="preserve">Export…</sys:String>
     <sys:String x:Key="Exp_Title" xml:space="preserve">Export</sys:String>
-    <sys:String x:Key="Exp_Text" xml:space="preserve">What should go into the file?&#x0a;&#x0a;Passwords and key passphrases are never included. Neither are key files, only their paths. The file is safe to share.</sys:String>
+    <sys:String x:Key="Exp_Text" xml:space="preserve">What should go into the file?&#x0a;&#x0a;Saved passwords are not included by default, and key files are never included (only their paths). To move the passwords to another PC too, tick the last option: they are then encrypted with a password you choose.</sys:String>
     <sys:String x:Key="Exp_Sessions" xml:space="preserve">Saved sessions ({0})</sys:String>
     <sys:String x:Key="Exp_Commands" xml:space="preserve">Pinned commands ({0})</sys:String>
     <sys:String x:Key="Exp_Done" xml:space="preserve">Done: {0} sessions and {1} commands saved to:&#x0a;{2}</sys:String>
@@ -331,4 +331,13 @@
     <sys:String x:Key="Pane_Favorites" xml:space="preserve">Favorites</sys:String>
     <sys:String x:Key="Pane_Recent" xml:space="preserve">Recent</sys:String>
     <sys:String x:Key="Menu_Favorite" xml:space="preserve">Favorite ⭐</sys:String>
+    <sys:String x:Key="Exp_Secrets" xml:space="preserve">Saved passwords too (encrypted with your password)</sys:String>
+    <sys:String x:Key="Exp_SecretPw" xml:space="preserve">Enter the password to encrypt the passwords in the file (at least 8 characters).&#x0a;&#x0a;You will need it when importing. If you forget it, the passwords cannot be recovered (the sessions can still be imported).</sys:String>
+    <sys:String x:Key="Exp_SecretPw2" xml:space="preserve">Enter the password again:</sys:String>
+    <sys:String x:Key="Exp_SecretShort" xml:space="preserve">The password must be at least 8 characters long.</sys:String>
+    <sys:String x:Key="Exp_SecretMismatch" xml:space="preserve">The two passwords do not match. Try again.</sys:String>
+    <sys:String x:Key="Exp_DoneSecrets" xml:space="preserve">{0} saved passwords were encrypted into the file (AES-256-GCM). Still, keep the file confidential.</sys:String>
+    <sys:String x:Key="Imp_SecretPw" xml:space="preserve">The file contains {0} encrypted passwords. Enter the password given at export.&#x0a;&#x0a;Leave it empty to import without them (they will be asked when connecting).</sys:String>
+    <sys:String x:Key="Imp_SecretWrong" xml:space="preserve">This password is not correct. Try again, or leave it empty to import without the passwords.</sys:String>
+    <sys:String x:Key="Imp_DoneSecrets" xml:space="preserve">{0} passwords were restored and saved with Windows encryption on this PC.</sys:String>
 </ResourceDictionary>

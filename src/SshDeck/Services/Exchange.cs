@@ -11,6 +11,18 @@ public sealed class ExportFile
     public DateTime Exported { get; set; } = DateTime.Now;
     public List<ExportSession>? Sessions { get; set; }
     public List<ExportCommand>? Commands { get; set; }
+    /// <summary>Present only if saved passwords were exported (encrypted with the export password).</summary>
+    public ExportSecretsInfo? Secrets { get; set; }
+}
+
+public sealed class ExportSecretsInfo
+{
+    public string Kdf { get; set; } = "PBKDF2-SHA256";
+    public int Iterations { get; set; } = SecretBox.DefaultIterations;
+    public string Salt { get; set; } = "";
+    public string Cipher { get; set; } = "AES-256-GCM";
+    /// <summary>A known text encrypted with the key: tells a wrong password apart.</summary>
+    public string Check { get; set; } = "";
 }
 
 public sealed class ExportSession
@@ -26,6 +38,10 @@ public sealed class ExportSession
     /// <summary>Name of the jump host session (ids are not exported).</summary>
     public string? Jump { get; set; }
     public List<TunnelEntry>? Tunnels { get; set; }
+    // Saved passwords, only with an export password (SecretBox format)
+    public string? EncPassword { get; set; }
+    public string? EncKeyPassphrase { get; set; }
+    public string? EncProxyPassword { get; set; }
     public string? StartupCommand { get; set; }
     public bool? LogToFile { get; set; }        // only written when true
     public bool? AutoReconnect { get; set; }    // only written when false
@@ -67,7 +83,8 @@ public static class Exchange
 {
     public const int CurrentVersion = 1;
 
-    public static (int Sessions, int Commands) Export(string path, bool sessions, bool commands)
+    /// <param name="secretsPassword">If set (and sessions are exported), saved passwords go into the file, encrypted with it.</param>
+    public static (int Sessions, int Commands, int Secrets) Export(string path, bool sessions, bool commands, string? secretsPassword = null)
     {
         var f = new ExportFile
         {
@@ -75,8 +92,72 @@ public static class Exchange
             Sessions = sessions ? AppData.Sessions.Select(ToExport).ToList() : null,
             Commands = commands ? AppData.Commands.Select(ToExport).ToList() : null
         };
+
+        int secrets = 0;
+        if (sessions && !string.IsNullOrEmpty(secretsPassword))
+        {
+            var salt = SecretBox.NewSalt();
+            var key = SecretBox.DeriveKey(secretsPassword, salt, SecretBox.DefaultIterations);
+            try
+            {
+                f.Secrets = new ExportSecretsInfo
+                {
+                    Iterations = SecretBox.DefaultIterations,
+                    Salt = Convert.ToBase64String(salt),
+                    Check = SecretBox.Encrypt(key, SecretBox.CheckText)
+                };
+                string? Enc(string? dpapi)
+                {
+                    var plain = Secrets.Unprotect(dpapi);
+                    if (plain == null) return null;
+                    secrets++;
+                    return SecretBox.Encrypt(key, plain);
+                }
+                for (int i = 0; i < AppData.Sessions.Count; i++)
+                {
+                    var src = AppData.Sessions[i];
+                    var dst = f.Sessions![i];
+                    dst.EncPassword = Enc(src.ProtectedPassword);
+                    dst.EncKeyPassphrase = Enc(src.ProtectedKeyPassphrase);
+                    dst.EncProxyPassword = Enc(src.ProtectedProxyPassword);
+                }
+            }
+            finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(key); }
+        }
+
         Storage.WriteJson(path, f);
-        return (f.Sessions?.Count ?? 0, f.Commands?.Count ?? 0);
+        return (f.Sessions?.Count ?? 0, f.Commands?.Count ?? 0, secrets);
+    }
+
+    /// <summary>True if any session in the store has a saved password, passphrase or proxy password.</summary>
+    public static bool HasSavedSecrets() =>
+        AppData.Sessions.Any(s => s.ProtectedPassword != null || s.ProtectedKeyPassphrase != null || s.ProtectedProxyPassword != null);
+
+    /// <summary>
+    /// Decrypts the passwords of the file with the export password and saves them with DPAPI (this user, this PC).
+    /// Returns how many were restored, or null if the password is wrong.
+    /// </summary>
+    public static int? UnlockSecrets(Preview p, string password)
+    {
+        var info = p.SecretsInfo;
+        if (info == null || p.Encrypted.Count == 0) return 0;
+        if (info.Iterations is < 10_000 or > 10_000_000) return null;
+        byte[] salt;
+        try { salt = Convert.FromBase64String(info.Salt); } catch { return null; }
+        var key = SecretBox.DeriveKey(password, salt, info.Iterations);
+        try
+        {
+            if (SecretBox.Decrypt(key, info.Check) != SecretBox.CheckText) return null;
+            int n = 0;
+            foreach (var (s, enc) in p.Encrypted)
+            {
+                if (SecretBox.Decrypt(key, enc.Password) is { } pw) { s.ProtectedPassword = Secrets.Protect(pw); n++; }
+                if (SecretBox.Decrypt(key, enc.KeyPassphrase) is { } kp) { s.ProtectedKeyPassphrase = Secrets.Protect(kp); n++; }
+                if (SecretBox.Decrypt(key, enc.ProxyPassword) is { } xp) { s.ProtectedProxyPassword = Secrets.Protect(xp); n++; }
+            }
+            return n;
+        }
+        finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(key); }
     }
 
     /// <summary>What an import would add. Nothing is changed until the caller applies it.</summary>
@@ -86,6 +167,10 @@ public static class Exchange
         public int DupSessions { get; set; }
         public List<CommandEntry> NewCommands { get; } = new();
         public int DupCommands { get; set; }
+        /// <summary>Encrypted passwords of the new sessions (only if the file has them).</summary>
+        public ExportSecretsInfo? SecretsInfo { get; set; }
+        public Dictionary<SessionEntry, (string? Password, string? KeyPassphrase, string? ProxyPassword)> Encrypted { get; } = new();
+        public int EncryptedCount => Encrypted.Values.Sum(e => (e.Password != null ? 1 : 0) + (e.KeyPassphrase != null ? 1 : 0) + (e.ProxyPassword != null ? 1 : 0));
     }
 
     public static Preview Read(string path)
@@ -94,7 +179,7 @@ public static class Exchange
         if (f.Format != "SshDeck") throw new InvalidDataException("not an SshDeck export");
         if (f.Version > CurrentVersion) throw new InvalidDataException($"made by a newer SshDeck (format {f.Version})");
 
-        var p = new Preview();
+        var p = new Preview { SecretsInfo = f.Secrets };
         var jumpNames = new List<(SessionEntry Session, string Jump)>();
 
         foreach (var s in f.Sessions ?? new())
@@ -137,6 +222,8 @@ public static class Exchange
             else
             {
                 p.NewSessions.Add(c);
+                if (f.Secrets != null && (s.EncPassword ?? s.EncKeyPassphrase ?? s.EncProxyPassword) != null)
+                    p.Encrypted[c] = (s.EncPassword, s.EncKeyPassphrase, s.EncProxyPassword);
                 if (!string.IsNullOrWhiteSpace(s.Jump)) jumpNames.Add((c, s.Jump.Trim()));
             }
         }
