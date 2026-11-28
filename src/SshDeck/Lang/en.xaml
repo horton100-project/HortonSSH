@@ -253,4 +253,5 @@
     <sys:String x:Key="Serial_Gone" xml:space="preserve">{0} disappeared (cable unplugged?).</sys:String>
     <sys:String x:Key="Serial_NoFiles" xml:space="preserve">There is no file browser on a serial connection; it is available for SSH sessions only.</sys:String>
     <sys:String x:Key="Menu_Break" xml:space="preserve">Send Break (serial)</sys:String>
+    <sys:String x:Key="Cmd_VarsHint" xml:space="preserve">Variables: {host} {port} {user} {name} {date} {time} – from the active tab (per tab in multi-tab mode). {?Question} or {?Question=default} – asked when used. A ✎ in the list shows that the command will ask.</sys:String>
 </ResourceDictionary>

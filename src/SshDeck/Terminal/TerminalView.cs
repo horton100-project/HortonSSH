@@ -699,6 +699,12 @@ public sealed class TerminalView : Grid, IDisposable
         Focus();
     }
 
+    /// <summary>A pinned command already expanded for this tab. Not mirrored: the caller sends to each tab itself.</summary>
+    public void SendCommand(string text)
+    {
+        if (State == TabState.Connected) _conn?.Send(NormalizeNewlines(text));
+    }
+
     /// <summary>Broadcast: text typed in another tab. Does not raise UserInput again (no loops).</summary>
     public void SendMirrored(string text)
     {

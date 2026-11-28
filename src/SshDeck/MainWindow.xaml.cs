@@ -504,7 +504,11 @@ public partial class MainWindow : Window
             foreach (var c in g)
             {
                 var sp = new StackPanel { Margin = new Thickness(0, 1, 0, 3) };
-                sp.Children.Add(new TextBlock { Text = c.Title, FontWeight = FontWeights.Medium });
+                sp.Children.Add(new TextBlock
+                {
+                    Text = c.Title + (CommandVars.Prompts(c.Command).Count > 0 ? "  ✎" : ""),
+                    FontWeight = FontWeights.Medium
+                });
                 sp.Children.Add(new TextBlock
                 {
                     Text = c.Command.Replace("\r", "").Replace("\n", " ⏎ "),
@@ -538,7 +542,37 @@ public partial class MainWindow : Window
             ShowStatusTip(Loc.T("Cmd_CopiedNoTerminal"));
             return;
         }
-        t.SendText(run ? c.Command + "\r" : c.Command);
+        var answers = AskVariables(c);
+        if (answers == null) return; // cancelled
+
+        // Broadcast: every ticked tab gets the command with its own {host}, {user} ...
+        var targets = _broadcast && t.InBroadcast
+            ? TabParts().Select(p => p.View).Where(v => v.InBroadcast && v.State == TabState.Connected).ToList()
+            : new List<TerminalView> { t };
+        foreach (var v in targets)
+        {
+            var text = CommandVars.Expand(c.Command, v.Session, answers);
+            v.SendCommand(run ? text + "\r" : text);
+        }
+        t.Focus();
+    }
+
+    // Last answers to {?Label} questions, offered again next time (this run only).
+    readonly Dictionary<string, string> _lastAnswers = new(StringComparer.CurrentCultureIgnoreCase);
+
+    /// <summary>Asks the {?Label} questions of a command. Null if the user cancelled.</summary>
+    Dictionary<string, string>? AskVariables(CommandEntry c)
+    {
+        var answers = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
+        foreach (var (label, def) in CommandVars.Prompts(c.Command))
+        {
+            var initial = _lastAnswers.TryGetValue(label, out var last) ? last : def;
+            var r = PromptDialog.Ask(this, c.Title, label + ":", initial: initial);
+            if (r == null) return null;
+            answers[label] = r.Value.Value;
+            _lastAnswers[label] = r.Value.Value;
+        }
+        return answers;
     }
 
     void ShowStatusTip(string text)

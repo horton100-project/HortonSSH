@@ -253,4 +253,5 @@
     <sys:String x:Key="Serial_Gone" xml:space="preserve">A(z) {0} port eltűnt (kihúztad a kábelt?).</sys:String>
     <sys:String x:Key="Serial_NoFiles" xml:space="preserve">Soros kapcsolaton nincs fájlkezelő, az csak SSH-kapcsolatnál érhető el.</sys:String>
     <sys:String x:Key="Menu_Break" xml:space="preserve">Break küldése (soros)</sys:String>
+    <sys:String x:Key="Cmd_VarsHint" xml:space="preserve">Változók: {host} {port} {user} {name} {date} {time} – az aktív fül adataival (broadcastnál fülenként). {?Kérdés} vagy {?Kérdés=alapérték} – használatkor rákérdez. A ✎ jel mutatja a listában, ha a parancs kérdezni fog.</sys:String>
 </ResourceDictionary>
