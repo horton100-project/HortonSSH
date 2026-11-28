@@ -261,4 +261,8 @@
     <sys:String x:Key="Cmd_ScopeTip" xml:space="preserve">Csak itt látszik: {0}</sys:String>
     <sys:String x:Key="Pane_OnlyActive" xml:space="preserve">Csak az aktív géphez tartozók</sys:String>
     <sys:String x:Key="Pane_OnlyActiveTip" xml:space="preserve">Bekapcsolva a lista az aktív fül gépéhez illő parancsokat mutatja (a 📌 jelű parancsok csak a beállított mappáknál és gépeknél látszanak). Kikapcsolva minden parancs látszik.</sys:String>
+    <sys:String x:Key="Quick_Tip" xml:space="preserve">Gyors csatlakozás mentés nélkül: user@host, host:2222, user@host:2222 – vagy egy bemásolt „ssh user@host -p 2222 -i kulcs.ppk” parancssor. Enter: csatlakozás.</sys:String>
+    <sys:String x:Key="Quick_Go" xml:space="preserve">Csatlakozás</sys:String>
+    <sys:String x:Key="Quick_Bad" xml:space="preserve">Ezt a címet nem értem: „{0}”. Példák: 10.0.0.5 · root@szerver · admin@szerver:2222 · ssh user@host -p 2222</sys:String>
+    <sys:String x:Key="Menu_SaveSession" xml:space="preserve">Mentés a kapcsolatok közé…</sys:String>
 </ResourceDictionary>

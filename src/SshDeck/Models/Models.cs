@@ -172,4 +172,6 @@ public sealed class AppSettings
     public string LogFolder { get; set; } = "";
     /// <summary>Command panel shows only the commands meant for the active tab's session.</summary>
     public bool CommandsOnlyActive { get; set; } = true;
+    /// <summary>Last quick-connect addresses, newest first.</summary>
+    public List<string> QuickHistory { get; set; } = new();
 }

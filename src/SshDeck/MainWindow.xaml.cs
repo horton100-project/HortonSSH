@@ -37,6 +37,7 @@ public partial class MainWindow : Window
 
         RefreshSessions();
         CmdOnlyActive.IsChecked = AppData.Settings.CommandsOnlyActive;
+        QuickBox.ItemsSource = AppData.Settings.QuickHistory.ToList();
         RefreshCommands();
         Closing += MainWindow_Closing;
     }
@@ -210,6 +211,37 @@ public partial class MainWindow : Window
         return "\n" + Loc.T("Jump_Tip", j?.Name ?? "?");
     }
 
+    // ================= Quick connect =================
+
+    void QuickBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) { e.Handled = true; DoQuickConnect(); }
+    }
+
+    void QuickConnect_Click(object sender, RoutedEventArgs e) => DoQuickConnect();
+
+    void DoQuickConnect()
+    {
+        var text = QuickBox.Text.Trim();
+        if (text.Length == 0) { QuickBox.Focus(); return; }
+        var s = QuickConnect.Parse(text);
+        if (s == null)
+        {
+            MessageBox.Show(this, Loc.T("Quick_Bad", text), "SshDeck", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var hist = AppData.Settings.QuickHistory;
+        hist.RemoveAll(h => h.Equals(text, StringComparison.OrdinalIgnoreCase));
+        hist.Insert(0, text);
+        if (hist.Count > 10) hist.RemoveRange(10, hist.Count - 10);
+        AppData.SaveSettings();
+        QuickBox.ItemsSource = hist.ToList();
+        QuickBox.Text = "";
+
+        OpenTab(s); // temporary session: not in the saved list until "Save to sessions…"
+    }
+
     // ================= Export / import =================
 
     void Export_Click(object sender, RoutedEventArgs e)
@@ -351,6 +383,16 @@ public partial class MainWindow : Window
             Process.Start(new ProcessStartInfo("explorer.exe", TerminalView.LogFolder) { UseShellExecute = true });
         };
         ctx.Items.Add(miRe); ctx.Items.Add(miDup); ctx.Items.Add(miFiles); ctx.Items.Add(miSearch);
+        var miSave = new MenuItem { Header = Loc.T("Menu_SaveSession") };
+        miSave.Click += (_, _) =>
+        {
+            var d = new SessionDialog(view.Session.Clone()) { Owner = this }; // same Id: the menu item hides afterwards
+            if (d.ShowDialog() != true) return;
+            AppData.Sessions.Add(d.Result);
+            AppData.SaveSessions();
+            RefreshSessions();
+        };
+        ctx.Items.Add(miSave);
         var miBreak = new MenuItem { Header = Loc.T("Menu_Break"), Visibility = s.IsSerial ? Visibility.Visible : Visibility.Collapsed };
         miBreak.Click += (_, _) => view.SendBreak();
         ctx.Items.Add(miBreak);
@@ -360,6 +402,7 @@ public partial class MainWindow : Window
         {
             miRe.IsEnabled = view.State == TabState.Disconnected;
             miBreak.IsEnabled = view.State == TabState.Connected;
+            miSave.Visibility = AppData.Sessions.Any(x => x.Id == view.Session.Id) ? Visibility.Collapsed : Visibility.Visible;
             miFiles.IsEnabled = !view.Session.IsSerial;
             miLog.IsChecked = view.IsLogging;
         };

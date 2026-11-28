@@ -261,4 +261,8 @@
     <sys:String x:Key="Cmd_ScopeTip" xml:space="preserve">Shown only for: {0}</sys:String>
     <sys:String x:Key="Pane_OnlyActive" xml:space="preserve">Only for the active machine</sys:String>
     <sys:String x:Key="Pane_OnlyActiveTip" xml:space="preserve">When on, the list shows the commands meant for the active tab’s machine (📌 commands appear only for their folders and machines). When off, every command is shown.</sys:String>
+    <sys:String x:Key="Quick_Tip" xml:space="preserve">Quick connect without saving: user@host, host:2222, user@host:2222 – or a pasted “ssh user@host -p 2222 -i key.ppk” command line. Enter: connect.</sys:String>
+    <sys:String x:Key="Quick_Go" xml:space="preserve">Connect</sys:String>
+    <sys:String x:Key="Quick_Bad" xml:space="preserve">Cannot understand this address: “{0}”. Examples: 10.0.0.5 · root@server · admin@server:2222 · ssh user@host -p 2222</sys:String>
+    <sys:String x:Key="Menu_SaveSession" xml:space="preserve">Save to sessions…</sys:String>
 </ResourceDictionary>

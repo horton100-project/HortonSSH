@@ -7,7 +7,11 @@
         <Border DockPanel.Dock="Top" Background="Transparent" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="6,4">
             <DockPanel LastChildFill="False">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                    <Button Click="NewSession_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_NewSession}"/>
+                    <Button Click="NewSession_Click" Padding="8,3" Margin="0,0,8,0" Content="{DynamicResource Tb_NewSession}"/>
+                    <TextBlock Text="⚡" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="{DynamicResource Quick_Tip}"/>
+                    <ComboBox x:Name="QuickBox" IsEditable="True" Width="210" Margin="0,0,2,0" ToolTip="{DynamicResource Quick_Tip}"
+                              PreviewKeyDown="QuickBox_PreviewKeyDown"/>
+                    <Button Click="QuickConnect_Click" Content="→" Width="30" Margin="0,0,12,0" ToolTip="{DynamicResource Quick_Go}"/>
                     <Button Click="ImportPutty_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_ImportPutty}"/>
                     <Button Click="ImportFile_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_ImportFile}"/>
                     <Button Click="Export_Click" Padding="8,3" Margin="0,0,12,0" Content="{DynamicResource Tb_Export}"/>
