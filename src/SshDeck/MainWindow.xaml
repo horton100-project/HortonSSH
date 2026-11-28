@@ -75,13 +75,13 @@
                     <TextBlock Text="⚡" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="{DynamicResource Quick_Tip}"/>
                     <ComboBox x:Name="QuickBox" IsEditable="True" Width="210" Margin="0,0,2,0" ToolTip="{DynamicResource Quick_Tip}"
                               PreviewKeyDown="QuickBox_PreviewKeyDown"/>
-                    <Button Click="QuickConnect_Click" Content="→" Width="30" Margin="0,0,12,0" ToolTip="{DynamicResource Quick_Go}"/>
+                    <Button Click="QuickConnect_Click" Content="→" MinWidth="34" Padding="6,3" Margin="0,0,12,0" ToolTip="{DynamicResource Quick_Go}"/>
                     <Button Click="Files_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_Files}" ToolTip="{DynamicResource Tb_FilesTip}"/>
                     <ToggleButton x:Name="BcToggle" Click="BcToggle_Click" Padding="8,3" Margin="0,0,12,0" Content="{DynamicResource Tb_Broadcast}" ToolTip="{DynamicResource Tb_BroadcastTip}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                    <Button Click="FontMinus_Click" Content="A−" Width="30" Margin="0,0,2,0" ToolTip="{DynamicResource Mn_FontSmaller}"/>
-                    <Button Click="FontPlus_Click" Content="A+" Width="30" Margin="0,0,4,0" ToolTip="{DynamicResource Mn_FontBigger}"/>
+                    <Button Click="FontMinus_Click" Content="A−" MinWidth="34" Padding="6,3" Margin="0,0,2,0" ToolTip="{DynamicResource Mn_FontSmaller}"/>
+                    <Button Click="FontPlus_Click" Content="A+" MinWidth="34" Padding="6,3" Margin="0,0,4,0" ToolTip="{DynamicResource Mn_FontBigger}"/>
                     <Button Click="Appearance_Click" Padding="8,3" Content="{DynamicResource Tb_Appearance}" ToolTip="{DynamicResource Tb_AppearanceTip}"/>
                 </StackPanel>
             </DockPanel>

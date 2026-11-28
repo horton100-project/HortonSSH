@@ -1065,6 +1065,7 @@ public partial class MainWindow : Window
         AppData.Settings.Language = code;
         AppData.SaveSettings();
         if (BuiltInCommands.Relocalize(AppData.Commands)) AppData.SaveCommands();
+        RefreshSessions();   // the Favorites / Recent group names are texts too
         RefreshCommands();
         UpdateBroadcastUi();
         BuildThemeMenu(); // theme names are translated too
