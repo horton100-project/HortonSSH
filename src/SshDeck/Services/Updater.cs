@@ -41,7 +41,7 @@ public static class Updater
 
     /// <summary>True when the automatic check is on and the last one was more than a day ago.</summary>
     public static bool AutoCheckDue =>
-        AppData.Settings.UpdateCheck &&
+        AppData.Settings.UpdateCheckAsked && AppData.Settings.UpdateCheck &&
         (AppData.Settings.LastUpdateCheck is not { } last || DateTime.Now - last >= TimeSpan.FromDays(1));
 
     /// <summary>The newest release, or null when there is none yet. Throws on network errors.</summary>

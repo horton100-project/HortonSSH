@@ -77,7 +77,7 @@
     <sys:String x:Key="Confirm_Exit" xml:space="preserve">{0} kapcsolat még nyitva van. Mégis kilépsz?</sys:String>
     <sys:String x:Key="Copy_Suffix" xml:space="preserve">(másolat)</sys:String>
     <sys:String x:Key="Err_WebView2" xml:space="preserve">A terminálhoz a Microsoft Edge WebView2 Runtime kell. Windows 10/11 része; ha hiányzik, innen telepíthető: https://go.microsoft.com/fwlink/p/?LinkId=2124703</sys:String>
-    <sys:String x:Key="About_Text" xml:space="preserve">SSH-kapcsolatkezelő füles terminállal és kitűzött parancsokkal.&#x0a;&#x0a;Ingyenes, nyílt forráskódú (MIT licenc).&#x0a;Mesterséges intelligencia (Claude, Anthropic) segítségével készült.&#x0a;&#x0a;Külső komponensek: SSH.NET (MIT), xterm.js (MIT), Microsoft Edge WebView2.&#x0a;&#x0a;Adatmappa: %APPDATA%\HortonSSH</sys:String>
+    <sys:String x:Key="About_Text" xml:space="preserve">SSH-kapcsolatkezelő füles terminállal és kitűzött parancsokkal.&#x0a;&#x0a;Ingyenes, nyílt forráskódú (MIT licenc).&#x0a;Mesterséges intelligencia (Claude, Anthropic) segítségével készült.&#x0a;&#x0a;Külső komponensek: SSH.NET (MIT), xterm.js (MIT), Microsoft Edge WebView2.&#x0a;&#x0a;Adatmappa: %APPDATA%\HortonSSH&#x0a;&#x0a;Adatvédelem: a program csak az általad megadott szerverekhez kapcsolódik, és ha engedélyezted, a frissítések kereséséhez a github.com-hoz. Telemetriát nem küld.</sys:String>
     <sys:String x:Key="Tb_Theme" xml:space="preserve">Téma</sys:String>
     <sys:String x:Key="Theme_System" xml:space="preserve">Rendszer</sys:String>
     <sys:String x:Key="Theme_Dark" xml:space="preserve">Sötét</sys:String>
@@ -377,4 +377,5 @@
     <sys:String x:Key="Upd_UpToDate" xml:space="preserve">Ez a legújabb verzió ({0}).</sys:String>
     <sys:String x:Key="Upd_CheckFailed" xml:space="preserve">Nem sikerült megnézni, van-e új verzió.&#x0a;&#x0a;{0}</sys:String>
     <sys:String x:Key="Upd_Failed" xml:space="preserve">A frissítés nem sikerült:&#x0a;{0}&#x0a;&#x0a;A letöltési oldalt megnyitom a böngészőben, onnan kézzel is letöltheted.</sys:String>
+    <sys:String x:Key="Upd_FirstAsk" xml:space="preserve">Szeretnéd, hogy a Horton SSH indításkor (naponta legfeljebb egyszer) megnézze a GitHubon, van-e új verzió?&#x0a;&#x0a;Ilyenkor a program a github.com-hoz fordul; ehhez a GitHub látja a géped IP-címét és a program verziószámát. Más adatot nem küld, és ezen kívül csak azokhoz a szerverekhez kapcsolódik, amelyeket te adsz meg.&#x0a;&#x0a;Ez később a Súgó → Frissítések automatikus keresése menüben bármikor módosítható, kézzel pedig a Súgó → Frissítések keresése… menüponttal mindig kereshetsz.</sys:String>
 </ResourceDictionary>

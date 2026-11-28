@@ -77,7 +77,7 @@
     <sys:String x:Key="Confirm_Exit" xml:space="preserve">{0} connection(s) are still open. Exit anyway?</sys:String>
     <sys:String x:Key="Copy_Suffix" xml:space="preserve">(copy)</sys:String>
     <sys:String x:Key="Err_WebView2" xml:space="preserve">The Microsoft Edge WebView2 Runtime is required for the terminal. It is part of Windows 10/11; if missing, install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703</sys:String>
-    <sys:String x:Key="About_Text" xml:space="preserve">SSH session manager with tabbed terminals and pinned commands.&#x0a;&#x0a;Free and open source (MIT License).&#x0a;Developed with the help of AI (Claude by Anthropic).&#x0a;&#x0a;Third-party components: SSH.NET (MIT), xterm.js (MIT), Microsoft Edge WebView2.&#x0a;&#x0a;Data folder: %APPDATA%\HortonSSH</sys:String>
+    <sys:String x:Key="About_Text" xml:space="preserve">SSH session manager with tabbed terminals and pinned commands.&#x0a;&#x0a;Free and open source (MIT License).&#x0a;Developed with the help of AI (Claude by Anthropic).&#x0a;&#x0a;Third-party components: SSH.NET (MIT), xterm.js (MIT), Microsoft Edge WebView2.&#x0a;&#x0a;Data folder: %APPDATA%\HortonSSH&#x0a;&#x0a;Privacy: the program only connects to the servers you choose and, if you allowed it, to github.com to check for updates. No telemetry.</sys:String>
     <sys:String x:Key="Tb_Theme" xml:space="preserve">Theme</sys:String>
     <sys:String x:Key="Theme_System" xml:space="preserve">System</sys:String>
     <sys:String x:Key="Theme_Dark" xml:space="preserve">Dark</sys:String>
@@ -377,4 +377,5 @@
     <sys:String x:Key="Upd_UpToDate" xml:space="preserve">This is the latest version ({0}).</sys:String>
     <sys:String x:Key="Upd_CheckFailed" xml:space="preserve">Could not check for a new version.&#x0a;&#x0a;{0}</sys:String>
     <sys:String x:Key="Upd_Failed" xml:space="preserve">The update failed:&#x0a;{0}&#x0a;&#x0a;The download page opens in your browser, you can download it from there by hand.</sys:String>
+    <sys:String x:Key="Upd_FirstAsk" xml:space="preserve">Do you want Horton SSH to check GitHub for a new version when it starts (at most once a day)?&#x0a;&#x0a;For this the program contacts github.com, which sees your IP address and the program version. Nothing else is sent, and apart from this the program only connects to the servers you choose.&#x0a;&#x0a;You can change this any time in Help → Check for updates automatically, and you can always check by hand with Help → Check for updates….</sys:String>
 </ResourceDictionary>

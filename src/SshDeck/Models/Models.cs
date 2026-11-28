@@ -228,6 +228,8 @@ public sealed class AppSettings
 
     /// <summary>Look for a new version on GitHub at start (at most once a day).</summary>
     public bool UpdateCheck { get; set; } = true;
+    /// <summary>The user was asked once whether the program may contact GitHub for updates.</summary>
+    public bool UpdateCheckAsked { get; set; }
     public DateTime? LastUpdateCheck { get; set; }
     /// <summary>Version the user chose to skip ("0.2.1"); not offered again.</summary>
     public string? SkippedVersion { get; set; }

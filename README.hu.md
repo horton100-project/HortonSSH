@@ -2,7 +2,7 @@
 
 <img src="docs/HortonSSH-1024.png" width="128" align="right" alt="Horton SSH logó">
 
-**[English description](README.md)**
+**[English description](README.md)** · **[Code signing policy](CODE_SIGNING.md)** · **[Adatvédelem](CODE_SIGNING.md#privacy-policy)**
 
 Ingyenes, nyílt forráskódú SSH-kliens Windowsra: balra a mentett kapcsolatok, középen a fülekre bontott terminálok,
 jobbra pedig **a saját kitűzött parancsaid** – azok, amikre időnként szükség van, de mindig elfelejtődnek.
@@ -14,6 +14,12 @@ jobbra pedig **a saját kitűzött parancsaid** – azok, amikre időnként szü
 A `HortonSSH.exe` a [Kiadások (Releases)](../../releases/latest) oldalon tölthető le. Egyetlen önálló fájl:
 nem kell telepíteni, és .NET sem kell hozzá. Windows 10/11 x64 és a Microsoft Edge WebView2 Runtime szükséges
 (a Windows 11-ben és a frissített Windows 10-ben benne van).
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)
+– lásd a kódaláírási szabályzatot: [Code signing policy](CODE_SIGNING.md).
+
+A program csak akkor keres frissítést a GitHubon, ha első indításkor engedélyezed; telemetriát nem küld.
+Részletek: [Adatvédelem](CODE_SIGNING.md#privacy-policy).
 
 ## Funkciók
 
@@ -50,6 +56,9 @@ nem kell telepíteni, és .NET sem kell hozzá. Windows 10/11 x64 és a Microsof
 
 **Megjelenés**
 - Világos és sötét mód (vagy a Windows szerint), magyar és angol felület
+
+**Frissítés**
+- Választható frissítéskeresés (első indításkor rákérdez); frissítés egy kattintással, SHA256-ellenőrzéssel
 
 ## Adatok
 

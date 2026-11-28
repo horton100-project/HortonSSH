@@ -36,9 +36,13 @@ public partial class MainWindow : Window
         QuickBox.ItemsSource = AppData.Settings.QuickHistory.ToList();
         RefreshCommands();
         Closing += MainWindow_Closing;
-        Loaded += (_, _) => { if (!AppData.Settings.BackupFolderAsked) AskBackupFolderFirstTime(); };
-        MiUpdAuto.IsChecked = AppData.Settings.UpdateCheck;
-        ContentRendered += async (_, _) => { if (Updater.AutoCheckDue) await CheckUpdatesAsync(manual: false); };
+        MiUpdAuto.IsChecked = AppData.Settings.UpdateCheck && AppData.Settings.UpdateCheckAsked;
+        Loaded += async (_, _) =>
+        {
+            if (!AppData.Settings.BackupFolderAsked) AskBackupFolderFirstTime();
+            if (!AppData.Settings.UpdateCheckAsked) AskUpdateCheckFirstTime();
+            if (Updater.AutoCheckDue) await CheckUpdatesAsync(manual: false);
+        };
     }
 
     // ================= Sessions (left) =================
@@ -1162,7 +1166,22 @@ public partial class MainWindow : Window
     void MiUpdAuto_Click(object sender, RoutedEventArgs e)
     {
         AppData.Settings.UpdateCheck = MiUpdAuto.IsChecked;
+        AppData.Settings.UpdateCheckAsked = true;
         AppData.SaveSettings();
+    }
+
+    /// <summary>
+    /// The only time the program contacts anything the user did not choose: ask first (privacy).
+    /// No answer (closing the box) = No.
+    /// </summary>
+    void AskUpdateCheckFirstTime()
+    {
+        var r = MessageBox.Show(this, Loc.T("Upd_FirstAsk"), AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        var st = AppData.Settings;
+        st.UpdateCheck = r == MessageBoxResult.Yes;
+        st.UpdateCheckAsked = true;
+        AppData.SaveSettings();
+        MiUpdAuto.IsChecked = st.UpdateCheck;
     }
 
     /// <summary>Automatic check: silent on errors and when there is nothing new. Manual: always answers.</summary>

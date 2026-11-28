@@ -2,7 +2,7 @@
 
 <img src="docs/HortonSSH-1024.png" width="128" align="right" alt="Horton SSH logo">
 
-**[Magyar leírás](README.hu.md)**
+**[Magyar leírás](README.hu.md)** · **[Code signing policy](CODE_SIGNING.md)** · **[Privacy](CODE_SIGNING.md#privacy-policy)**
 
 A free, open-source SSH client for Windows: saved sessions on the left, tabbed terminals in the middle,
 and **your own pinned commands** on the right – the commands you need now and then but keep forgetting.
@@ -14,6 +14,12 @@ and **your own pinned commands** on the right – the commands you need now and 
 Get `HortonSSH.exe` from the [Releases](../../releases/latest) page. It is a single, self-contained file:
 no installation and no .NET runtime needed. Requires Windows 10/11 x64 and the Microsoft Edge WebView2 Runtime
 (included in Windows 11 and in up-to-date Windows 10).
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)
+– see the [Code signing policy](CODE_SIGNING.md).
+
+The program checks GitHub for new versions only if you allow it on the first start; it sends no telemetry.
+Details: [Privacy policy](CODE_SIGNING.md#privacy-policy).
 
 ## Features
 
@@ -50,6 +56,9 @@ no installation and no .NET runtime needed. Requires Windows 10/11 x64 and the M
 
 **Look**
 - Light and dark mode (or follow Windows), English and Hungarian interface
+
+**Updates**
+- Optional update check (asked on the first start); one-click update with SHA256 check
 
 ## Data
 
