@@ -31,6 +31,8 @@ public sealed class ExportSession
     public bool? AutoReconnect { get; set; }    // only written when false
     public int? KeepAliveSeconds { get; set; }  // only written when not 30
 
+    public string? TabColor { get; set; }
+
     // Proxy (password never exported)
     public ProxyKind? ProxyType { get; set; }
     public string? ProxyHost { get; set; }
@@ -105,6 +107,7 @@ public static class Exchange
                 Host = host,
                 Name = string.IsNullOrWhiteSpace(s.Name) ? (serial ? s.ComPort!.Trim() : host) : s.Name.Trim(),
                 Protocol = serial ? ConnProtocol.Serial : ConnProtocol.Ssh,
+                TabColor = string.IsNullOrWhiteSpace(s.TabColor) ? null : s.TabColor.Trim(),
                 ProxyType = s.ProxyType ?? ProxyKind.None,
                 ProxyHost = s.ProxyHost?.Trim() ?? "",
                 ProxyPort = s.ProxyPort is > 0 and <= 65535 ? s.ProxyPort.Value : 8080,
@@ -187,6 +190,7 @@ public static class Exchange
         LogToFile = s.LogToFile ? true : null,
         AutoReconnect = s.AutoReconnect ? null : false,
         KeepAliveSeconds = s.KeepAliveSeconds == 30 || s.IsSerial ? null : s.KeepAliveSeconds,
+        TabColor = NullIfEmpty(s.TabColor),
         ProxyType = s.ProxyType != ProxyKind.None ? s.ProxyType : null,
         ProxyHost = s.ProxyType != ProxyKind.None ? s.ProxyHost : null,
         ProxyPort = s.ProxyType != ProxyKind.None ? s.ProxyPort : null,

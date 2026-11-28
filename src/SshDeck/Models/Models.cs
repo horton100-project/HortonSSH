@@ -49,6 +49,9 @@ public sealed class SessionEntry
 
     public ConnProtocol Protocol { get; set; } = ConnProtocol.Ssh;
 
+    /// <summary>Color mark on the tab and in the list (e.g. red = production). Hex like "#E53935"; null = none.</summary>
+    public string? TabColor { get; set; }
+
     // Proxy for the connection from this PC (to the first jump host, or to the server when there is none).
     public ProxyKind ProxyType { get; set; } = ProxyKind.None;
     public string ProxyHost { get; set; } = "";

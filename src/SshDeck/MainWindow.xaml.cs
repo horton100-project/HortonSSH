@@ -72,7 +72,7 @@ public partial class MainWindow : Window
             {
                 parent.Items.Add(new TreeViewItem
                 {
-                    Header = (s.IsSerial ? "🔌 " : "🖥 ") + s.Name,
+                    Header = SessionHeader(s),
                     Tag = s,
                     ToolTip = s.Address
                               + JumpTip(s)
@@ -348,12 +348,55 @@ public partial class MainWindow : Window
         };
         bc.Checked += (_, _) => { view.InBroadcast = true; UpdateBroadcastUi(); };
         bc.Unchecked += (_, _) => { view.InBroadcast = false; UpdateBroadcastUi(); };
+        // Color mark (e.g. red = production), from the session.
+        var colorBar = new Border { Width = 4, Height = 16, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+        void ApplyColor()
+        {
+            var colorBrush = TabColors.Brush(view.Session.TabColor);
+            colorBar.Visibility = colorBrush == null ? Visibility.Collapsed : Visibility.Visible;
+            colorBar.Background = colorBrush;
+        }
+        ApplyColor();
+        var title = new TextBlock { Text = s.Name, VerticalAlignment = VerticalAlignment.Center };
+        header.Children.Add(colorBar);
         header.Children.Add(bc);
         header.Children.Add(dot);
-        header.Children.Add(new TextBlock { Text = s.Name, VerticalAlignment = VerticalAlignment.Center });
+        header.Children.Add(title);
         header.Children.Add(close);
 
         var tab = new TabItem { Header = header, Content = view, ToolTip = s.Address, Tag = bc };
+        _tabColorRefresh[tab] = ApplyColor;
+
+        // Rename (double click on the tab, or the menu): only this tab, the saved session keeps its name.
+        void RenameTab()
+        {
+            var r = PromptDialog.Ask(this, Loc.T("Tab_Rename"), Loc.T("Tab_RenamePrompt"), initial: title.Text);
+            if (r == null) return;
+            var newName = r.Value.Value.Trim();
+            title.Text = newName.Length > 0 ? newName : view.Session.Name;
+        }
+        header.MouseLeftButtonDown += (_, e) => { if (e.ClickCount == 2) { RenameTab(); e.Handled = true; } };
+
+        // Drag the tab header to reorder
+        Point? dragStart = null;
+        header.PreviewMouseLeftButtonDown += (_, e) => dragStart = e.GetPosition(this);
+        header.PreviewMouseLeftButtonUp += (_, _) => dragStart = null;
+        header.PreviewMouseMove += (_, e) =>
+        {
+            if (dragStart is not { } start || e.LeftButton != MouseButtonState.Pressed) return;
+            var d = e.GetPosition(this) - start;
+            if (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            dragStart = null;
+            DragDrop.DoDragDrop(tab, new DataObject(typeof(TabItem), tab), DragDropEffects.Move);
+        };
+        tab.AllowDrop = true;
+        tab.DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent(typeof(TabItem)) ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; };
+        tab.Drop += (_, e) =>
+        {
+            if (e.Data.GetData(typeof(TabItem)) is TabItem src && !ReferenceEquals(src, tab))
+                MoveTab(src, Tabs.Items.IndexOf(tab));
+            e.Handled = true;
+        };
         view.UserInput += MirrorInput;
         view.Shortcut += HandleShortcut;
         view.BroadcastToggleRequested += () => SetBroadcast(!_broadcast);
@@ -379,6 +422,29 @@ public partial class MainWindow : Window
             System.IO.Directory.CreateDirectory(TerminalView.LogFolder);
             Process.Start(new ProcessStartInfo("explorer.exe", TerminalView.LogFolder) { UseShellExecute = true });
         };
+        var miRename = new MenuItem { Header = Loc.T("Tab_Rename") + "…" };
+        miRename.Click += (_, _) => RenameTab();
+        var miColor = new MenuItem { Header = Loc.T("Tab_Color") };
+        foreach (var (hex, key) in TabColors.All)
+        {
+            var h = hex;
+            var item = new MenuItem { Header = Loc.T(key), IsCheckable = true };
+            if (TabColors.Brush(hex) is { } swatch)
+                item.Icon = new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(2), Background = swatch };
+            item.Click += (_, _) => SetSessionColor(view.Session, h);
+            miColor.Items.Add(item);
+        }
+        miColor.SubmenuOpened += (_, _) =>
+        {
+            int i = 0;
+            foreach (MenuItem it in miColor.Items) it.IsChecked = string.Equals(TabColors.All[i++].Hex, view.Session.TabColor, StringComparison.OrdinalIgnoreCase);
+        };
+        var miLeft = new MenuItem { Header = Loc.T("Tab_MoveLeft"), InputGestureText = "Ctrl+Shift+PageUp" };
+        miLeft.Click += (_, _) => MoveTab(tab, Tabs.Items.IndexOf(tab) - 1);
+        var miRight = new MenuItem { Header = Loc.T("Tab_MoveRight"), InputGestureText = "Ctrl+Shift+PageDown" };
+        miRight.Click += (_, _) => MoveTab(tab, Tabs.Items.IndexOf(tab) + 1);
+        ctx.Items.Add(miRename); ctx.Items.Add(miColor); ctx.Items.Add(miLeft); ctx.Items.Add(miRight);
+        ctx.Items.Add(new Separator());
         ctx.Items.Add(miRe); ctx.Items.Add(miDup); ctx.Items.Add(miFiles); ctx.Items.Add(miSearch);
         var miSave = new MenuItem { Header = Loc.T("Menu_SaveSession") };
         miSave.Click += (_, _) =>
@@ -442,6 +508,7 @@ public partial class MainWindow : Window
             v.Dispose();
         }
         Tabs.Items.Remove(tab);
+        _tabColorRefresh.Remove(tab);
         UpdateEmptyHint();
         UpdateBroadcastUi();
     }
@@ -710,6 +777,48 @@ public partial class MainWindow : Window
         AppData.SaveSettings();
     }
 
+    // ================= Tab order and colors =================
+
+    readonly Dictionary<TabItem, Action> _tabColorRefresh = new();
+
+    void MoveTab(TabItem tab, int to)
+    {
+        int from = Tabs.Items.IndexOf(tab);
+        if (from < 0 || to < 0 || to >= Tabs.Items.Count || from == to) return;
+        Tabs.Items.RemoveAt(from);
+        Tabs.Items.Insert(to, tab);
+        Tabs.SelectedItem = tab;
+    }
+
+    /// <summary>The color belongs to the session: every tab of it and the list entry change; saved if the session is saved.</summary>
+    void SetSessionColor(SessionEntry session, string? hex)
+    {
+        session.TabColor = hex;
+        var stored = AppData.Sessions.FirstOrDefault(x => x.Id == session.Id);
+        if (stored != null)
+        {
+            stored.TabColor = hex;
+            AppData.SaveSessions();
+        }
+        foreach (var (tab, view, _) in TabParts())
+            if (view.Session.Id == session.Id)
+            {
+                view.Session.TabColor = hex;
+                if (_tabColorRefresh.TryGetValue(tab, out var refresh)) refresh();
+            }
+        RefreshSessions();
+    }
+
+    static object SessionHeader(SessionEntry s)
+    {
+        var text = (s.IsSerial ? "🔌 " : "🖥 ") + s.Name;
+        if (TabColors.Brush(s.TabColor) is not { } b) return text;
+        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        sp.Children.Add(new Border { Width = 4, Height = 14, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 5, 0), Background = b, VerticalAlignment = VerticalAlignment.Center });
+        sp.Children.Add(new TextBlock { Text = text });
+        return sp;
+    }
+
     // ================= Keyboard shortcuts =================
 
     /// <summary>Shortcuts while a WPF control has the focus (the terminal sends its own via HandleShortcut).</summary>
@@ -728,6 +837,7 @@ public partial class MainWindow : Window
             {
                 Key.W => "close", Key.T => "quick", Key.N => "new", Key.D => "dup",
                 Key.R => "reconnect", Key.E => "files", Key.F => "search", Key.B => "bcast",
+                Key.PageUp => "moveleft", Key.PageDown => "moveright",
                 >= Key.D1 and <= Key.D9 => "tab" + (key - Key.D0),
                 _ => null
             };
@@ -751,6 +861,8 @@ public partial class MainWindow : Window
             case "files": ActiveTerminal?.ToggleFiles(); break;
             case "search": ActiveTerminal?.OpenSearch(); break;
             case "bcast": SetBroadcast(!_broadcast); break;
+            case "moveleft": if (Tabs.SelectedItem is TabItem ml) MoveTab(ml, Tabs.SelectedIndex - 1); break;
+            case "moveright": if (Tabs.SelectedItem is TabItem mr) MoveTab(mr, Tabs.SelectedIndex + 1); break;
             case "fontup": ChangeFont(+1); break;
             case "fontdown": ChangeFont(-1); break;
             default:

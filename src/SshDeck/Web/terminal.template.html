@@ -147,6 +147,8 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
         case 'KeyD': return sc('dup');
         case 'KeyR': return sc('reconnect');
         case 'KeyE': return sc('files');
+        case 'PageUp': return sc('moveleft');
+        case 'PageDown': return sc('moveright');
       }
       if (/^Digit[1-9]$/.test(e.code)) return sc('tab' + e.code.slice(5));
     }
