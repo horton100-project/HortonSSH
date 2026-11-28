@@ -49,6 +49,14 @@ public sealed class SessionEntry
 
     public ConnProtocol Protocol { get; set; } = ConnProtocol.Ssh;
 
+    // Proxy for the connection from this PC (to the first jump host, or to the server when there is none).
+    public ProxyKind ProxyType { get; set; } = ProxyKind.None;
+    public string ProxyHost { get; set; } = "";
+    public int ProxyPort { get; set; } = 8080;
+    public string ProxyUser { get; set; } = "";
+    /// <summary>Proxy password, DPAPI protected. Null = none.</summary>
+    public string? ProtectedProxyPassword { get; set; }
+
     // Serial console settings (Protocol = Serial). 115200 8N1 = MikroTik default; most Cisco devices use 9600.
     public string ComPort { get; set; } = "";
     public int BaudRate { get; set; } = 115200;
@@ -102,7 +110,12 @@ public sealed class TunnelEntry
     public TunnelEntry Clone() => (TunnelEntry)MemberwiseClone();
 
     public override string ToString() =>
-        (Kind == TunnelKind.Dynamic ? $"localhost:{LocalPort} (SOCKS proxy)" : $"localhost:{LocalPort} → {RemoteHost}:{RemotePort}")
+        Kind switch
+        {
+            TunnelKind.Dynamic => $"localhost:{LocalPort} (SOCKS proxy)",
+            TunnelKind.Remote => $"server:{LocalPort} → {RemoteHost}:{RemotePort} (-R)",
+            _ => $"localhost:{LocalPort} → {RemoteHost}:{RemotePort}"
+        }
         + (string.IsNullOrWhiteSpace(Name) ? "" : $" ({Name})");
 }
 
@@ -111,7 +124,17 @@ public enum TunnelKind
     /// <summary>ssh -L: one fixed target.</summary>
     Local = 0,
     /// <summary>ssh -D: SOCKS proxy, the client (browser, VNC viewer) chooses the target.</summary>
-    Dynamic = 1
+    Dynamic = 1,
+    /// <summary>ssh -R: the server listens on LocalPort (on its own localhost) and forwards to RemoteHost:RemotePort as seen from this PC.</summary>
+    Remote = 2
+}
+
+public enum ProxyKind
+{
+    None = 0,
+    Http = 1,
+    Socks4 = 2,
+    Socks5 = 3
 }
 
 /// <summary>A pinned command shown in the right-hand panel.</summary>

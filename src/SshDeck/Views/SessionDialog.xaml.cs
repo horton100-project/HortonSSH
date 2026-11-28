@@ -71,6 +71,17 @@ public partial class SessionDialog : Window
             new Choice<Handshake>(Handshake.RequestToSend, Loc.T("Flow_Rts"))
         };
         Select(FlowBox, entry.Handshake);
+        ProxyTypeBox.ItemsSource = new[]
+        {
+            new Choice<ProxyKind>(ProxyKind.None, Loc.T("Proxy_None")), new Choice<ProxyKind>(ProxyKind.Http, "HTTP"),
+            new Choice<ProxyKind>(ProxyKind.Socks5, "SOCKS5"), new Choice<ProxyKind>(ProxyKind.Socks4, "SOCKS4")
+        };
+        Select(ProxyTypeBox, entry.ProxyType);
+        ProxyHostBox.Text = entry.ProxyHost;
+        ProxyPortBox.Text = entry.ProxyPort.ToString();
+        ProxyUserBox.Text = entry.ProxyUser;
+        UpdateProxy();
+
         ProtoSsh.IsChecked = !entry.IsSerial;
         ProtoSerial.IsChecked = entry.IsSerial;
 
@@ -135,6 +146,14 @@ public partial class SessionDialog : Window
         if (key && KeyBox.Text.Trim().Length == 0) { Warn("Session_ErrKey"); KeyBox.Focus(); return; }
         if (!int.TryParse(KeepAliveBox.Text.Trim(), out var keepAlive) || keepAlive < 0 || keepAlive > 3600)
         { Warn("Session_ErrKeepAlive"); KeepAliveBox.Focus(); return; }
+        var proxyKind = (ProxyTypeBox.SelectedItem as Choice<ProxyKind>)?.Value ?? ProxyKind.None;
+        int proxyPort = 0;
+        if (proxyKind != ProxyKind.None)
+        {
+            if (ProxyHostBox.Text.Trim().Length == 0) { Warn("Session_ErrProxyHost"); ProxyHostBox.Focus(); return; }
+            if (!int.TryParse(ProxyPortBox.Text.Trim(), out proxyPort) || proxyPort < 1 || proxyPort > 65535)
+            { Warn("Session_ErrPort"); ProxyPortBox.Focus(); return; }
+        }
 
         Result.Protocol = ConnProtocol.Ssh;
         Result.Name = name.Length > 0 ? name : host;
@@ -151,6 +170,16 @@ public partial class SessionDialog : Window
         Result.LogToFile = LogBox.IsChecked == true;
         Result.AutoReconnect = AutoReconnectBox.IsChecked == true;
         Result.KeepAliveSeconds = keepAlive;
+        Result.ProxyType = proxyKind;
+        if (proxyKind != ProxyKind.None)
+        {
+            Result.ProxyHost = ProxyHostBox.Text.Trim();
+            Result.ProxyPort = proxyPort;
+            Result.ProxyUser = ProxyUserBox.Text.Trim();
+            // Empty box = keep the saved proxy password; typed = encrypt and replace.
+            if (ProxyPassBox.Password.Length > 0) Result.ProtectedProxyPassword = Secrets.Protect(ProxyPassBox.Password);
+            if (Result.ProxyUser.Length == 0) Result.ProtectedProxyPassword = null;
+        }
 
         if (ForgetPassword.IsChecked == true)
         {
@@ -180,9 +209,18 @@ public partial class SessionDialog : Window
 
     // ---------- protocol (SSH / serial) ----------
 
-    static readonly int[] SshOnlyRows = { 3, 4, 5, 6, 7, 8, 9, 10 };
+    static readonly int[] SshOnlyRows = { 3, 4, 5, 6, 7, 8, 9, 10, 11 };
 
     void Proto_Changed(object sender, RoutedEventArgs e) => UpdateProtocol();
+
+    void ProxyType_Changed(object sender, SelectionChangedEventArgs e) => UpdateProxy();
+
+    void UpdateProxy()
+    {
+        if (ProxyHostBox == null || ProxyPassBox == null) return; // during InitializeComponent
+        bool on = (ProxyTypeBox.SelectedItem as Choice<ProxyKind>)?.Value is { } k && k != ProxyKind.None;
+        ProxyHostBox.IsEnabled = ProxyPortBox.IsEnabled = ProxyUserBox.IsEnabled = ProxyPassBox.IsEnabled = on;
+    }
 
     void UpdateProtocol()
     {
@@ -238,9 +276,12 @@ public partial class SessionDialog : Window
     {
         TunnelSummary.Text = _tunnels.Count == 0
             ? Loc.T("Session_TunnelsNone")
-            : string.Join(", ", _tunnels.Select(t => t.Kind == TunnelKind.Dynamic
-                ? $"{t.LocalPort} SOCKS"
-                : $"{t.LocalPort} → {t.RemoteHost}:{t.RemotePort}"));
+            : string.Join(", ", _tunnels.Select(t => t.Kind switch
+            {
+                TunnelKind.Dynamic => $"{t.LocalPort} SOCKS",
+                TunnelKind.Remote => $"-R {t.LocalPort} → {t.RemoteHost}:{t.RemotePort}",
+                _ => $"{t.LocalPort} → {t.RemoteHost}:{t.RemotePort}"
+            }));
         TunnelSummary.ToolTip = _tunnels.Count == 0 ? null : string.Join("\n", _tunnels);
     }
 

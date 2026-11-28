@@ -1,5 +1,6 @@
 using Renci.SshNet;
 using SshDeck.Models;
+using SshDeck.Services;
 
 namespace SshDeck.Terminal;
 
@@ -44,14 +45,14 @@ public sealed class SshRoute : IDisposable
         {
             CurrentHop = j.Session;
             var (h, p) = prev == null ? (j.Session.Host, j.Session.Port) : OpenTunnel(prev, j.Session.Host, j.Session.Port);
-            var jc = Track(new SshClient(BuildInfo(h, p, j.Session, j.User, j.Password, j.Key)), j.Session);
+            var jc = Track(new SshClient(BuildInfo(h, p, j.Session, j.User, j.Password, j.Key, first: prev == null)), j.Session);
             jc.Connect();
             prev = jc;
         }
 
         CurrentHop = target;
         var (th, tp) = prev == null ? (target.Host, target.Port) : OpenTunnel(prev, target.Host, target.Port);
-        var client = Track(factory(BuildInfo(th, tp, target, user, password, key)), target);
+        var client = Track(factory(BuildInfo(th, tp, target, user, password, key, first: prev == null)), target);
         client.Connect();
         return client;
     }
@@ -84,7 +85,7 @@ public sealed class SshRoute : IDisposable
         return client;
     }
 
-    ConnectionInfo BuildInfo(string connectHost, int connectPort, SessionEntry hop, string user, string? password, PrivateKeyFile? key)
+    ConnectionInfo BuildInfo(string connectHost, int connectPort, SessionEntry hop, string user, string? password, PrivateKeyFile? key, bool first)
     {
         var methods = new List<AuthenticationMethod>();
 
@@ -114,6 +115,24 @@ public sealed class SshRoute : IDisposable
             }
         };
         methods.Add(kbd);
+
+        // Only the first connection leaves this PC directly; the others go through tunnels.
+        if (first && hop.ProxyType != ProxyKind.None && !string.IsNullOrWhiteSpace(hop.ProxyHost))
+        {
+            var type = hop.ProxyType switch
+            {
+                ProxyKind.Http => ProxyTypes.Http,
+                ProxyKind.Socks4 => ProxyTypes.Socks4,
+                _ => ProxyTypes.Socks5
+            };
+            return new ConnectionInfo(connectHost, connectPort, user, type, hop.ProxyHost.Trim(), hop.ProxyPort,
+                string.IsNullOrWhiteSpace(hop.ProxyUser) ? null : hop.ProxyUser.Trim(),
+                Secrets.Unprotect(hop.ProtectedProxyPassword),
+                methods.ToArray())
+            {
+                Timeout = TimeSpan.FromSeconds(15)
+            };
+        }
 
         return new ConnectionInfo(connectHost, connectPort, user, methods.ToArray())
         {

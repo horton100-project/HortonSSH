@@ -31,6 +31,12 @@ public sealed class ExportSession
     public bool? AutoReconnect { get; set; }    // only written when false
     public int? KeepAliveSeconds { get; set; }  // only written when not 30
 
+    // Proxy (password never exported)
+    public ProxyKind? ProxyType { get; set; }
+    public string? ProxyHost { get; set; }
+    public int? ProxyPort { get; set; }
+    public string? ProxyUser { get; set; }
+
     // Serial console (only written for serial sessions)
     public ConnProtocol? Protocol { get; set; }
     public string? ComPort { get; set; }
@@ -99,6 +105,10 @@ public static class Exchange
                 Host = host,
                 Name = string.IsNullOrWhiteSpace(s.Name) ? (serial ? s.ComPort!.Trim() : host) : s.Name.Trim(),
                 Protocol = serial ? ConnProtocol.Serial : ConnProtocol.Ssh,
+                ProxyType = s.ProxyType ?? ProxyKind.None,
+                ProxyHost = s.ProxyHost?.Trim() ?? "",
+                ProxyPort = s.ProxyPort is > 0 and <= 65535 ? s.ProxyPort.Value : 8080,
+                ProxyUser = s.ProxyUser?.Trim() ?? "",
                 ComPort = serial ? s.ComPort!.Trim().ToUpperInvariant() : "",
                 BaudRate = s.BaudRate is > 0 ? s.BaudRate.Value : 115200,
                 DataBits = s.DataBits is >= 5 and <= 8 ? s.DataBits.Value : 8,
@@ -177,6 +187,10 @@ public static class Exchange
         LogToFile = s.LogToFile ? true : null,
         AutoReconnect = s.AutoReconnect ? null : false,
         KeepAliveSeconds = s.KeepAliveSeconds == 30 || s.IsSerial ? null : s.KeepAliveSeconds,
+        ProxyType = s.ProxyType != ProxyKind.None ? s.ProxyType : null,
+        ProxyHost = s.ProxyType != ProxyKind.None ? s.ProxyHost : null,
+        ProxyPort = s.ProxyType != ProxyKind.None ? s.ProxyPort : null,
+        ProxyUser = s.ProxyType != ProxyKind.None ? NullIfEmpty(s.ProxyUser) : null,
         Protocol = s.IsSerial ? ConnProtocol.Serial : null,
         ComPort = s.IsSerial ? s.ComPort : null,
         BaudRate = s.IsSerial ? s.BaudRate : null,

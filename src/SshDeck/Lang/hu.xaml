@@ -182,7 +182,7 @@
     <sys:String x:Key="Session_TunnelsEdit" xml:space="preserve">Szerkesztés…</sys:String>
     <sys:String x:Key="Session_TunnelsNone" xml:space="preserve">nincs</sys:String>
     <sys:String x:Key="Tun_Title" xml:space="preserve">Tunnelek – {0}</sys:String>
-    <sys:String x:Key="Tun_Help" xml:space="preserve">Porttovábbítás, mint a PuTTY Tunnels részén. Amikor a terminál belépett, ezen a gépen megnyílik a helyi port.&#x0a;• Fix cél (-L, PuTTY: Local): a helyi port mindig ugyanarra a célgépre visz (például VNC Viewer → localhost::5901). A célgépet a szerver felől nézve kell megadni, a „localhost” magát az SSH-szervert jelenti.&#x0a;• SOCKS (-D, PuTTY: Dynamic): proxy a szerver hálózatába. A programban (VNC Viewer, böngésző) SOCKS 5 proxyként add meg: localhost, és a helyi port. A célgépet ott választod ki.&#x0a;A helyi port csak ezen a gépen érhető el (127.0.0.1).</sys:String>
+    <sys:String x:Key="Tun_Help" xml:space="preserve">Porttovábbítás, mint a PuTTY Tunnels részén. Amikor a terminál belépett, a tunnelek elindulnak.&#x0a;• Fix cél (-L, PuTTY: Local): ezen a gépen megnyílik a helyi port, és mindig ugyanarra a célgépre visz (például VNC Viewer → localhost::5901). A célgépet a szerver felől nézve kell megadni, a „localhost” magát az SSH-szervert jelenti.&#x0a;• SOCKS (-D, PuTTY: Dynamic): proxy a szerver hálózatába. A programban (VNC Viewer, böngésző) SOCKS 5 proxyként add meg: localhost, és a helyi port.&#x0a;• Távoli (-R, PuTTY: Remote): fordított irány. A „Helyi port” itt a szerveren megnyíló port (csak a szerver saját localhostján), a célgép pedig erről a gépről nézve értendő (például localhost:80 = ez a gép).&#x0a;A helyi portok csak ezen a gépen érhetők el (127.0.0.1).</sys:String>
     <sys:String x:Key="Tun_ColName" xml:space="preserve">Megnevezés</sys:String>
     <sys:String x:Key="Tun_ColLocal" xml:space="preserve">Helyi port</sys:String>
     <sys:String x:Key="Tun_ColHost" xml:space="preserve">Célgép (a szerver felől)</sys:String>
@@ -265,4 +265,11 @@
     <sys:String x:Key="Quick_Go" xml:space="preserve">Csatlakozás</sys:String>
     <sys:String x:Key="Quick_Bad" xml:space="preserve">Ezt a címet nem értem: „{0}”. Példák: 10.0.0.5 · root@szerver · admin@szerver:2222 · ssh user@host -p 2222</sys:String>
     <sys:String x:Key="Menu_SaveSession" xml:space="preserve">Mentés a kapcsolatok közé…</sys:String>
+    <sys:String x:Key="Tun_KindRemote" xml:space="preserve">Távoli (-R)</sys:String>
+    <sys:String x:Key="Session_Proxy" xml:space="preserve">Proxy:</sys:String>
+    <sys:String x:Key="Session_ProxyUser" xml:space="preserve">Felhasználó:</sys:String>
+    <sys:String x:Key="Session_ProxyPass" xml:space="preserve">Jelszó:</sys:String>
+    <sys:String x:Key="Session_ProxyHint" xml:space="preserve">Ha ebből a hálózatból csak proxyn át lehet kimenni. Ugrógépes kapcsolatnál a proxyt az első gép (az ugrógép) beállításai adják. A proxy jelszavát a Windows titkosítva tárolja; üresen hagyva megmarad a mentett.</sys:String>
+    <sys:String x:Key="Session_ErrProxyHost" xml:space="preserve">Add meg a proxy címét.</sys:String>
+    <sys:String x:Key="Proxy_None" xml:space="preserve">nincs</sys:String>
 </ResourceDictionary>

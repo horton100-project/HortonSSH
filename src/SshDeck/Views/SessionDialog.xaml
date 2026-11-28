@@ -25,6 +25,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Grid.Resources>
             <Style TargetType="TextBlock">
@@ -117,17 +118,39 @@
         <ComboBox Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" x:Name="JumpBox" Margin="0,0,0,8"
                   DisplayMemberPath="Name" SelectedValuePath="Id" ToolTip="{DynamicResource Session_JumpHint}"/>
 
-        <TextBlock Grid.Row="10" Text="{DynamicResource Session_Tunnels}"/>
-        <TextBlock Grid.Row="10" Grid.Column="1" x:Name="TunnelSummary" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
-        <Button Grid.Row="10" Grid.Column="2" Content="{DynamicResource Session_TunnelsEdit}" Padding="8,3" Margin="8,0,0,8" Click="Tunnels_Click"/>
+        <TextBlock Grid.Row="10" Text="{DynamicResource Session_Proxy}" VerticalAlignment="Top" Margin="0,4,10,8"/>
+        <Grid Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8" ToolTip="{DynamicResource Session_ProxyHint}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="70"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <ComboBox x:Name="ProxyTypeBox" DisplayMemberPath="Name" Width="95" Margin="0,0,8,6" SelectionChanged="ProxyType_Changed"/>
+            <TextBox Grid.Column="1" x:Name="ProxyHostBox" Margin="0,0,8,6"/>
+            <TextBlock Grid.Column="2" Text="{DynamicResource Session_Port}" Margin="0,0,6,6"/>
+            <TextBox Grid.Column="3" x:Name="ProxyPortBox" Margin="0,0,0,6"/>
+            <TextBlock Grid.Row="1" Text="{DynamicResource Session_ProxyUser}" Margin="0,0,8,0"/>
+            <TextBox Grid.Row="1" Grid.Column="1" x:Name="ProxyUserBox" Margin="0,0,8,0"/>
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="{DynamicResource Session_ProxyPass}" Margin="0,0,6,0"/>
+            <PasswordBox Grid.Row="1" Grid.Column="3" x:Name="ProxyPassBox" Padding="3"/>
+        </Grid>
 
-        <TextBlock Grid.Row="11" Text="{DynamicResource Session_Startup}" VerticalAlignment="Top"/>
-        <TextBox Grid.Row="11" Grid.Column="1" Grid.ColumnSpan="2" x:Name="StartupBox" Height="44" AcceptsReturn="True"
+        <TextBlock Grid.Row="11" Text="{DynamicResource Session_Tunnels}"/>
+        <TextBlock Grid.Row="11" Grid.Column="1" x:Name="TunnelSummary" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+        <Button Grid.Row="11" Grid.Column="2" Content="{DynamicResource Session_TunnelsEdit}" Padding="8,3" Margin="8,0,0,8" Click="Tunnels_Click"/>
+
+        <TextBlock Grid.Row="12" Text="{DynamicResource Session_Startup}" VerticalAlignment="Top"/>
+        <TextBox Grid.Row="12" Grid.Column="1" Grid.ColumnSpan="2" x:Name="StartupBox" Height="44" AcceptsReturn="True"
                  TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" FontFamily="Cascadia Mono, Consolas"
                  ToolTip="{DynamicResource Session_StartupHint}"/>
 
-        <TextBlock Grid.Row="12" Text="{DynamicResource Session_Options}" VerticalAlignment="Top"/>
-        <WrapPanel Grid.Row="12" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8">
+        <TextBlock Grid.Row="13" Text="{DynamicResource Session_Options}" VerticalAlignment="Top"/>
+        <WrapPanel Grid.Row="13" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8">
             <CheckBox x:Name="LogBox" Content="{DynamicResource Session_Log}" Margin="0,0,16,4" ToolTip="{DynamicResource Session_LogHint}"/>
             <CheckBox x:Name="AutoReconnectBox" Content="{DynamicResource Session_AutoReconnect}" Margin="0,0,16,4" ToolTip="{DynamicResource Session_AutoReconnectHint}"/>
             <StackPanel x:Name="KeepAlivePanel" Orientation="Horizontal" Margin="0,0,0,4" ToolTip="{DynamicResource Session_KeepAliveHint}">
@@ -137,10 +160,10 @@
             </StackPanel>
         </WrapPanel>
 
-        <TextBlock Grid.Row="13" Text="{DynamicResource Session_Notes}" VerticalAlignment="Top"/>
-        <TextBox Grid.Row="13" Grid.Column="1" Grid.ColumnSpan="2" x:Name="NotesBox" Height="50" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+        <TextBlock Grid.Row="14" Text="{DynamicResource Session_Notes}" VerticalAlignment="Top"/>
+        <TextBox Grid.Row="14" Grid.Column="1" Grid.ColumnSpan="2" x:Name="NotesBox" Height="50" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
 
-        <StackPanel Grid.Row="14" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+        <StackPanel Grid.Row="15" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
             <Button Content="{DynamicResource Btn_Save}" IsDefault="True" MinWidth="80" Padding="8,3" Margin="0,0,8,0" Click="Save_Click"/>
             <Button Content="{DynamicResource Btn_Cancel}" IsCancel="True" MinWidth="80" Padding="8,3"/>
         </StackPanel>

@@ -65,9 +65,22 @@ public sealed class SshConnection : ITerminalConnection
         if (c == null) return result;
         foreach (var t in tunnels)
         {
-            ForwardedPort f = t.Kind == TunnelKind.Dynamic
-                ? new ForwardedPortDynamic("127.0.0.1", (uint)t.LocalPort)
-                : new ForwardedPortLocal("127.0.0.1", (uint)t.LocalPort, t.RemoteHost, (uint)t.RemotePort);
+            ForwardedPort f;
+            try
+            {
+                f = t.Kind switch
+                {
+                    TunnelKind.Dynamic => new ForwardedPortDynamic("127.0.0.1", (uint)t.LocalPort),
+                    // -R: the server listens on its own localhost only (like OpenSSH without GatewayPorts)
+                    TunnelKind.Remote => new ForwardedPortRemote("localhost", (uint)t.LocalPort, t.RemoteHost, (uint)t.RemotePort),
+                    _ => new ForwardedPortLocal("127.0.0.1", (uint)t.LocalPort, t.RemoteHost, (uint)t.RemotePort)
+                };
+            }
+            catch (Exception ex) // e.g. the -R target name cannot be resolved here
+            {
+                result.Add((t, ex));
+                continue;
+            }
             f.Exception += (_, e) => onError(t, e.Exception?.Message ?? "");
             try
             {

@@ -109,6 +109,17 @@ public static class PuttyImporter
                 Auth = keyFile.Length > 0 ? AuthKind.PrivateKey : AuthKind.Password,
                 KeyPath = keyFile.Length > 0 ? keyFile : null,
                 Tunnels = tunnels,
+                // PuTTY ProxyMethod: 0 none, 1 SOCKS4, 2 SOCKS5, 3 HTTP (telnet/local/ssh proxies are not taken)
+                ProxyType = k.GetValue("ProxyMethod") switch
+                {
+                    1 => ProxyKind.Socks4,
+                    2 => ProxyKind.Socks5,
+                    3 => ProxyKind.Http,
+                    _ => ProxyKind.None
+                },
+                ProxyHost = (k.GetValue("ProxyHost") as string ?? "").Trim(),
+                ProxyPort = k.GetValue("ProxyPort") is int pp && pp is > 0 and < 65536 ? pp : 8080,
+                ProxyUser = (k.GetValue("ProxyUsername") as string ?? "").Trim(),
             });
         }
 
@@ -118,7 +129,7 @@ public static class PuttyImporter
 
     /// <summary>
     /// PuTTY "PortForwardings": comma separated, e.g. "L5901=192.168.1.10:5900,4L127.0.0.1:3390=srv:3389,D8080".
-    /// Local (L) and dynamic/SOCKS (D) forwards are taken; remote (R) ones are not supported yet.
+    /// Local (L), remote (R) and dynamic/SOCKS (D) forwards are taken.
     /// </summary>
     public static List<TunnelEntry> ParseTunnels(string? value)
     {
@@ -142,7 +153,8 @@ public static class PuttyImporter
                 }
                 continue;
             }
-            if (e.Length < 2 || e[0] != 'L') continue;
+            if (e.Length < 2 || (e[0] != 'L' && e[0] != 'R')) continue;
+            var kind = e[0] == 'R' ? TunnelKind.Remote : TunnelKind.Local;
             var eq = e.IndexOf('=');
             if (eq < 0) continue;
             var src = e[1..eq];
@@ -154,7 +166,7 @@ public static class PuttyImporter
             var host = dst[..c].Trim('[', ']');
             if (int.TryParse(lpText, out var lp) && int.TryParse(dst[(c + 1)..], out var rp))
             {
-                var t = new TunnelEntry { LocalPort = lp, RemoteHost = host, RemotePort = rp };
+                var t = new TunnelEntry { Kind = kind, LocalPort = lp, RemoteHost = host, RemotePort = rp };
                 if (t.IsValid) list.Add(t);
             }
         }

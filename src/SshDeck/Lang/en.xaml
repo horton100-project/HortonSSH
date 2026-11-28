@@ -182,7 +182,7 @@
     <sys:String x:Key="Session_TunnelsEdit" xml:space="preserve">Edit…</sys:String>
     <sys:String x:Key="Session_TunnelsNone" xml:space="preserve">none</sys:String>
     <sys:String x:Key="Tun_Title" xml:space="preserve">Tunnels – {0}</sys:String>
-    <sys:String x:Key="Tun_Help" xml:space="preserve">Port forwarding, like PuTTY Tunnels. Once the terminal has logged in, the local port opens on this PC.&#x0a;• Fixed target (-L, PuTTY: Local): the local port always leads to the same target (e.g. VNC Viewer → localhost::5901). The target is seen from the server; “localhost” = the SSH server itself.&#x0a;• SOCKS (-D, PuTTY: Dynamic): a proxy into the server’s network. Set it in the program (VNC Viewer, browser) as a SOCKS 5 proxy: localhost and the local port; the target is chosen there.&#x0a;The local port is reachable only from this PC (127.0.0.1).</sys:String>
+    <sys:String x:Key="Tun_Help" xml:space="preserve">Port forwarding, like PuTTY Tunnels. The tunnels start once the terminal has logged in.&#x0a;• Fixed target (-L, PuTTY: Local): a local port opens on this PC and always leads to the same target (e.g. VNC Viewer → localhost::5901). The target is seen from the server; “localhost” = the SSH server itself.&#x0a;• SOCKS (-D, PuTTY: Dynamic): a proxy into the server’s network. Set it in the program (VNC Viewer, browser) as a SOCKS 5 proxy: localhost and the local port.&#x0a;• Remote (-R, PuTTY: Remote): the other direction. “Local port” is the port opened on the server (on its own localhost only); the target is seen from this PC (e.g. localhost:80 = this PC).&#x0a;Local ports are reachable only from this PC (127.0.0.1).</sys:String>
     <sys:String x:Key="Tun_ColName" xml:space="preserve">Name</sys:String>
     <sys:String x:Key="Tun_ColLocal" xml:space="preserve">Local port</sys:String>
     <sys:String x:Key="Tun_ColHost" xml:space="preserve">Target host (from the server)</sys:String>
@@ -265,4 +265,11 @@
     <sys:String x:Key="Quick_Go" xml:space="preserve">Connect</sys:String>
     <sys:String x:Key="Quick_Bad" xml:space="preserve">Cannot understand this address: “{0}”. Examples: 10.0.0.5 · root@server · admin@server:2222 · ssh user@host -p 2222</sys:String>
     <sys:String x:Key="Menu_SaveSession" xml:space="preserve">Save to sessions…</sys:String>
+    <sys:String x:Key="Tun_KindRemote" xml:space="preserve">Remote (-R)</sys:String>
+    <sys:String x:Key="Session_Proxy" xml:space="preserve">Proxy:</sys:String>
+    <sys:String x:Key="Session_ProxyUser" xml:space="preserve">User:</sys:String>
+    <sys:String x:Key="Session_ProxyPass" xml:space="preserve">Password:</sys:String>
+    <sys:String x:Key="Session_ProxyHint" xml:space="preserve">When this network can only go out through a proxy. With jump hosts, the proxy of the first machine (the jump host) is used. The proxy password is stored encrypted by Windows; leave it empty to keep the saved one.</sys:String>
+    <sys:String x:Key="Session_ErrProxyHost" xml:space="preserve">Enter the proxy address.</sys:String>
+    <sys:String x:Key="Proxy_None" xml:space="preserve">none</sys:String>
 </ResourceDictionary>

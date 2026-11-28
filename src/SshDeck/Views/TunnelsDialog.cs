@@ -22,6 +22,7 @@ public sealed class TunnelsDialog : Window
 
     static string KindLocal => Loc.T("Tun_KindLocal");
     static string KindDynamic => Loc.T("Tun_KindDynamic");
+    static string KindRemote => Loc.T("Tun_KindRemote");
 
     readonly ObservableCollection<Row> _rows;
     readonly DataGrid _grid;
@@ -39,7 +40,7 @@ public sealed class TunnelsDialog : Window
         _rows = new ObservableCollection<Row>(tunnels.Select(t => new Row
         {
             Name = t.Name ?? "",
-            Kind = t.Kind == TunnelKind.Dynamic ? KindDynamic : KindLocal,
+            Kind = t.Kind switch { TunnelKind.Dynamic => KindDynamic, TunnelKind.Remote => KindRemote, _ => KindLocal },
             LocalPort = t.LocalPort.ToString(),
             RemoteHost = t.Kind == TunnelKind.Dynamic ? "" : t.RemoteHost,
             RemotePort = t.Kind == TunnelKind.Dynamic ? "" : t.RemotePort.ToString()
@@ -61,9 +62,9 @@ public sealed class TunnelsDialog : Window
         _grid.Columns.Add(new DataGridComboBoxColumn
         {
             Header = Loc.T("Tun_ColKind"),
-            ItemsSource = new[] { KindLocal, KindDynamic },
+            ItemsSource = new[] { KindLocal, KindDynamic, KindRemote },
             SelectedItemBinding = new Binding(nameof(Row.Kind)),
-            Width = 120
+            Width = 135
         });
         _grid.Columns.Add(new DataGridTextColumn { Header = Loc.T("Tun_ColLocal"), Binding = new Binding(nameof(Row.LocalPort)), Width = 90 });
         _grid.Columns.Add(new DataGridTextColumn { Header = Loc.T("Tun_ColHost"), Binding = new Binding(nameof(Row.RemoteHost)), Width = new DataGridLength(1.4, DataGridLengthUnitType.Star) });
@@ -147,10 +148,16 @@ public sealed class TunnelsDialog : Window
                 Warn(Loc.T("Tun_ErrRow", (string.IsNullOrWhiteSpace(r.Name) ? r.LocalPort : r.Name) ?? ""));
                 return false;
             }
-            list.Add(new TunnelEntry { Name = string.IsNullOrWhiteSpace(r.Name) ? null : r.Name.Trim(), LocalPort = lp, RemoteHost = r.RemoteHost.Trim(), RemotePort = rp });
+            list.Add(new TunnelEntry
+            {
+                Name = string.IsNullOrWhiteSpace(r.Name) ? null : r.Name.Trim(),
+                Kind = r.Kind == KindRemote ? TunnelKind.Remote : TunnelKind.Local,
+                LocalPort = lp, RemoteHost = r.RemoteHost.Trim(), RemotePort = rp
+            });
         }
-        var dup = list.GroupBy(t => t.LocalPort).FirstOrDefault(g => g.Count() > 1);
-        if (dup != null) { Warn(Loc.T("Tun_ErrDup", dup.Key)); return false; }
+        // -R ports are on the server, the others on this PC: they cannot clash with each other.
+        var dup = list.GroupBy(t => (t.Kind == TunnelKind.Remote, t.LocalPort)).FirstOrDefault(g => g.Count() > 1);
+        if (dup != null) { Warn(Loc.T("Tun_ErrDup", dup.Key.LocalPort)); return false; }
         _result = list;
         return true;
     }
