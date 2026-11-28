@@ -9,6 +9,8 @@ and **your own pinned commands** on the right – the commands you need now and 
 
 > Free and open source (MIT License). Developed with the help of AI (Claude by Anthropic).
 
+![Horton SSH: split view with two terminals and the pinned commands panel](docs/screenshot-en.png)
+
 ## Download
 
 Get `HortonSSH.exe` from the [Releases](../../releases/latest) page. It is a single, self-contained file:

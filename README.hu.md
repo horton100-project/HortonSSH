@@ -9,6 +9,8 @@ jobbra pedig **a saját kitűzött parancsaid** – azok, amikre időnként szü
 
 > Ingyenes és nyílt forráskódú (MIT licenc). Mesterséges intelligencia (Claude, Anthropic) segítségével készült.
 
+![Horton SSH: osztott nézet két terminállal és a kitűzött parancsok panelje](docs/screenshot-hu.png)
+
 ## Letöltés
 
 A `HortonSSH.exe` a [Kiadások (Releases)](../../releases/latest) oldalon tölthető le. Egyetlen önálló fájl:
