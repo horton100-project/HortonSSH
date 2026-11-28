@@ -10,7 +10,7 @@ namespace SshDeck.Terminal;
 /// One interactive SSH shell (one tab). Wraps SSH.NET; the jump hosts are handled by SshRoute.
 /// Connect() is blocking – call it from a background thread.
 /// </summary>
-public sealed class SshConnection : IDisposable
+public sealed class SshConnection : ITerminalConnection
 {
     readonly SessionEntry _session;
     readonly string _user;

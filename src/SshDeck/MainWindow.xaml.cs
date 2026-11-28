@@ -52,7 +52,8 @@ public partial class MainWindow : Window
         var list = AppData.Sessions
             .Where(s => filter.Length == 0
                         || s.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
-                        || s.Host.Contains(filter, StringComparison.CurrentCultureIgnoreCase))
+                        || s.Host.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+                        || s.ComPort.Contains(filter, StringComparison.CurrentCultureIgnoreCase))
             .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase);
 
         foreach (var g in list.GroupBy(s => s.Group).OrderBy(g => g.Key.Length == 0).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
@@ -73,9 +74,9 @@ public partial class MainWindow : Window
             {
                 parent.Items.Add(new TreeViewItem
                 {
-                    Header = "🖥 " + s.Name,
+                    Header = (s.IsSerial ? "🔌 " : "🖥 ") + s.Name,
                     Tag = s,
-                    ToolTip = $"{(s.User.Length > 0 ? s.User + "@" : "")}{s.Host}:{s.Port}"
+                    ToolTip = s.Address
                               + JumpTip(s)
                               + string.Concat(s.Tunnels.Select(t => "\n⇄ " + t))
                               + (s.Notes != null ? "\n" + s.Notes : "")
@@ -323,7 +324,7 @@ public partial class MainWindow : Window
         header.Children.Add(new TextBlock { Text = s.Name, VerticalAlignment = VerticalAlignment.Center });
         header.Children.Add(close);
 
-        var tab = new TabItem { Header = header, Content = view, ToolTip = $"{s.Host}:{s.Port}", Tag = bc };
+        var tab = new TabItem { Header = header, Content = view, ToolTip = s.Address, Tag = bc };
         view.UserInput += MirrorInput;
         view.BroadcastToggleRequested += () => SetBroadcast(!_broadcast);
         close.Click += (_, _) => CloseTab(tab);
@@ -349,11 +350,16 @@ public partial class MainWindow : Window
             Process.Start(new ProcessStartInfo("explorer.exe", TerminalView.LogFolder) { UseShellExecute = true });
         };
         ctx.Items.Add(miRe); ctx.Items.Add(miDup); ctx.Items.Add(miFiles); ctx.Items.Add(miSearch);
+        var miBreak = new MenuItem { Header = Loc.T("Menu_Break"), Visibility = s.IsSerial ? Visibility.Visible : Visibility.Collapsed };
+        miBreak.Click += (_, _) => view.SendBreak();
+        ctx.Items.Add(miBreak);
         ctx.Items.Add(new Separator()); ctx.Items.Add(miLog); ctx.Items.Add(miLogDir);
         ctx.Items.Add(new Separator()); ctx.Items.Add(miClose);
         ctx.Opened += (_, _) =>
         {
             miRe.IsEnabled = view.State == TabState.Disconnected;
+            miBreak.IsEnabled = view.State == TabState.Connected;
+            miFiles.IsEnabled = !view.Session.IsSerial;
             miLog.IsChecked = view.IsLogging;
         };
         header.ContextMenu = ctx;

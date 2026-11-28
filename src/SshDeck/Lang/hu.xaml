@@ -228,4 +228,29 @@
     <sys:String x:Key="Bc_Banner" xml:space="preserve">⚠ TÖBB FÜLRE GÉPELÉS BEKAPCSOLVA – amit beírsz vagy beillesztesz, és a kitűzött parancsok {0} fülre mennek egyszerre.</sys:String>
     <sys:String x:Key="Bc_Off" xml:space="preserve">Kikapcsolás</sys:String>
     <sys:String x:Key="Bc_TabTip" xml:space="preserve">Ez a fül is megkapja a gépelést</sys:String>
+    <sys:String x:Key="Session_Protocol" xml:space="preserve">Típus:</sys:String>
+    <sys:String x:Key="Session_ProtoSerial" xml:space="preserve">Soros port (COM)</sys:String>
+    <sys:String x:Key="Serial_Port" xml:space="preserve">Port:</sys:String>
+    <sys:String x:Key="Serial_Refresh" xml:space="preserve">Portok újraolvasása (ha most dugtad be a kábelt)</sys:String>
+    <sys:String x:Key="Serial_Baud" xml:space="preserve">Sebesség (baud):</sys:String>
+    <sys:String x:Key="Serial_DataBits" xml:space="preserve">Adatbitek:</sys:String>
+    <sys:String x:Key="Serial_Parity" xml:space="preserve">Paritás:</sys:String>
+    <sys:String x:Key="Serial_StopBits" xml:space="preserve">Stopbitek:</sys:String>
+    <sys:String x:Key="Serial_Flow" xml:space="preserve">Átvitelvezérlés:</sys:String>
+    <sys:String x:Key="Serial_Hint" xml:space="preserve">MikroTik: 115200 8N1 · Cisco és a legtöbb switch: 9600 8N1 · átvitelvezérlés általában nincs. A portot egyszerre csak egy program használhatja.</sys:String>
+    <sys:String x:Key="Serial_ErrPort" xml:space="preserve">Válaszd ki vagy írd be a COM portot (például COM3).</sys:String>
+    <sys:String x:Key="Serial_ErrBaud" xml:space="preserve">A sebesség egy szám legyen, például 9600 vagy 115200.</sys:String>
+    <sys:String x:Key="Par_None" xml:space="preserve">nincs (N)</sys:String>
+    <sys:String x:Key="Par_Even" xml:space="preserve">páros (E)</sys:String>
+    <sys:String x:Key="Par_Odd" xml:space="preserve">páratlan (O)</sys:String>
+    <sys:String x:Key="Flow_None" xml:space="preserve">nincs</sys:String>
+    <sys:String x:Key="Flow_Xon" xml:space="preserve">XON/XOFF (szoftveres)</sys:String>
+    <sys:String x:Key="Flow_Rts" xml:space="preserve">RTS/CTS (hardveres)</sys:String>
+    <sys:String x:Key="Serial_Opening" xml:space="preserve">Soros port megnyitása: {0}, {1} …</sys:String>
+    <sys:String x:Key="Serial_Opened" xml:space="preserve">Megnyitva. Ha nincs prompt, nyomj Entert.</sys:String>
+    <sys:String x:Key="Serial_Busy" xml:space="preserve">A(z) {0} portot már használja egy másik program (például a PuTTY vagy egy másik fül).</sys:String>
+    <sys:String x:Key="Serial_Error" xml:space="preserve">A(z) {0} port nem nyitható meg: {1}</sys:String>
+    <sys:String x:Key="Serial_Gone" xml:space="preserve">A(z) {0} port eltűnt (kihúztad a kábelt?).</sys:String>
+    <sys:String x:Key="Serial_NoFiles" xml:space="preserve">Soros kapcsolaton nincs fájlkezelő, az csak SSH-kapcsolatnál érhető el.</sys:String>
+    <sys:String x:Key="Menu_Break" xml:space="preserve">Break küldése (soros)</sys:String>
 </ResourceDictionary>

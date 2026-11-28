@@ -32,6 +32,44 @@ public static class PuttyImporter
             if (k == null) continue;
 
             var protocol = (k.GetValue("Protocol") as string ?? "ssh").ToLowerInvariant();
+            if (protocol == "serial")
+            {
+                var line = (k.GetValue("SerialLine") as string ?? "").Trim().ToUpperInvariant();
+                if (line.Length == 0) { skipped.Add($"{name} (serial, no port)"); continue; }
+                imported.Add(new SessionEntry
+                {
+                    Name = name,
+                    Group = "PuTTY",
+                    Protocol = ConnProtocol.Serial,
+                    ComPort = line,
+                    BaudRate = k.GetValue("SerialSpeed") is int sp && sp > 0 ? sp : 9600,
+                    DataBits = k.GetValue("SerialDataBits") is int db && db is >= 5 and <= 8 ? db : 8,
+                    // PuTTY: half stop bits (2 = 1, 3 = 1.5, 4 = 2)
+                    StopBits = k.GetValue("SerialStopHalfbits") switch
+                    {
+                        4 => System.IO.Ports.StopBits.Two,
+                        3 => System.IO.Ports.StopBits.OnePointFive,
+                        _ => System.IO.Ports.StopBits.One
+                    },
+                    // PuTTY: 0 none, 1 odd, 2 even, 3 mark, 4 space
+                    Parity = k.GetValue("SerialParity") switch
+                    {
+                        1 => System.IO.Ports.Parity.Odd,
+                        2 => System.IO.Ports.Parity.Even,
+                        3 => System.IO.Ports.Parity.Mark,
+                        4 => System.IO.Ports.Parity.Space,
+                        _ => System.IO.Ports.Parity.None
+                    },
+                    // PuTTY: 0 none, 1 XON/XOFF, 2 RTS/CTS, 3 DSR/DTR (not supported here -> none)
+                    Handshake = k.GetValue("SerialFlowControl") switch
+                    {
+                        1 => System.IO.Ports.Handshake.XOnXOff,
+                        2 => System.IO.Ports.Handshake.RequestToSend,
+                        _ => System.IO.Ports.Handshake.None
+                    },
+                });
+                continue;
+            }
             if (protocol != "ssh")
             {
                 skipped.Add($"{name} ({protocol})");

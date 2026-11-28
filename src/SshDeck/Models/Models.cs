@@ -1,4 +1,13 @@
+using System.IO.Ports;
+using System.Text.Json.Serialization;
 namespace SshDeck.Models;
+
+public enum ConnProtocol
+{
+    Ssh = 0,
+    /// <summary>COM port console (router, switch).</summary>
+    Serial = 1
+}
 
 public enum AuthKind
 {
@@ -37,6 +46,23 @@ public sealed class SessionEntry
         get => _tunnels;
         set => _tunnels = value ?? new();
     }
+
+    public ConnProtocol Protocol { get; set; } = ConnProtocol.Ssh;
+
+    // Serial console settings (Protocol = Serial). 115200 8N1 = MikroTik default; most Cisco devices use 9600.
+    public string ComPort { get; set; } = "";
+    public int BaudRate { get; set; } = 115200;
+    public int DataBits { get; set; } = 8;
+    public Parity Parity { get; set; } = Parity.None;
+    public StopBits StopBits { get; set; } = StopBits.One;
+    public Handshake Handshake { get; set; } = Handshake.None;
+
+    [JsonIgnore] public bool IsSerial => Protocol == ConnProtocol.Serial;
+
+    /// <summary>"user@host:22" or "COM3 · 115200".</summary>
+    [JsonIgnore] public string Address => IsSerial
+        ? $"{ComPort} · {BaudRate}"
+        : $"{(User.Length > 0 ? User + "@" : "")}{Host}:{Port}";
 
     /// <summary>Write the terminal output to a log file (Documents\\SshDeck\\Logs by default).</summary>
     public bool LogToFile { get; set; }

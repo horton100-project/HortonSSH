@@ -30,6 +30,15 @@ public sealed class ExportSession
     public bool? LogToFile { get; set; }        // only written when true
     public bool? AutoReconnect { get; set; }    // only written when false
     public int? KeepAliveSeconds { get; set; }  // only written when not 30
+
+    // Serial console (only written for serial sessions)
+    public ConnProtocol? Protocol { get; set; }
+    public string? ComPort { get; set; }
+    public int? BaudRate { get; set; }
+    public int? DataBits { get; set; }
+    public System.IO.Ports.Parity? Parity { get; set; }
+    public System.IO.Ports.StopBits? StopBits { get; set; }
+    public System.IO.Ports.Handshake? Handshake { get; set; }
 }
 
 public sealed class ExportCommand
@@ -77,12 +86,21 @@ public static class Exchange
 
         foreach (var s in f.Sessions ?? new())
         {
-            if (s == null || string.IsNullOrWhiteSpace(s.Host)) continue;
-            var host = s.Host.Trim();
+            if (s == null) continue;
+            bool serial = s.Protocol == ConnProtocol.Serial;
+            if (serial ? string.IsNullOrWhiteSpace(s.ComPort) : string.IsNullOrWhiteSpace(s.Host)) continue;
+            var host = s.Host?.Trim() ?? "";
             var c = new SessionEntry
             {
                 Host = host,
-                Name = string.IsNullOrWhiteSpace(s.Name) ? host : s.Name.Trim(),
+                Name = string.IsNullOrWhiteSpace(s.Name) ? (serial ? s.ComPort!.Trim() : host) : s.Name.Trim(),
+                Protocol = serial ? ConnProtocol.Serial : ConnProtocol.Ssh,
+                ComPort = serial ? s.ComPort!.Trim().ToUpperInvariant() : "",
+                BaudRate = s.BaudRate is > 0 ? s.BaudRate.Value : 115200,
+                DataBits = s.DataBits is >= 5 and <= 8 ? s.DataBits.Value : 8,
+                Parity = s.Parity ?? System.IO.Ports.Parity.None,
+                StopBits = s.StopBits is { } sb && sb != System.IO.Ports.StopBits.None ? sb : System.IO.Ports.StopBits.One,
+                Handshake = s.Handshake ?? System.IO.Ports.Handshake.None,
                 Group = s.Group?.Trim() ?? "",
                 User = s.User?.Trim() ?? "",
                 Port = s.Port is > 0 and <= 65535 ? s.Port : 22,
@@ -148,7 +166,14 @@ public static class Exchange
         StartupCommand = NullIfEmpty(s.StartupCommand),
         LogToFile = s.LogToFile ? true : null,
         AutoReconnect = s.AutoReconnect ? null : false,
-        KeepAliveSeconds = s.KeepAliveSeconds == 30 ? null : s.KeepAliveSeconds
+        KeepAliveSeconds = s.KeepAliveSeconds == 30 || s.IsSerial ? null : s.KeepAliveSeconds,
+        Protocol = s.IsSerial ? ConnProtocol.Serial : null,
+        ComPort = s.IsSerial ? s.ComPort : null,
+        BaudRate = s.IsSerial ? s.BaudRate : null,
+        DataBits = s.IsSerial ? s.DataBits : null,
+        Parity = s.IsSerial ? s.Parity : null,
+        StopBits = s.IsSerial ? s.StopBits : null,
+        Handshake = s.IsSerial ? s.Handshake : null
     };
 
     static ExportCommand ToExport(CommandEntry c) => new()

@@ -228,4 +228,29 @@
     <sys:String x:Key="Bc_Banner" xml:space="preserve">⚠ MULTI-TAB TYPING IS ON – what you type or paste, and pinned commands, go to {0} tabs at once.</sys:String>
     <sys:String x:Key="Bc_Off" xml:space="preserve">Turn off</sys:String>
     <sys:String x:Key="Bc_TabTip" xml:space="preserve">This tab receives the typing too</sys:String>
+    <sys:String x:Key="Session_Protocol" xml:space="preserve">Type:</sys:String>
+    <sys:String x:Key="Session_ProtoSerial" xml:space="preserve">Serial port (COM)</sys:String>
+    <sys:String x:Key="Serial_Port" xml:space="preserve">Port:</sys:String>
+    <sys:String x:Key="Serial_Refresh" xml:space="preserve">Rescan ports (if you just plugged in the cable)</sys:String>
+    <sys:String x:Key="Serial_Baud" xml:space="preserve">Speed (baud):</sys:String>
+    <sys:String x:Key="Serial_DataBits" xml:space="preserve">Data bits:</sys:String>
+    <sys:String x:Key="Serial_Parity" xml:space="preserve">Parity:</sys:String>
+    <sys:String x:Key="Serial_StopBits" xml:space="preserve">Stop bits:</sys:String>
+    <sys:String x:Key="Serial_Flow" xml:space="preserve">Flow control:</sys:String>
+    <sys:String x:Key="Serial_Hint" xml:space="preserve">MikroTik: 115200 8N1 · Cisco and most switches: 9600 8N1 · usually no flow control. Only one program can use the port at a time.</sys:String>
+    <sys:String x:Key="Serial_ErrPort" xml:space="preserve">Choose or type the COM port (e.g. COM3).</sys:String>
+    <sys:String x:Key="Serial_ErrBaud" xml:space="preserve">The speed must be a number, e.g. 9600 or 115200.</sys:String>
+    <sys:String x:Key="Par_None" xml:space="preserve">none (N)</sys:String>
+    <sys:String x:Key="Par_Even" xml:space="preserve">even (E)</sys:String>
+    <sys:String x:Key="Par_Odd" xml:space="preserve">odd (O)</sys:String>
+    <sys:String x:Key="Flow_None" xml:space="preserve">none</sys:String>
+    <sys:String x:Key="Flow_Xon" xml:space="preserve">XON/XOFF (software)</sys:String>
+    <sys:String x:Key="Flow_Rts" xml:space="preserve">RTS/CTS (hardware)</sys:String>
+    <sys:String x:Key="Serial_Opening" xml:space="preserve">Opening serial port: {0}, {1} …</sys:String>
+    <sys:String x:Key="Serial_Opened" xml:space="preserve">Opened. Press Enter if there is no prompt.</sys:String>
+    <sys:String x:Key="Serial_Busy" xml:space="preserve">{0} is already in use by another program (e.g. PuTTY or another tab).</sys:String>
+    <sys:String x:Key="Serial_Error" xml:space="preserve">Cannot open {0}: {1}</sys:String>
+    <sys:String x:Key="Serial_Gone" xml:space="preserve">{0} disappeared (cable unplugged?).</sys:String>
+    <sys:String x:Key="Serial_NoFiles" xml:space="preserve">There is no file browser on a serial connection; it is available for SSH sessions only.</sys:String>
+    <sys:String x:Key="Menu_Break" xml:space="preserve">Send Break (serial)</sys:String>
 </ResourceDictionary>

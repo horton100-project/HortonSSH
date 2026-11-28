@@ -35,7 +35,7 @@ public sealed class TerminalView : Grid, IDisposable
     public bool InBroadcast { get; set; }
 
     readonly WebView2 _web = new();
-    SshConnection? _conn;
+    ITerminalConnection? _conn;
     bool _ready;
     bool _disposed;
     readonly HashSet<Guid> _forcePasswordPrompt = new(); // sessions whose saved password failed
@@ -185,6 +185,8 @@ public sealed class TerminalView : Grid, IDisposable
         if (_disposed || !_ready || State == TabState.Connected || (State == TabState.Connecting && _conn != null)) return;
         SetState(TabState.Connecting);
 
+        if (Session.IsSerial) { await ConnectSerialAsync(); return; }
+
         var owner = Owner;
         List<JumpHop> jumps;
         string user;
@@ -265,10 +267,56 @@ public sealed class TerminalView : Grid, IDisposable
         }
     }
 
+    async Task ConnectSerialAsync()
+    {
+        var s = Session;
+        var parity = s.Parity.ToString()[0];
+        var stop = s.StopBits switch { System.IO.Ports.StopBits.Two => "2", System.IO.Ports.StopBits.OnePointFive => "1.5", _ => "1" };
+        WriteLocal($"\x1b[90m{Loc.T("Serial_Opening", s.ComPort, $"{s.BaudRate} {s.DataBits}{parity}{stop}")}\x1b[0m\r\n");
+
+        var sc = new SerialConnection(s, Loc.T("Serial_Gone", s.ComPort));
+        sc.Output += OnOutput;
+        sc.Closed += err => Dispatcher.BeginInvoke(() => { if (ReferenceEquals(_conn, sc)) Disconnected(err, retry: err != null); });
+        _conn?.Dispose();
+        _conn = sc;
+
+        try
+        {
+            await Task.Run(sc.Open);
+            if (_disposed) { sc.Dispose(); return; }
+            SetState(TabState.Connected);
+            _autoAttempt = 0;
+            if (s.LogToFile && !IsLogging) StartLog();
+            else if (IsLogging) LogLine(Loc.T("Log_Reconnected", DateTime.Now));
+            WriteLocal($"\x1b[90m{Loc.T("Serial_Opened")}\x1b[0m\r\n");
+            _ = SendStartupCommandAsync(sc);
+            Focus();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Disconnected(Loc.T("Serial_Busy", s.ComPort), retry: _autoAttempt > 0);
+        }
+        catch (Exception ex)
+        {
+            // Port missing (cable unplugged) while auto-reconnecting: keep trying.
+            Disconnected(Loc.T("Serial_Error", s.ComPort, ex.Message), retry: _autoAttempt > 0);
+        }
+    }
+
+    /// <summary>Serial tabs only: sends a BREAK signal.</summary>
+    public void SendBreak()
+    {
+        if (_conn is SerialConnection sc && State == TabState.Connected)
+        {
+            Task.Run(sc.SendBreak);
+            WriteLocal($"\x1b[90m[BREAK]\x1b[0m");
+        }
+    }
+
     static TimeSpan KeepAliveOf(SessionEntry s) =>
         s.KeepAliveSeconds > 0 ? TimeSpan.FromSeconds(s.KeepAliveSeconds) : Timeout.InfiniteTimeSpan;
 
-    async Task SendStartupCommandAsync(SshConnection conn)
+    async Task SendStartupCommandAsync(ITerminalConnection conn)
     {
         var cmd = Session.StartupCommand;
         if (string.IsNullOrWhiteSpace(cmd)) return;
@@ -417,7 +465,7 @@ public sealed class TerminalView : Grid, IDisposable
         SetState(TabState.Disconnected);
 
         // Dropped connection (not a logout, not a wrong password): try again by itself, waiting longer each time.
-        if (retry && Session.AutoReconnect && _creds != null && _autoAttempt < MaxAutoAttempts)
+        if (retry && Session.AutoReconnect && (_creds != null || Session.IsSerial) && _autoAttempt < MaxAutoAttempts)
         {
             var delay = Math.Min(60, 5 << Math.Min(_autoAttempt, 4)); // 5, 10, 20, 40, 60, 60 … s
             WriteLocal($"\r\n\x1b[33m[{msg}]\x1b[0m\r\n\x1b[90m{Loc.T("Auto_Waiting", delay, _autoAttempt + 1, MaxAutoAttempts)}\x1b[0m\r\n");
@@ -546,6 +594,11 @@ public sealed class TerminalView : Grid, IDisposable
 
     public void ToggleFiles()
     {
+        if (Session.IsSerial)
+        {
+            MessageBox.Show(Owner ?? Application.Current.MainWindow!, Loc.T("Serial_NoFiles"), Session.Name, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         if (FilesVisible)
         {
             _filesWidth = _filesCol.ActualWidth;
