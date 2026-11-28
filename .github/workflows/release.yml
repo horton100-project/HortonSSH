@@ -1,0 +1,43 @@
+name: Release
+
+# Push a version tag to build and publish a release:  git tag v0.2.0 ; git push origin v0.2.0
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version from tag
+        id: ver
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart('v')
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Publish
+        run: dotnet publish src/SshDeck/SshDeck.csproj -c Release -o publish -p:Version=${{ steps.ver.outputs.version }}
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash publish/HortonSSH.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  HortonSSH.exe" | Out-File publish/HortonSSH.exe.sha256 -Encoding ascii -NoNewline
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Horton SSH ${{ steps.ver.outputs.version }}
+          generate_release_notes: true
+          files: |
+            publish/HortonSSH.exe
+            publish/HortonSSH.exe.sha256
