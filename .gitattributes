@@ -1,0 +1,5 @@
+# Normalize line endings: stored as LF in git, checked out as the OS prefers.
+* text=auto
+
+# Bundled third-party files: keep byte-for-byte as downloaded.
+src/SshDeck/Web/vendor/** -text

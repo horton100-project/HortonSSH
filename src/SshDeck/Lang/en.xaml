@@ -1,0 +1,226 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- English (base language, every key must exist here) -->
+    <sys:String x:Key="Tb_NewSession" xml:space="preserve">+ New session</sys:String>
+    <sys:String x:Key="Tb_ImportPutty" xml:space="preserve">Import from PuTTY</sys:String>
+    <sys:String x:Key="Tb_NewCommand" xml:space="preserve">+ New command</sys:String>
+    <sys:String x:Key="Tb_Font" xml:space="preserve">Font:</sys:String>
+    <sys:String x:Key="Tb_DataFolder" xml:space="preserve">Data folder</sys:String>
+    <sys:String x:Key="Tb_About" xml:space="preserve">About</sys:String>
+    <sys:String x:Key="Pane_Sessions" xml:space="preserve">Saved sessions</sys:String>
+    <sys:String x:Key="Pane_Commands" xml:space="preserve">Pinned commands</sys:String>
+    <sys:String x:Key="Pane_Filter" xml:space="preserve">Type to filter</sys:String>
+    <sys:String x:Key="Pane_CommandsHint" xml:space="preserve">Click: type into the active tab (Enter is up to you). Right click: run, copy, edit.</sys:String>
+    <sys:String x:Key="Menu_Connect" xml:space="preserve">Connect</sys:String>
+    <sys:String x:Key="Menu_Edit" xml:space="preserve">Edit…</sys:String>
+    <sys:String x:Key="Menu_Duplicate" xml:space="preserve">Duplicate…</sys:String>
+    <sys:String x:Key="Menu_Delete" xml:space="preserve">Delete</sys:String>
+    <sys:String x:Key="Menu_Insert" xml:space="preserve">Type into terminal</sys:String>
+    <sys:String x:Key="Menu_Run" xml:space="preserve">Run (type + Enter)</sys:String>
+    <sys:String x:Key="Menu_Copy" xml:space="preserve">Copy to clipboard</sys:String>
+    <sys:String x:Key="Menu_Reconnect" xml:space="preserve">Reconnect</sys:String>
+    <sys:String x:Key="Menu_DuplicateTab" xml:space="preserve">Open another tab to this host</sys:String>
+    <sys:String x:Key="Menu_CloseTab" xml:space="preserve">Close tab</sys:String>
+    <sys:String x:Key="Empty_Hint" xml:space="preserve">Double-click a saved session on the left to open it in a new tab.&#x0a;&#x0a;No sessions yet? Use "+ New session" or "Import from PuTTY".</sys:String>
+    <sys:String x:Key="Session_Title" xml:space="preserve">SSH session</sys:String>
+    <sys:String x:Key="Session_Name" xml:space="preserve">Name:</sys:String>
+    <sys:String x:Key="Session_Group" xml:space="preserve">Folder:</sys:String>
+    <sys:String x:Key="Session_Host" xml:space="preserve">Host:</sys:String>
+    <sys:String x:Key="Session_Port" xml:space="preserve">Port:</sys:String>
+    <sys:String x:Key="Session_User" xml:space="preserve">User name:</sys:String>
+    <sys:String x:Key="Session_Auth" xml:space="preserve">Login with:</sys:String>
+    <sys:String x:Key="Session_AuthPassword" xml:space="preserve">Password</sys:String>
+    <sys:String x:Key="Session_AuthKey" xml:space="preserve">Private key</sys:String>
+    <sys:String x:Key="Session_Password" xml:space="preserve">Password:</sys:String>
+    <sys:String x:Key="Session_Passphrase" xml:space="preserve">Key passphrase:</sys:String>
+    <sys:String x:Key="Session_KeyFile" xml:space="preserve">Key file:</sys:String>
+    <sys:String x:Key="Session_PasswordHint" xml:space="preserve">Leave empty to be asked when connecting (or to keep the already saved one). Saved passwords are encrypted by Windows for your user account only.</sys:String>
+    <sys:String x:Key="Session_ForgetPassword" xml:space="preserve">Forget the saved password / passphrase</sys:String>
+    <sys:String x:Key="Session_Notes" xml:space="preserve">Notes:</sys:String>
+    <sys:String x:Key="Session_KeyFilter" xml:space="preserve">Private keys</sys:String>
+    <sys:String x:Key="Session_ErrHost" xml:space="preserve">Please enter the host name or IP address.</sys:String>
+    <sys:String x:Key="Session_ErrPort" xml:space="preserve">The port must be a number between 1 and 65535.</sys:String>
+    <sys:String x:Key="Session_ErrKey" xml:space="preserve">Please choose the private key file.</sys:String>
+    <sys:String x:Key="Cmd_Title" xml:space="preserve">Pinned command</sys:String>
+    <sys:String x:Key="Cmd_Group" xml:space="preserve">Folder:</sys:String>
+    <sys:String x:Key="Cmd_Name" xml:space="preserve">Short name:</sys:String>
+    <sys:String x:Key="Cmd_Command" xml:space="preserve">Command:</sys:String>
+    <sys:String x:Key="Cmd_Description" xml:space="preserve">What it does:</sys:String>
+    <sys:String x:Key="Cmd_ErrEmpty" xml:space="preserve">The command is empty.</sys:String>
+    <sys:String x:Key="Cmd_CopiedNoTerminal" xml:space="preserve">No connected tab – the command was copied to the clipboard.</sys:String>
+    <sys:String x:Key="Btn_OK" xml:space="preserve">OK</sys:String>
+    <sys:String x:Key="Btn_Cancel" xml:space="preserve">Cancel</sys:String>
+    <sys:String x:Key="Btn_Save" xml:space="preserve">Save</sys:String>
+    <sys:String x:Key="Conn_LoginAs" xml:space="preserve">Login as:</sys:String>
+    <sys:String x:Key="Conn_Cancelled" xml:space="preserve">Cancelled</sys:String>
+    <sys:String x:Key="Conn_PasswordFor" xml:space="preserve">Password for {0}:</sys:String>
+    <sys:String x:Key="Conn_RememberPassword" xml:space="preserve">Remember (encrypted, for my Windows user only)</sys:String>
+    <sys:String x:Key="Conn_Connecting" xml:space="preserve">Connecting to {0} …</sys:String>
+    <sys:String x:Key="Conn_AuthFailed" xml:space="preserve">Login failed.</sys:String>
+    <sys:String x:Key="Conn_HostKeyRejected" xml:space="preserve">Host key not accepted – connection aborted.</sys:String>
+    <sys:String x:Key="Conn_KeyNotFound" xml:space="preserve">Key file not found: {0}</sys:String>
+    <sys:String x:Key="Conn_KeyPassphrase" xml:space="preserve">Passphrase for key {0}:</sys:String>
+    <sys:String x:Key="Conn_KeyError" xml:space="preserve">Cannot read the key file:</sys:String>
+    <sys:String x:Key="Conn_Closed" xml:space="preserve">Connection closed</sys:String>
+    <sys:String x:Key="Conn_PressEnter" xml:space="preserve">Press Enter to reconnect.</sys:String>
+    <sys:String x:Key="HostKey_NewTitle" xml:space="preserve">Unknown server</sys:String>
+    <sys:String x:Key="HostKey_NewText" xml:space="preserve">First connection to {0}.&#x0a;&#x0a;Server key ({1}):&#x0a;{2}&#x0a;&#x0a;If you are not sure this is the right server, compare the fingerprint with the server (ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub).&#x0a;&#x0a;Trust this server and remember its key?</sys:String>
+    <sys:String x:Key="HostKey_ChangedTitle" xml:space="preserve">WARNING: server key changed</sys:String>
+    <sys:String x:Key="HostKey_ChangedText" xml:space="preserve">The key of {0} ({1}) is DIFFERENT from the saved one!&#x0a;&#x0a;Saved: {2}&#x0a;Now:   {3}&#x0a;&#x0a;This is normal only if the server was reinstalled or its keys were regenerated. Otherwise someone may be intercepting the connection.&#x0a;&#x0a;Accept the new key anyway?</sys:String>
+    <sys:String x:Key="Import_None" xml:space="preserve">No PuTTY sessions found on this computer.</sys:String>
+    <sys:String x:Key="Import_Confirm" xml:space="preserve">{0} new session(s) will be imported into the "PuTTY" folder ({1} already exist and will be skipped).&#x0a;PuTTY itself is not changed.</sys:String>
+    <sys:String x:Key="Import_Skipped" xml:space="preserve">Not imported (not SSH):</sys:String>
+    <sys:String x:Key="Confirm_DeleteSession" xml:space="preserve">Delete the session "{0}"?</sys:String>
+    <sys:String x:Key="Confirm_DeleteCommand" xml:space="preserve">Delete the command "{0}"?</sys:String>
+    <sys:String x:Key="Confirm_CloseTab" xml:space="preserve">"{0}" is still connected. Close it?</sys:String>
+    <sys:String x:Key="Confirm_Exit" xml:space="preserve">{0} connection(s) are still open. Exit anyway?</sys:String>
+    <sys:String x:Key="Copy_Suffix" xml:space="preserve">(copy)</sys:String>
+    <sys:String x:Key="Err_WebView2" xml:space="preserve">The Microsoft Edge WebView2 Runtime is required for the terminal. It is part of Windows 10/11; if missing, install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703</sys:String>
+    <sys:String x:Key="About_Text" xml:space="preserve">SSH session manager with tabbed terminals and pinned commands.&#x0a;&#x0a;Free and open source (MIT License).&#x0a;Developed with the help of AI (Claude by Anthropic).&#x0a;&#x0a;Third-party components: SSH.NET (MIT), xterm.js (MIT), Microsoft Edge WebView2.&#x0a;&#x0a;Data folder: %APPDATA%\SshDeck</sys:String>
+    <sys:String x:Key="Tb_Theme" xml:space="preserve">Theme</sys:String>
+    <sys:String x:Key="Theme_System" xml:space="preserve">System</sys:String>
+    <sys:String x:Key="Theme_Dark" xml:space="preserve">Dark</sys:String>
+    <sys:String x:Key="Theme_Light" xml:space="preserve">Light</sys:String>
+    <sys:String x:Key="Tb_ImportFile" xml:space="preserve">Import from file…</sys:String>
+    <sys:String x:Key="Tb_Export" xml:space="preserve">Export…</sys:String>
+    <sys:String x:Key="Exp_Title" xml:space="preserve">Export</sys:String>
+    <sys:String x:Key="Exp_Text" xml:space="preserve">What should go into the file?&#x0a;&#x0a;Passwords and key passphrases are never included. Neither are key files, only their paths. The file is safe to share.</sys:String>
+    <sys:String x:Key="Exp_Sessions" xml:space="preserve">Saved sessions ({0})</sys:String>
+    <sys:String x:Key="Exp_Commands" xml:space="preserve">Pinned commands ({0})</sys:String>
+    <sys:String x:Key="Exp_Done" xml:space="preserve">Done: {0} sessions and {1} commands saved to:&#x0a;{2}</sys:String>
+    <sys:String x:Key="Imp_Title" xml:space="preserve">Import from file</sys:String>
+    <sys:String x:Key="Imp_Text" xml:space="preserve">What should be imported?&#x0a;&#x0a;Items you already have (same name, host, port and user, or the same command in the same folder) are skipped.</sys:String>
+    <sys:String x:Key="Imp_Sessions" xml:space="preserve">Sessions: {0} new ({1} already exist)</sys:String>
+    <sys:String x:Key="Imp_Commands" xml:space="preserve">Commands: {0} new ({1} already exist)</sys:String>
+    <sys:String x:Key="Imp_Bad" xml:space="preserve">This file cannot be read. It is not an SshDeck export, or it is damaged.&#x0a;&#x0a;{0}</sys:String>
+    <sys:String x:Key="Imp_Nothing" xml:space="preserve">Nothing new in this file: all {0} sessions and {1} commands already exist.</sys:String>
+    <sys:String x:Key="Imp_Done" xml:space="preserve">Done: {0} sessions and {1} commands imported.&#x0a;Passwords, and key files you skipped, are asked at the first connection.</sys:String>
+    <sys:String x:Key="File_Filter" xml:space="preserve">SshDeck export (*.json)|*.json|All files (*.*)|*.*</sys:String>
+    <sys:String x:Key="Key_Title" xml:space="preserve">Key file</sys:String>
+    <sys:String x:Key="Key_Text" xml:space="preserve">These sessions log in with a private key:&#x0a;{0}&#x0a;&#x0a;Where is the key file on this computer?</sys:String>
+    <sys:String x:Key="Key_Original" xml:space="preserve">Original location: {0}</sys:String>
+    <sys:String x:Key="Key_AndMore" xml:space="preserve">… and {0} more</sys:String>
+    <sys:String x:Key="Key_Browse" xml:space="preserve">Browse…</sys:String>
+    <sys:String x:Key="Key_Later" xml:space="preserve">Later</sys:String>
+    <sys:String x:Key="Key_NotFound" xml:space="preserve">This file does not exist. Browse for it, or choose “Later”: you will be asked again when connecting.</sys:String>
+    <sys:String x:Key="Def_Disk_T" xml:space="preserve">Disk usage</sys:String>
+    <sys:String x:Key="Def_Disk_D" xml:space="preserve">Free space on mounted filesystems</sys:String>
+    <sys:String x:Key="Def_Failed_T" xml:space="preserve">Failed services</sys:String>
+    <sys:String x:Key="Def_Failed_D" xml:space="preserve">systemd units in failed state</sys:String>
+    <sys:String x:Key="Def_Errors_T" xml:space="preserve">Errors since boot</sys:String>
+    <sys:String x:Key="Def_Errors_D" xml:space="preserve">Last 50 error-level log lines since boot</sys:String>
+    <sys:String x:Key="Def_Ports_T" xml:space="preserve">Listening ports</sys:String>
+    <sys:String x:Key="Def_Ports_D" xml:space="preserve">TCP/UDP listening sockets with process</sys:String>
+    <sys:String x:Key="Def_Updates_T" xml:space="preserve">Pending updates</sys:String>
+    <sys:String x:Key="Def_Updates_D" xml:space="preserve">Debian/Ubuntu packages that can be upgraded</sys:String>
+    <sys:String x:Key="Def_Repl_T" xml:space="preserve">Replication status</sys:String>
+    <sys:String x:Key="Def_Repl_D" xml:space="preserve">AD replication state between DCs</sys:String>
+    <sys:String x:Key="Def_DbCheck_T" xml:space="preserve">Database check</sys:String>
+    <sys:String x:Key="Def_DbCheck_D" xml:space="preserve">Checks the AD database for errors (read-only without --fix)</sys:String>
+    <sys:String x:Key="Def_Fsmo_T" xml:space="preserve">FSMO roles</sys:String>
+    <sys:String x:Key="Def_Fsmo_D" xml:space="preserve">Which DC holds which FSMO role</sys:String>
+    <sys:String x:Key="Session_Jump" xml:space="preserve">Jump host:</sys:String>
+    <sys:String x:Key="Session_JumpHint" xml:space="preserve">If this server is only reachable through another server, pick that saved session here. SshDeck logs in there first and reaches this server through a tunnel (like OpenSSH ProxyJump).</sys:String>
+    <sys:String x:Key="Jump_None" xml:space="preserve">(none – direct connection)</sys:String>
+    <sys:String x:Key="Jump_Tip" xml:space="preserve">↳ via jump host: {0}</sys:String>
+    <sys:String x:Key="Jump_NotFound" xml:space="preserve">The jump host set for “{0}” no longer exists. Edit the session and pick another one.</sys:String>
+    <sys:String x:Key="Jump_Loop" xml:space="preserve">The jump hosts refer to each other in a loop (or more than 5 are chained). Check their settings.</sys:String>
+    <sys:String x:Key="Conn_Via" xml:space="preserve">(via {0})</sys:String>
+    <sys:String x:Key="Tb_Files" xml:space="preserve">📁 Files (SFTP)</sys:String>
+    <sys:String x:Key="Tb_FilesTip" xml:space="preserve">File browser on the active tab's server: upload, download, folders. Click again to close.</sys:String>
+    <sys:String x:Key="Menu_Files" xml:space="preserve">Show / hide files (SFTP)</sys:String>
+    <sys:String x:Key="Files_NoTab" xml:space="preserve">Open a session first: the file browser opens on the active tab's server.</sys:String>
+    <sys:String x:Key="Sftp_Up" xml:space="preserve">Up one level (Backspace)</sys:String>
+    <sys:String x:Key="Sftp_Home" xml:space="preserve">Home folder</sys:String>
+    <sys:String x:Key="Sftp_Refresh" xml:space="preserve">Refresh (F5)</sys:String>
+    <sys:String x:Key="Sftp_Close" xml:space="preserve">Close the file panel</sys:String>
+    <sys:String x:Key="Sftp_Upload" xml:space="preserve">⬆ Upload files…</sys:String>
+    <sys:String x:Key="Sftp_Download" xml:space="preserve">⬇ Download…</sys:String>
+    <sys:String x:Key="Sftp_NewFolder" xml:space="preserve">＋ New folder…</sys:String>
+    <sys:String x:Key="Sftp_Rename" xml:space="preserve">Rename… (F2)</sys:String>
+    <sys:String x:Key="Sftp_Delete" xml:space="preserve">Delete (Del)</sys:String>
+    <sys:String x:Key="Sftp_ColName" xml:space="preserve">Name</sys:String>
+    <sys:String x:Key="Sftp_ColSize" xml:space="preserve">Size</sys:String>
+    <sys:String x:Key="Sftp_ColModified" xml:space="preserve">Modified</sys:String>
+    <sys:String x:Key="Sftp_ColPerms" xml:space="preserve">Permissions</sys:String>
+    <sys:String x:Key="Sftp_DropHint" xml:space="preserve">Drop files and folders here to upload them to the current folder. Double-click: open folder or download file. Folders can be downloaded too.</sys:String>
+    <sys:String x:Key="Sftp_NotConnected" xml:space="preserve">The file browser uses the terminal's login.&#x0a;Connect in the terminal first, then press Reconnect (or it opens automatically once you are logged in).</sys:String>
+    <sys:String x:Key="Sftp_Connecting" xml:space="preserve">Connecting via SFTP…</sys:String>
+    <sys:String x:Key="Sftp_ConnectFailed" xml:space="preserve">Could not open the SFTP connection:&#x0a;{0}</sys:String>
+    <sys:String x:Key="Sftp_Disconnected" xml:space="preserve">The SFTP connection was lost.&#x0a;{0}</sys:String>
+    <sys:String x:Key="Sftp_Retry" xml:space="preserve">Reconnect</sys:String>
+    <sys:String x:Key="Sftp_Loading" xml:space="preserve">Loading folder…</sys:String>
+    <sys:String x:Key="Sftp_Checking" xml:space="preserve">Checking…</sys:String>
+    <sys:String x:Key="Sftp_Working" xml:space="preserve">Working…</sys:String>
+    <sys:String x:Key="Sftp_Uploading" xml:space="preserve">Uploading…</sys:String>
+    <sys:String x:Key="Sftp_Downloading" xml:space="preserve">Downloading…</sys:String>
+    <sys:String x:Key="Sftp_Deleting" xml:space="preserve">Deleting…</sys:String>
+    <sys:String x:Key="Sftp_Transfer" xml:space="preserve">{0}: {1} / {2}</sys:String>
+    <sys:String x:Key="Sftp_UploadTitle" xml:space="preserve">Upload to: {0}</sys:String>
+    <sys:String x:Key="Sftp_DownloadTitle" xml:space="preserve">Download</sys:String>
+    <sys:String x:Key="Sftp_UploadDone" xml:space="preserve">Done: {0} files uploaded.</sys:String>
+    <sys:String x:Key="Sftp_DownloadDone" xml:space="preserve">Done: {0} files downloaded to: {1}</sys:String>
+    <sys:String x:Key="Sftp_OverwriteQ" xml:space="preserve">{0} items already exist in this folder on the server:&#x0a;{1}&#x0a;&#x0a;Yes: overwrite existing files (folders are merged)&#x0a;No: skip existing files&#x0a;Cancel: stop</sys:String>
+    <sys:String x:Key="Sftp_LocalOverwriteQ" xml:space="preserve">{0} items already exist in the chosen folder:&#x0a;{1}&#x0a;&#x0a;Yes: overwrite existing files (folders are merged)&#x0a;No: skip existing files&#x0a;Cancel: stop</sys:String>
+    <sys:String x:Key="Sftp_NoFolderUpload" xml:space="preserve">Folders cannot be uploaded yet, only files. Folders are skipped.</sys:String>
+    <sys:String x:Key="Sftp_NoFolderDownload" xml:space="preserve">Folders cannot be downloaded yet, only files. Folders are skipped.</sys:String>
+    <sys:String x:Key="Sftp_NewFolderName" xml:space="preserve">Name of the new folder:</sys:String>
+    <sys:String x:Key="Sftp_RenameTo" xml:space="preserve">New name:</sys:String>
+    <sys:String x:Key="Sftp_BadName" xml:space="preserve">The name cannot be empty and cannot contain “/”.</sys:String>
+    <sys:String x:Key="Sftp_DeleteQ" xml:space="preserve">Delete for good? This cannot be undone.&#x0a;&#x0a;{0}</sys:String>
+    <sys:String x:Key="Sftp_DirNotEmpty" xml:space="preserve">The folder “{0}” is not empty. For safety, only empty folders are deleted.</sys:String>
+    <sys:String x:Key="Sftp_AndMore" xml:space="preserve">… and {0} more</sys:String>
+    <sys:String x:Key="Sftp_UploadFolder" xml:space="preserve">⬆ Upload folder…</sys:String>
+    <sys:String x:Key="Sftp_Skipped" xml:space="preserve">({0} existing files skipped.)</sys:String>
+    <sys:String x:Key="Sftp_LinksSkipped" xml:space="preserve">({0} symbolic links skipped.)</sys:String>
+    <sys:String x:Key="Sftp_Cancel" xml:space="preserve">Cancel</sys:String>
+    <sys:String x:Key="Sftp_Cancelling" xml:space="preserve">Cancelling…</sys:String>
+    <sys:String x:Key="Sftp_Cancelled" xml:space="preserve">Cancelled.</sys:String>
+    <sys:String x:Key="Sftp_CancelledDone" xml:space="preserve">Cancelled. {0} files were transferred completely; the unfinished file was removed.</sys:String>
+    <sys:String x:Key="Session_Tunnels" xml:space="preserve">Tunnels:</sys:String>
+    <sys:String x:Key="Session_TunnelsEdit" xml:space="preserve">Edit…</sys:String>
+    <sys:String x:Key="Session_TunnelsNone" xml:space="preserve">none</sys:String>
+    <sys:String x:Key="Tun_Title" xml:space="preserve">Tunnels – {0}</sys:String>
+    <sys:String x:Key="Tun_Help" xml:space="preserve">Port forwarding, like PuTTY Tunnels. Once the terminal has logged in, the local port opens on this PC.&#x0a;• Fixed target (-L, PuTTY: Local): the local port always leads to the same target (e.g. VNC Viewer → localhost::5901). The target is seen from the server; “localhost” = the SSH server itself.&#x0a;• SOCKS (-D, PuTTY: Dynamic): a proxy into the server’s network. Set it in the program (VNC Viewer, browser) as a SOCKS 5 proxy: localhost and the local port; the target is chosen there.&#x0a;The local port is reachable only from this PC (127.0.0.1).</sys:String>
+    <sys:String x:Key="Tun_ColName" xml:space="preserve">Name</sys:String>
+    <sys:String x:Key="Tun_ColLocal" xml:space="preserve">Local port</sys:String>
+    <sys:String x:Key="Tun_ColHost" xml:space="preserve">Target host (from the server)</sys:String>
+    <sys:String x:Key="Tun_ColRemote" xml:space="preserve">Target port</sys:String>
+    <sys:String x:Key="Tun_AddVnc" xml:space="preserve">+ VNC</sys:String>
+    <sys:String x:Key="Tun_AddRdp" xml:space="preserve">+ RDP</sys:String>
+    <sys:String x:Key="Tun_AddEmpty" xml:space="preserve">+ Empty row</sys:String>
+    <sys:String x:Key="Tun_Remove" xml:space="preserve">Remove selected</sys:String>
+    <sys:String x:Key="Tun_ErrRow" xml:space="preserve">Invalid row: “{0}”. Ports must be numbers between 1 and 65535. A fixed target needs host and port; SOCKS needs only the local port.</sys:String>
+    <sys:String x:Key="Tun_ErrDup" xml:space="preserve">Local port {0} is used more than once. Each tunnel needs its own local port.</sys:String>
+    <sys:String x:Key="Tunnel_Started" xml:space="preserve">Tunnel started: {0}</sys:String>
+    <sys:String x:Key="Tunnel_Failed" xml:space="preserve">Tunnel not started: {0} –</sys:String>
+    <sys:String x:Key="Tunnel_PortBusy" xml:space="preserve">local port {0} is already in use on this PC (e.g. by another tab or PuTTY).</sys:String>
+    <sys:String x:Key="Import_TunnelsAdded" xml:space="preserve">PuTTY tunnels will be added to {0} existing sessions.</sys:String>
+    <sys:String x:Key="Tun_ColKind" xml:space="preserve">Type</sys:String>
+    <sys:String x:Key="Tun_KindLocal" xml:space="preserve">Fixed target (-L)</sys:String>
+    <sys:String x:Key="Tun_KindDynamic" xml:space="preserve">SOCKS (-D)</sys:String>
+    <sys:String x:Key="Tun_AddSocks" xml:space="preserve">+ SOCKS</sys:String>
+    <sys:String x:Key="Session_Startup" xml:space="preserve">After login:</sys:String>
+    <sys:String x:Key="Session_StartupHint" xml:space="preserve">This command (or commands, one per line) is typed and sent right after login, e.g. sudo -i or cd /var/log. Do not put passwords here: this is saved unencrypted.</sys:String>
+    <sys:String x:Key="Session_Options" xml:space="preserve">Options:</sys:String>
+    <sys:String x:Key="Session_Log" xml:space="preserve">Log to file</sys:String>
+    <sys:String x:Key="Session_LogHint" xml:space="preserve">Saves the terminal output to a file (Documents\SshDeck\Logs). Typed passwords are not included, because the server does not echo them.</sys:String>
+    <sys:String x:Key="Session_AutoReconnect" xml:space="preserve">Reconnect automatically</sys:String>
+    <sys:String x:Key="Session_AutoReconnectHint" xml:space="preserve">When the connection drops (network, VPN, sleep), SshDeck tries again by itself with growing pauses, at most 10 times. Not after a normal logout (exit).</sys:String>
+    <sys:String x:Key="Session_KeepAlive" xml:space="preserve">Keepalive:</sys:String>
+    <sys:String x:Key="Session_KeepAliveUnit" xml:space="preserve">s (0 = off)</sys:String>
+    <sys:String x:Key="Session_KeepAliveHint" xml:space="preserve">Signals the server at this interval so firewalls/NAT do not drop an idle connection. Default: 30.</sys:String>
+    <sys:String x:Key="Session_ErrKeepAlive" xml:space="preserve">Keepalive must be a whole number between 0 and 3600 (seconds, 0 = off).</sys:String>
+    <sys:String x:Key="Auto_Waiting" xml:space="preserve">Reconnecting in {0} s ({1}/{2}) … Enter: now, Esc: stop</sys:String>
+    <sys:String x:Key="Auto_Stopped" xml:space="preserve">Automatic reconnect stopped. Press Enter to reconnect.</sys:String>
+    <sys:String x:Key="Auto_GaveUp" xml:space="preserve">Automatic reconnect did not succeed; stopped trying.</sys:String>
+    <sys:String x:Key="Log_Started" xml:space="preserve">Logging to: {0}</sys:String>
+    <sys:String x:Key="Log_Stopped" xml:space="preserve">Logging stopped: {0}</sys:String>
+    <sys:String x:Key="Log_Failed" xml:space="preserve">Cannot create the log file: {0}</sys:String>
+    <sys:String x:Key="Log_Reconnected" xml:space="preserve">--- reconnected: {0:yyyy-MM-dd HH:mm:ss} ---</sys:String>
+    <sys:String x:Key="Menu_Search" xml:space="preserve">Search in terminal</sys:String>
+    <sys:String x:Key="Menu_Log" xml:space="preserve">Log to file</sys:String>
+    <sys:String x:Key="Menu_LogFolder" xml:space="preserve">Open log folder</sys:String>
+    <sys:String x:Key="Term_SearchPh" xml:space="preserve">Search…</sys:String>
+</ResourceDictionary>

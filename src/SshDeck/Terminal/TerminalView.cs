@@ -1,0 +1,654 @@
+using System.IO;
+using System.Text.RegularExpressions;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+using Renci.SshNet;
+using Renci.SshNet.Common;
+using SshDeck.Models;
+using SshDeck.Services;
+using SshDeck.Views;
+
+namespace SshDeck.Terminal;
+
+public enum TabState { Connecting, Connected, Disconnected }
+
+/// <summary>
+/// The content of one tab: an xterm.js terminal (inside WebView2) wired to an SSH shell.
+/// </summary>
+public sealed class TerminalView : Grid, IDisposable
+{
+    public SessionEntry Session { get; }
+    public TabState State { get; private set; } = TabState.Connecting;
+    public event Action? StateChanged;
+
+    readonly WebView2 _web = new();
+    SshConnection? _conn;
+    bool _ready;
+    bool _disposed;
+    readonly HashSet<Guid> _forcePasswordPrompt = new(); // sessions whose saved password failed
+    uint _cols = 120, _rows = 30;
+
+    // Output batching: SSH data arrives on a background thread in many small pieces.
+    readonly StringBuilder _pending = new();
+    bool _flushScheduled;
+
+    // Credentials of the last successful login, reused by the file panel (SFTP) of this tab.
+    // Kept in memory only while the tab is open.
+    (List<JumpHop> Jumps, string User, string? Password, PrivateKeyFile? Key)? _creds;
+
+    // File panel on the right side of the tab
+    SftpPanel? _files;
+    readonly ColumnDefinition _splitCol = new() { Width = new GridLength(0) };
+    readonly ColumnDefinition _filesCol = new() { Width = new GridLength(0) };
+    readonly GridSplitter _splitter = new() { Width = 5, HorizontalAlignment = HorizontalAlignment.Stretch, Background = System.Windows.Media.Brushes.Transparent, Visibility = Visibility.Collapsed };
+    double _filesWidth = 460;
+
+    public TerminalView(SessionEntry session)
+    {
+        Session = session;
+        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 200 });
+        ColumnDefinitions.Add(_splitCol);
+        ColumnDefinitions.Add(_filesCol);
+        Children.Add(_web);
+        SetColumn(_splitter, 1);
+        Children.Add(_splitter);
+        SetWebBackground();
+        Theme.Changed += OnThemeChanged;
+    }
+
+    void SetWebBackground() =>
+        _web.DefaultBackgroundColor = Theme.IsDark
+            ? System.Drawing.Color.FromArgb(0x1e, 0x1e, 0x1e)
+            : System.Drawing.Color.White;
+
+    void OnThemeChanged()
+    {
+        SetWebBackground();
+        PostJson(new { t = "theme", dark = Theme.IsDark });
+    }
+
+    Window? Owner => Window.GetWindow(this) ?? Application.Current.MainWindow;
+
+    public async Task InitAsync()
+    {
+        await _web.EnsureCoreWebView2Async(App.WebEnvironment);
+        var s = _web.CoreWebView2.Settings;
+        s.AreDefaultContextMenusEnabled = false;
+        s.AreDevToolsEnabled = false;
+        s.IsZoomControlEnabled = false;
+        s.AreBrowserAcceleratorKeysEnabled = false; // Ctrl+R, Ctrl+F, F5... go to the terminal
+        s.IsStatusBarEnabled = false;
+        s.IsBuiltInErrorPageEnabled = false;
+        _web.CoreWebView2.WebMessageReceived += OnWebMessage;
+        _web.NavigateToString(App.TerminalHtml);
+    }
+
+    // ---------- messages from the terminal page ----------
+
+    void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+        var m = doc.RootElement;
+        var t = m.GetProperty("t").GetString();
+        switch (t)
+        {
+            case "ready":
+                _cols = (uint)m.GetProperty("cols").GetInt32();
+                _rows = (uint)m.GetProperty("rows").GetInt32();
+                _ready = true;
+                PostJson(new { t = "font", size = AppData.Settings.FontSize });
+                PostJson(new { t = "theme", dark = Theme.IsDark });
+                PostJson(new { t = "labels", search = Loc.T("Term_SearchPh") });
+                _ = ConnectAsync();
+                break;
+
+            case "in":
+                var d = m.GetProperty("d").GetString() ?? "";
+                if (State == TabState.Connected) _conn?.Send(d);
+                else if (State == TabState.Disconnected)
+                {
+                    if (d == "\x1b" && _autoCts != null)
+                    {
+                        CancelAutoReconnect();
+                        _autoAttempt = 0;
+                        WriteLocal($"\x1b[90m{Loc.T("Auto_Stopped")}\x1b[0m\r\n");
+                    }
+                    else if (d.Contains('\r'))
+                    {
+                        CancelAutoReconnect();
+                        _autoAttempt = 0;
+                        _ = ConnectAsync();
+                    }
+                }
+                break;
+
+            case "resize":
+                _cols = (uint)m.GetProperty("cols").GetInt32();
+                _rows = (uint)m.GetProperty("rows").GetInt32();
+                _conn?.Resize(_cols, _rows);
+                break;
+
+            case "copy":
+                var c = m.GetProperty("d").GetString();
+                if (!string.IsNullOrEmpty(c)) TrySetClipboard(c);
+                break;
+
+            case "paste":
+                if (State == TabState.Connected && Clipboard.ContainsText())
+                    _conn?.Send(NormalizeNewlines(Clipboard.GetText()));
+                break;
+        }
+    }
+
+    static void TrySetClipboard(string text)
+    {
+        // The clipboard can be briefly locked by another app; retry a few times.
+        for (int i = 0; i < 5; i++)
+        {
+            try { Clipboard.SetText(text); return; }
+            catch { Thread.Sleep(30); }
+        }
+    }
+
+    static string NormalizeNewlines(string s) => s.Replace("\r\n", "\r").Replace('\n', '\r');
+
+    // ---------- connect ----------
+
+    /// <param name="reuseCreds">Auto-reconnect: use the credentials of the last successful login, no dialogs.</param>
+    async Task ConnectAsync(bool reuseCreds = false)
+    {
+        if (_disposed || !_ready || State == TabState.Connected || (State == TabState.Connecting && _conn != null)) return;
+        SetState(TabState.Connecting);
+
+        var owner = Owner;
+        List<JumpHop> jumps;
+        string user;
+        string? password;
+        PrivateKeyFile? key;
+
+        if (reuseCreds && _creds is { } saved)
+        {
+            (jumps, user, password, key) = saved;
+        }
+        else
+        {
+            var chain = BuildJumpChain(out var chainError);
+            if (chain == null) { Disconnected(chainError); return; }
+
+            // Collect credentials up front (dialogs on the UI thread), outermost jump host first.
+            jumps = new List<JumpHop>();
+            foreach (var js in chain)
+            {
+                var c = PrepareHop(js, owner);
+                if (c == null) { Disconnected(Loc.T("Conn_Cancelled")); return; }
+                jumps.Add(new JumpHop(js, c.Value.User, c.Value.Password, c.Value.Key));
+            }
+            var target = PrepareHop(Session, owner);
+            if (target == null) { Disconnected(Loc.T("Conn_Cancelled")); return; }
+            (user, password, key) = target.Value;
+        }
+
+        var via = jumps.Count > 0 ? " " + Loc.T("Conn_Via", string.Join(" → ", jumps.Select(j => j.Session.Name))) : "";
+        WriteLocal($"\x1b[90m{Loc.T("Conn_Connecting", $"{user}@{Session.Host}:{Session.Port}{via}")}\x1b[0m\r\n");
+
+        var conn = new SshConnection(Session, user)
+        {
+            VerifyHostKey = HostKeyVerifier.Verify,
+            AskPrompt = (hop, prompt, echo) => Dispatcher.Invoke(() =>
+                PromptDialog.Ask(Owner, hop, prompt, secret: !echo)?.Value)
+        };
+        conn.Jumps.AddRange(jumps);
+        conn.KeepAlive = KeepAliveOf(Session);
+        conn.Output += OnOutput;
+        // err == null: normal logout (exit) – no automatic reconnect then.
+        conn.Closed += err => Dispatcher.BeginInvoke(() => { if (ReferenceEquals(_conn, conn)) Disconnected(err, retry: err != null); });
+
+        _conn?.Dispose();
+        _conn = conn;
+
+        try
+        {
+            uint cols = _cols, rows = _rows;
+            await Task.Run(() => conn.Connect(password, key, cols, rows));
+            if (_disposed) { conn.Dispose(); return; }
+            _forcePasswordPrompt.Clear();
+            _creds = (jumps, user, password, key);
+            SetState(TabState.Connected);
+            conn.Resize(_cols, _rows); // in case the tab was resized while connecting
+            StartTunnels(conn);
+            _autoAttempt = 0;
+            if (Session.LogToFile && !IsLogging) StartLog();
+            else if (IsLogging) LogLine(Loc.T("Log_Reconnected", DateTime.Now));
+            _ = SendStartupCommandAsync(conn);
+            Focus();
+        }
+        catch (SshAuthenticationException ex)
+        {
+            var hop = conn.CurrentHop ?? Session;
+            _forcePasswordPrompt.Add(hop.Id); // a saved password may be outdated: ask next time
+            Disconnected(HopPrefix(hop) + Loc.T("Conn_AuthFailed") + " " + ex.Message);
+        }
+        catch (SshConnectionException ex) when (ex.Message.Contains("Key exchange negotiation failed", StringComparison.OrdinalIgnoreCase)
+                                                 || ex.DisconnectReason == Renci.SshNet.Messages.Transport.DisconnectReason.HostKeyNotVerifiable)
+        {
+            Disconnected(HopPrefix(conn.CurrentHop ?? Session) + Loc.T("Conn_HostKeyRejected"));
+        }
+        catch (Exception ex)
+        {
+            // While auto-reconnecting (network still down) keep trying.
+            Disconnected(HopPrefix(conn.CurrentHop ?? Session) + ex.Message, retry: _autoAttempt > 0);
+        }
+    }
+
+    static TimeSpan KeepAliveOf(SessionEntry s) =>
+        s.KeepAliveSeconds > 0 ? TimeSpan.FromSeconds(s.KeepAliveSeconds) : Timeout.InfiniteTimeSpan;
+
+    async Task SendStartupCommandAsync(SshConnection conn)
+    {
+        var cmd = Session.StartupCommand;
+        if (string.IsNullOrWhiteSpace(cmd)) return;
+        await Task.Delay(400); // let the prompt appear first
+        if (ReferenceEquals(_conn, conn) && State == TabState.Connected)
+            conn.Send(NormalizeNewlines(cmd.TrimEnd()) + "\r");
+    }
+
+    readonly Dictionary<TunnelEntry, DateTime> _tunnelErrorShown = new();
+
+    void StartTunnels(SshConnection conn)
+    {
+        var list = Session.Tunnels.Where(t => t.IsValid).ToList();
+        if (list.Count == 0) return;
+
+        var results = conn.StartTunnels(list, (t, msg) => Dispatcher.InvokeAsync(() =>
+        {
+            // A refused connection repeats every time the client retries: show it at most every 10 seconds.
+            if (_tunnelErrorShown.TryGetValue(t, out var last) && DateTime.Now - last < TimeSpan.FromSeconds(10)) return;
+            _tunnelErrorShown[t] = DateTime.Now;
+            WriteLocal($"\r\n\x1b[33m⇄ {t}: {msg}\x1b[0m\r\n");
+        }));
+
+        foreach (var (t, err) in results)
+        {
+            if (err == null)
+                WriteLocal($"\x1b[90m⇄ {Loc.T("Tunnel_Started", t)}\x1b[0m\r\n");
+            else
+            {
+                var why = err is System.Net.Sockets.SocketException { SocketErrorCode: System.Net.Sockets.SocketError.AddressAlreadyInUse }
+                    ? Loc.T("Tunnel_PortBusy", t.LocalPort)
+                    : err.Message;
+                WriteLocal($"\x1b[31m⇄ {Loc.T("Tunnel_Failed", t)} {why}\x1b[0m\r\n");
+            }
+        }
+    }
+
+    /// <summary>"Guinness: " when the error happened on a jump host, empty for the target.</summary>
+    string HopPrefix(SessionEntry hop) => hop.Id == Session.Id ? "" : hop.Name + ": ";
+
+    /// <summary>Jump hosts for this session, outermost first. Null (with error) if one is missing or there is a loop.</summary>
+    List<SessionEntry>? BuildJumpChain(out string? error)
+    {
+        error = null;
+        var chain = new List<SessionEntry>();
+        var seen = new HashSet<Guid> { Session.Id };
+        var cur = Session;
+        while (cur.JumpSessionId is Guid jid)
+        {
+            var j = AppData.Sessions.FirstOrDefault(x => x.Id == jid);
+            if (j == null) { error = Loc.T("Jump_NotFound", cur.Name); return null; }
+            if (!seen.Add(j.Id) || chain.Count >= 5) { error = Loc.T("Jump_Loop"); return null; }
+            chain.Insert(0, j);
+            cur = j;
+        }
+        return chain;
+    }
+
+    /// <summary>User name, password or key for one hop. Asks when needed. Null if cancelled.</summary>
+    (string User, string? Password, PrivateKeyFile? Key)? PrepareHop(SessionEntry s, Window? owner)
+    {
+        var user = s.User;
+        if (string.IsNullOrWhiteSpace(user))
+        {
+            var r = PromptDialog.Ask(owner, s.Name, Loc.T("Conn_LoginAs"), initial: Environment.UserName.ToLowerInvariant());
+            if (r == null) return null;
+            user = r.Value.Value.Trim();
+        }
+
+        if (s.Auth == AuthKind.Password)
+        {
+            var password = _forcePasswordPrompt.Contains(s.Id) ? null : Secrets.Unprotect(s.ProtectedPassword);
+            if (password == null)
+            {
+                var r = PromptDialog.Ask(owner, s.Name, Loc.T("Conn_PasswordFor", $"{user}@{s.Host}"),
+                    secret: true, rememberLabel: Loc.T("Conn_RememberPassword"));
+                if (r == null) return null;
+                password = r.Value.Value;
+                if (r.Value.Remember) SaveSecret(s, x => x.ProtectedPassword = Secrets.Protect(password));
+            }
+            return (user, password, null);
+        }
+
+        var key = LoadKey(s, owner);
+        return key == null ? null : (user, null, key);
+    }
+
+    PrivateKeyFile? LoadKey(SessionEntry session, Window? owner)
+    {
+        var path = Environment.ExpandEnvironmentVariables(session.KeyPath ?? "");
+        if (!File.Exists(path))
+        {
+            WriteLocal($"\x1b[31m{Loc.T("Conn_KeyNotFound", path)}\x1b[0m\r\n");
+            var chosen = KeyPathDialog.Ask(owner, new[] { session.Name }, session.KeyPath);
+            if (chosen == null) return null;
+            SaveSecret(session, x => x.KeyPath = chosen); // remembered for next time
+            path = Environment.ExpandEnvironmentVariables(chosen);
+        }
+
+        var saved = Secrets.Unprotect(session.ProtectedKeyPassphrase);
+        try
+        {
+            return saved != null ? new PrivateKeyFile(path, saved) : new PrivateKeyFile(path);
+        }
+        catch (Exception ex) when (ex is SshPassPhraseNullOrEmptyException || saved != null)
+        {
+            // Encrypted key (or saved passphrase is wrong): ask.
+            var r = PromptDialog.Ask(owner, session.Name, Loc.T("Conn_KeyPassphrase", Path.GetFileName(path)),
+                secret: true, rememberLabel: Loc.T("Conn_RememberPassword"));
+            if (r == null) return null;
+            try
+            {
+                var k = new PrivateKeyFile(path, r.Value.Value);
+                if (r.Value.Remember) SaveSecret(session, x => x.ProtectedKeyPassphrase = Secrets.Protect(r.Value.Value));
+                return k;
+            }
+            catch (Exception ex2)
+            {
+                WriteLocal($"\x1b[31m{ex2.Message}\x1b[0m\r\n");
+                return null;
+            }
+        }
+        catch (Exception ex)
+        {
+            WriteLocal($"\x1b[31m{Loc.T("Conn_KeyError")} {ex.Message}\x1b[0m\r\n");
+            return null;
+        }
+    }
+
+    /// <summary>Updates a session and its saved copy (found by Id) and writes sessions.json.</summary>
+    static void SaveSecret(SessionEntry session, Action<SessionEntry> apply)
+    {
+        apply(session);
+        var stored = AppData.Sessions.FirstOrDefault(s => s.Id == session.Id);
+        if (stored != null && !ReferenceEquals(stored, session)) apply(stored);
+        AppData.SaveSessions();
+    }
+
+    void Disconnected(string? reason, bool retry = false)
+    {
+        if (_disposed) return;
+        _conn?.Dispose();
+        _conn = null;
+        var msg = string.IsNullOrWhiteSpace(reason) ? Loc.T("Conn_Closed") : reason;
+        if (IsLogging) LogLine($"[{msg}]");
+        SetState(TabState.Disconnected);
+
+        // Dropped connection (not a logout, not a wrong password): try again by itself, waiting longer each time.
+        if (retry && Session.AutoReconnect && _creds != null && _autoAttempt < MaxAutoAttempts)
+        {
+            var delay = Math.Min(60, 5 << Math.Min(_autoAttempt, 4)); // 5, 10, 20, 40, 60, 60 … s
+            WriteLocal($"\r\n\x1b[33m[{msg}]\x1b[0m\r\n\x1b[90m{Loc.T("Auto_Waiting", delay, _autoAttempt + 1, MaxAutoAttempts)}\x1b[0m\r\n");
+            _ = AutoReconnectAsync(delay);
+            return;
+        }
+        bool gaveUp = retry && Session.AutoReconnect && _autoAttempt >= MaxAutoAttempts;
+        _autoAttempt = 0;
+        WriteLocal($"\r\n\x1b[33m[{msg}]\x1b[0m\r\n");
+        if (gaveUp) WriteLocal($"\x1b[90m{Loc.T("Auto_GaveUp")}\x1b[0m\r\n");
+        WriteLocal($"\x1b[90m{Loc.T("Conn_PressEnter")}\x1b[0m\r\n");
+    }
+
+    // ---------- automatic reconnect ----------
+
+    const int MaxAutoAttempts = 10;
+    int _autoAttempt;
+    CancellationTokenSource? _autoCts;
+
+    async Task AutoReconnectAsync(int seconds)
+    {
+        CancelAutoReconnect();
+        var cts = new CancellationTokenSource();
+        _autoCts = cts;
+        try { await Task.Delay(TimeSpan.FromSeconds(seconds), cts.Token); }
+        catch (TaskCanceledException) { return; }
+        finally { if (ReferenceEquals(_autoCts, cts)) _autoCts = null; cts.Dispose(); }
+
+        if (_disposed || State != TabState.Disconnected) return;
+        _autoAttempt++;
+        await ConnectAsync(reuseCreds: true);
+    }
+
+    void CancelAutoReconnect()
+    {
+        try { _autoCts?.Cancel(); } catch { }
+        _autoCts = null;
+    }
+
+    // ---------- session log ----------
+
+    StreamWriter? _log;
+    readonly object _logLock = new();
+    public string? LogPath { get; private set; }
+    public bool IsLogging { get { lock (_logLock) return _log != null; } }
+
+    public static string LogFolder =>
+        string.IsNullOrWhiteSpace(AppData.Settings.LogFolder)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "SshDeck", "Logs")
+            : Environment.ExpandEnvironmentVariables(AppData.Settings.LogFolder);
+
+    // Terminal control sequences (colors, cursor moves, window titles) – not wanted in a readable log.
+    static readonly Regex AnsiSeq = new(@"\x1B(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1B]*(?:\x07|\x1B\\)|[PX^_][^\x1B]*\x1B\\|[@-Z\\-_])", RegexOptions.Compiled);
+    static readonly Regex OtherControl = new(@"[\x00-\x08\x0B-\x1F\x7F]", RegexOptions.Compiled);
+
+    public void StartLog()
+    {
+        if (IsLogging) return;
+        try
+        {
+            Directory.CreateDirectory(LogFolder);
+            var bad = Path.GetInvalidFileNameChars();
+            var safe = string.Concat(Session.Name.Select(c => bad.Contains(c) ? '_' : c));
+            var path = Path.Combine(LogFolder, $"{safe}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.log");
+            var w = new StreamWriter(path, append: true, new UTF8Encoding(true)) { AutoFlush = true };
+            w.WriteLine($"=== SshDeck – {Session.Name} ({Session.User}@{Session.Host}:{Session.Port}) – {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
+            LogPath = path;
+            lock (_logLock) _log = w;
+            WriteLocal($"\x1b[90m{Loc.T("Log_Started", path)}\x1b[0m\r\n");
+        }
+        catch (Exception ex)
+        {
+            WriteLocal($"\x1b[31m{Loc.T("Log_Failed", ex.Message)}\x1b[0m\r\n");
+        }
+    }
+
+    public void StopLog()
+    {
+        StreamWriter? w;
+        lock (_logLock) { w = _log; _log = null; }
+        if (w == null) return;
+        try { w.WriteLine(); w.WriteLine($"=== {DateTime.Now:yyyy-MM-dd HH:mm:ss} ==="); w.Dispose(); } catch { }
+        if (!_disposed) WriteLocal($"\r\n\x1b[90m{Loc.T("Log_Stopped", LogPath ?? "")}\x1b[0m\r\n");
+    }
+
+    void LogLine(string line)
+    {
+        lock (_logLock)
+        {
+            try { _log?.WriteLine(); _log?.WriteLine(line); } catch { }
+        }
+    }
+
+    void LogOutput(string text)
+    {
+        lock (_logLock)
+        {
+            if (_log == null) return;
+            var clean = AnsiSeq.Replace(text, "").Replace("\r\n", "\n").Replace("\r", "");
+            clean = OtherControl.Replace(clean, "").Replace("\n", Environment.NewLine);
+            try { _log.Write(clean); } catch { }
+        }
+    }
+
+    // ---------- search ----------
+
+    public void OpenSearch()
+    {
+        _web.Focus();
+        PostJson(new { t = "search" });
+    }
+
+    void SetState(TabState s)
+    {
+        State = s;
+        StateChanged?.Invoke();
+        if (s == TabState.Connected && FilesVisible) _files!.Activate();
+    }
+
+    // ---------- file panel (SFTP) ----------
+
+    public bool FilesVisible => _files?.Visibility == Visibility.Visible;
+
+    /// <summary>True once the terminal has logged in (the file panel reuses those credentials).</summary>
+    public bool CanOpenSftp => _creds != null && !_disposed;
+
+    public void ToggleFiles()
+    {
+        if (FilesVisible)
+        {
+            _filesWidth = _filesCol.ActualWidth;
+            _files!.Visibility = Visibility.Collapsed;
+            _splitter.Visibility = Visibility.Collapsed;
+            _splitCol.Width = new GridLength(0);
+            _filesCol.MinWidth = 0;
+            _filesCol.Width = new GridLength(0);
+            Focus();
+            return;
+        }
+
+        if (_files == null)
+        {
+            _files = new SftpPanel(this);
+            SetColumn(_files, 2);
+            Children.Add(_files);
+        }
+        _files.Visibility = Visibility.Visible;
+        _splitter.Visibility = Visibility.Visible;
+        _splitCol.Width = new GridLength(5);
+        _filesCol.MinWidth = 260;
+        _filesCol.Width = new GridLength(Math.Max(260, _filesWidth));
+        _files.Activate();
+    }
+
+    /// <summary>
+    /// Opens a separate SFTP session to this tab's server, over the same jump hosts, with the
+    /// credentials the terminal used (2FA codes are asked again). Blocking – call from a background thread.
+    /// </summary>
+    public (SftpClient Client, SshRoute Route) ConnectSftp()
+    {
+        var c = _creds ?? throw new InvalidOperationException("not logged in");
+        var route = new SshRoute
+        {
+            VerifyHostKey = HostKeyVerifier.Verify,
+            AskPrompt = (hop, prompt, echo) => Dispatcher.Invoke(() => PromptDialog.Ask(Owner, hop, prompt, secret: !echo)?.Value)
+        };
+        route.Jumps.AddRange(c.Jumps);
+        route.KeepAlive = KeepAliveOf(Session);
+        try
+        {
+            var sftp = route.Connect(Session, c.User, c.Password, c.Key,
+                info => new SftpClient(info));
+            return (sftp, route);
+        }
+        catch
+        {
+            route.Dispose();
+            throw;
+        }
+    }
+
+    // ---------- output to the terminal page ----------
+
+    void OnOutput(string text)
+    {
+        LogOutput(text);
+        lock (_pending)
+        {
+            _pending.Append(text);
+            if (_flushScheduled) return;
+            _flushScheduled = true;
+        }
+        Dispatcher.BeginInvoke(FlushOutput, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    void FlushOutput()
+    {
+        string s;
+        lock (_pending)
+        {
+            s = _pending.ToString();
+            _pending.Clear();
+            _flushScheduled = false;
+        }
+        if (s.Length > 0) WriteLocal(s);
+    }
+
+    void WriteLocal(string text) => PostJson(new { t = "out", d = text });
+
+    void PostJson(object o)
+    {
+        if (_disposed || _web.CoreWebView2 == null) return;
+        try { _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(o)); }
+        catch { /* webview closing */ }
+    }
+
+    // ---------- public API used by the main window ----------
+
+    /// <summary>Types text into the shell (used by the command panel). Does not press Enter.</summary>
+    public void SendText(string text)
+    {
+        if (State != TabState.Connected) return;
+        _conn?.Send(NormalizeNewlines(text));
+        Focus();
+    }
+
+    public void SetFontSize(int size) => PostJson(new { t = "font", size });
+
+    public new void Focus()
+    {
+        _web.Focus();
+        PostJson(new { t = "focus" });
+    }
+
+    public void Reconnect()
+    {
+        CancelAutoReconnect();
+        _autoAttempt = 0;
+        if (State == TabState.Disconnected) _ = ConnectAsync();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        CancelAutoReconnect();
+        StopLog();
+        Theme.Changed -= OnThemeChanged;
+        _files?.Dispose();
+        _creds = null;
+        _conn?.Dispose();
+        _conn = null;
+        try { _web.Dispose(); } catch { }
+    }
+}

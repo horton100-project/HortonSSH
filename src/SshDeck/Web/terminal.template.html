@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+/*XTERM_CSS*/
+html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e1e; overflow: hidden; }
+#t { position: absolute; top: 4px; left: 6px; right: 2px; bottom: 2px; }
+#sb { position: absolute; top: 6px; right: 20px; z-index: 10; display: flex; gap: 4px; align-items: center;
+      padding: 4px 6px; border-radius: 6px; font: 12px "Segoe UI", sans-serif;
+      background: var(--sb-bg, #2d2d30); color: var(--sb-fg, #ddd); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+#sb[hidden] { display: none; }
+#sb input { width: 200px; padding: 3px 5px; border: 1px solid var(--sb-border, #555); border-radius: 4px;
+            background: var(--sb-input, #1e1e1e); color: inherit; outline: none; font: inherit; }
+#sb button { border: none; background: transparent; color: inherit; cursor: pointer; padding: 2px 5px; border-radius: 4px; font: inherit; }
+#sb button:hover { background: rgba(128,128,128,.3); }
+#sc { min-width: 46px; text-align: center; opacity: .8; }
+</style>
+</head>
+<body>
+<div id="t"></div>
+<div id="sb" hidden>
+  <input id="sq" type="text" spellcheck="false" autocomplete="off">
+  <span id="sc"></span>
+  <button id="sp" title="Shift+Enter">▲</button>
+  <button id="sn" title="Enter">▼</button>
+  <button id="sx" title="Esc">✕</button>
+</div>
+<script>
+/*XTERM_JS*/
+</script>
+<script>
+/*FIT_JS*/
+</script>
+<script>
+/*SEARCH_JS*/
+</script>
+<script>
+(function () {
+  const host = window.chrome.webview;
+  const post = (m) => host.postMessage(m);
+
+  // Dark: VS Code style. Light: palette readable on white (default yellow/white would vanish).
+  const DARK = { background: '#1e1e1e', foreground: '#d4d4d4', cursor: '#d4d4d4', cursorAccent: '#1e1e1e', selectionBackground: '#264f78' };
+  const LIGHT = { background: '#ffffff', foreground: '#1e1e1e', cursor: '#1e1e1e', cursorAccent: '#ffffff', selectionBackground: '#add6ff',
+    black: '#000000', red: '#cd3131', green: '#107c10', yellow: '#949800', blue: '#0451a5', magenta: '#bc05bc', cyan: '#0598bc', white: '#555555',
+    brightBlack: '#666666', brightRed: '#cd3131', brightGreen: '#14ce14', brightYellow: '#b5ba00', brightBlue: '#0451a5', brightMagenta: '#bc05bc', brightCyan: '#0598bc', brightWhite: '#a5a5a5' };
+  const setTheme = (dark) => {
+    const th = dark ? DARK : LIGHT;
+    term.options.theme = th;
+    document.documentElement.style.background = document.body.style.background = th.background;
+    const st = document.documentElement.style;
+    st.setProperty('--sb-bg', dark ? '#2d2d30' : '#f3f3f3');
+    st.setProperty('--sb-fg', dark ? '#dddddd' : '#1e1e1e');
+    st.setProperty('--sb-input', dark ? '#1e1e1e' : '#ffffff');
+    st.setProperty('--sb-border', dark ? '#555555' : '#bbbbbb');
+  };
+
+  const term = new Terminal({
+    cursorBlink: true,
+    fontFamily: "'Cascadia Mono', Consolas, 'Courier New', monospace",
+    fontSize: 14,
+    scrollback: 10000,
+    allowProposedApi: true,   // needed by the search addon's match highlighting
+    rightClickSelectsWord: false,
+    theme: DARK
+  });
+  const fit = new FitAddon.FitAddon();
+  term.loadAddon(fit);
+  const el = document.getElementById('t');
+  term.open(el);
+
+  const doFit = () => { try { fit.fit(); } catch (e) { } };
+
+  // ---- search (Ctrl+Shift+F) ----
+  const search = new SearchAddon.SearchAddon();
+  term.loadAddon(search);
+  const sb = document.getElementById('sb'), sq = document.getElementById('sq'), sc = document.getElementById('sc');
+  const sopts = (incremental) => ({
+    incremental,
+    decorations: {
+      matchBackground: '#8a6d00', matchOverviewRuler: '#d1a000',
+      activeMatchBackground: '#d16a00', activeMatchColorOverviewRuler: '#ff8800'
+    }
+  });
+  search.onDidChangeResults(r => {
+    sc.textContent = !sq.value ? '' : (r.resultCount > 0 ? (r.resultIndex + 1) + '/' + r.resultCount : '0');
+  });
+  const next = () => { if (sq.value) search.findNext(sq.value, sopts(false)); };
+  const prev = () => { if (sq.value) search.findPrevious(sq.value, sopts(false)); };
+  const openSearch = () => {
+    sb.hidden = false;
+    const sel = term.getSelection();
+    if (sel && sel.indexOf('\n') < 0) sq.value = sel;
+    sq.focus(); sq.select();
+    next();
+  };
+  const closeSearch = () => { sb.hidden = true; search.clearDecorations(); sc.textContent = ''; term.focus(); };
+  sq.addEventListener('input', () => {
+    if (sq.value) search.findNext(sq.value, sopts(true)); else { search.clearDecorations(); sc.textContent = ''; }
+  });
+  sq.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); e.shiftKey ? prev() : next(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeSearch(); }
+  });
+  document.getElementById('sn').onclick = next;
+  document.getElementById('sp').onclick = prev;
+  document.getElementById('sx').onclick = closeSearch;
+  doFit();
+  new ResizeObserver(doFit).observe(el);
+
+  // Keyboard input -> host (SSH)
+  term.onData(d => post({ t: 'in', d: d }));
+  term.onResize(s => post({ t: 'resize', cols: s.cols, rows: s.rows }));
+
+  // PuTTY style: selecting text copies it to the clipboard
+  term.onSelectionChange(() => {
+    const s = term.getSelection();
+    if (s) post({ t: 'copy', d: s });
+  });
+
+  // PuTTY style: right click pastes from the clipboard
+  el.addEventListener('contextmenu', e => { e.preventDefault(); post({ t: 'paste' }); });
+
+  // Ctrl+Shift+C / Ctrl+Shift+V / Shift+Insert
+  term.attachCustomKeyEventHandler(e => {
+    if (e.type !== 'keydown') return true;
+    if (e.ctrlKey && e.shiftKey && e.code === 'KeyF') { openSearch(); return false; }
+    if (e.ctrlKey && e.shiftKey && (e.code === 'KeyC')) { const s = term.getSelection(); if (s) post({ t: 'copy', d: s }); return false; }
+    if (e.ctrlKey && e.shiftKey && (e.code === 'KeyV')) { post({ t: 'paste' }); return false; }
+    if (e.shiftKey && e.code === 'Insert') { post({ t: 'paste' }); return false; }
+    return true;
+  });
+
+  // Host -> terminal
+  host.addEventListener('message', e => {
+    const m = e.data;
+    if (!m) return;
+    switch (m.t) {
+      case 'out': term.write(m.d); break;
+      case 'focus': term.focus(); break;
+      case 'font': term.options.fontSize = m.size; doFit(); break;
+      case 'clear': term.clear(); break;
+      case 'theme': setTheme(!!m.dark); break;
+      case 'search': openSearch(); break;
+      case 'labels': sq.placeholder = m.search || ''; break;
+    }
+  });
+
+  post({ t: 'ready', cols: term.cols, rows: term.rows });
+  term.focus();
+})();
+</script>
+</body>
+</html>

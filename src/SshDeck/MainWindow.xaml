@@ -1,0 +1,97 @@
+<Window x:Class="SshDeck.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SshDeck" Width="1400" Height="850" MinWidth="800" MinHeight="450">
+    <DockPanel>
+        <!-- Toolbar -->
+        <Border DockPanel.Dock="Top" Background="Transparent" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="6,4">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                    <Button Click="NewSession_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_NewSession}"/>
+                    <Button Click="ImportPutty_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_ImportPutty}"/>
+                    <Button Click="ImportFile_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_ImportFile}"/>
+                    <Button Click="Export_Click" Padding="8,3" Margin="0,0,12,0" Content="{DynamicResource Tb_Export}"/>
+                    <Button Click="NewCommand_Click" Padding="8,3" Margin="0,0,12,0" Content="{DynamicResource Tb_NewCommand}"/>
+                    <TextBlock Text="{DynamicResource Tb_Font}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Button Click="FontMinus_Click" Content="A−" Width="30" Margin="0,0,2,0"/>
+                    <Button Click="FontPlus_Click" Content="A+" Width="30" Margin="0,0,12,0"/>
+                    <Button Click="Files_Click" Padding="8,3" Margin="0,0,12,0" Content="{DynamicResource Tb_Files}" ToolTip="{DynamicResource Tb_FilesTip}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <TextBlock Text="🌓" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="{DynamicResource Tb_Theme}"/>
+                    <ComboBox x:Name="ThemeBox" Width="120" Margin="0,0,12,0" SelectionChanged="ThemeBox_SelectionChanged"
+                              DisplayMemberPath="Name" SelectedValuePath="Code" ToolTip="{DynamicResource Tb_Theme}"/>
+                    <TextBlock Text="🌐" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox x:Name="LangBox" Width="120" Margin="0,0,8,0" SelectionChanged="LangBox_SelectionChanged"
+                              DisplayMemberPath="Name" SelectedValuePath="Code"/>
+                    <Button Click="OpenDataFolder_Click" Padding="8,3" Margin="0,0,4,0" Content="{DynamicResource Tb_DataFolder}"/>
+                    <Button Click="About_Click" Padding="8,3" Content="{DynamicResource Tb_About}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="LeftCol" Width="230" MinWidth="120"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*" MinWidth="300"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition x:Name="RightCol" Width="300" MinWidth="120"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: saved sessions -->
+            <DockPanel Grid.Column="0" Margin="6,6,0,6">
+                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Pane_Sessions}" FontWeight="SemiBold" Margin="2,0,0,4"/>
+                <TextBox DockPanel.Dock="Top" x:Name="SessionFilter" Margin="0,0,0,4" Padding="3"
+                         TextChanged="SessionFilter_TextChanged" ToolTip="{DynamicResource Pane_Filter}"/>
+                <TreeView x:Name="SessionTree" MouseDoubleClick="SessionTree_MouseDoubleClick" KeyDown="SessionTree_KeyDown">
+                    <TreeView.ContextMenu>
+                        <ContextMenu x:Name="SessionMenu" Opened="SessionMenu_Opened">
+                            <MenuItem Header="{DynamicResource Menu_Connect}" Click="SessionConnect_Click" FontWeight="Bold"/>
+                            <Separator/>
+                            <MenuItem Header="{DynamicResource Menu_Edit}" Click="SessionEdit_Click"/>
+                            <MenuItem Header="{DynamicResource Menu_Duplicate}" Click="SessionDuplicate_Click"/>
+                            <MenuItem Header="{DynamicResource Menu_Delete}" Click="SessionDelete_Click"/>
+                            <Separator/>
+                            <MenuItem Header="{DynamicResource Tb_NewSession}" Click="NewSession_Click"/>
+                        </ContextMenu>
+                    </TreeView.ContextMenu>
+                </TreeView>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="Transparent"/>
+
+            <!-- Center: terminal tabs -->
+            <Grid Grid.Column="2" Margin="0,6,0,6">
+                <TextBlock x:Name="EmptyHint" Text="{DynamicResource Empty_Hint}" Foreground="Gray" FontSize="14"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="30"/>
+                <TabControl x:Name="Tabs" Visibility="Collapsed" SelectionChanged="Tabs_SelectionChanged" Padding="0"/>
+            </Grid>
+
+            <GridSplitter Grid.Column="3" Width="5" HorizontalAlignment="Stretch" Background="Transparent"/>
+
+            <!-- Right: pinned commands -->
+            <DockPanel Grid.Column="4" Margin="0,6,6,6">
+                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Pane_Commands}" FontWeight="SemiBold" Margin="2,0,0,4"/>
+                <TextBox DockPanel.Dock="Top" x:Name="CommandFilter" Margin="0,0,0,4" Padding="3"
+                         TextChanged="CommandFilter_TextChanged" ToolTip="{DynamicResource Pane_Filter}"/>
+                <TextBlock DockPanel.Dock="Bottom" Text="{DynamicResource Pane_CommandsHint}" Foreground="Gray" FontSize="11"
+                           TextWrapping="Wrap" Margin="2,4,0,0"/>
+                <TreeView x:Name="CommandTree" PreviewMouseLeftButtonUp="CommandTree_Click">
+                    <TreeView.ContextMenu>
+                        <ContextMenu x:Name="CommandMenu" Opened="CommandMenu_Opened">
+                            <MenuItem Header="{DynamicResource Menu_Insert}" Click="CommandInsert_Click" FontWeight="Bold"/>
+                            <MenuItem Header="{DynamicResource Menu_Run}" Click="CommandRun_Click"/>
+                            <MenuItem Header="{DynamicResource Menu_Copy}" Click="CommandCopy_Click"/>
+                            <Separator/>
+                            <MenuItem Header="{DynamicResource Menu_Edit}" Click="CommandEdit_Click"/>
+                            <MenuItem Header="{DynamicResource Menu_Delete}" Click="CommandDelete_Click"/>
+                            <Separator/>
+                            <MenuItem Header="{DynamicResource Tb_NewCommand}" Click="NewCommand_Click"/>
+                        </ContextMenu>
+                    </TreeView.ContextMenu>
+                </TreeView>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

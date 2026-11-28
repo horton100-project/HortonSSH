@@ -1,0 +1,171 @@
+using System.IO;
+using SshDeck.Models;
+
+namespace SshDeck.Services;
+
+/// <summary>Contents of an export file. Readable JSON, safe to share: there is no field for passwords at all.</summary>
+public sealed class ExportFile
+{
+    public string Format { get; set; } = "SshDeck";
+    public int Version { get; set; } = 1;
+    public DateTime Exported { get; set; } = DateTime.Now;
+    public List<ExportSession>? Sessions { get; set; }
+    public List<ExportCommand>? Commands { get; set; }
+}
+
+public sealed class ExportSession
+{
+    public string? Name { get; set; }
+    public string? Group { get; set; }
+    public string? Host { get; set; }
+    public int Port { get; set; } = 22;
+    public string? User { get; set; }
+    public AuthKind Auth { get; set; }
+    public string? KeyPath { get; set; }
+    public string? Notes { get; set; }
+    /// <summary>Name of the jump host session (ids are not exported).</summary>
+    public string? Jump { get; set; }
+    public List<TunnelEntry>? Tunnels { get; set; }
+    public string? StartupCommand { get; set; }
+    public bool? LogToFile { get; set; }        // only written when true
+    public bool? AutoReconnect { get; set; }    // only written when false
+    public int? KeepAliveSeconds { get; set; }  // only written when not 30
+}
+
+public sealed class ExportCommand
+{
+    public string? Group { get; set; }
+    public string? Title { get; set; }
+    public string? Command { get; set; }
+    public string? Description { get; set; }
+}
+
+/// <summary>Export / import of saved sessions and pinned commands.</summary>
+public static class Exchange
+{
+    public const int CurrentVersion = 1;
+
+    public static (int Sessions, int Commands) Export(string path, bool sessions, bool commands)
+    {
+        var f = new ExportFile
+        {
+            Version = CurrentVersion,
+            Sessions = sessions ? AppData.Sessions.Select(ToExport).ToList() : null,
+            Commands = commands ? AppData.Commands.Select(ToExport).ToList() : null
+        };
+        Storage.WriteJson(path, f);
+        return (f.Sessions?.Count ?? 0, f.Commands?.Count ?? 0);
+    }
+
+    /// <summary>What an import would add. Nothing is changed until the caller applies it.</summary>
+    public sealed class Preview
+    {
+        public List<SessionEntry> NewSessions { get; } = new();
+        public int DupSessions { get; set; }
+        public List<CommandEntry> NewCommands { get; } = new();
+        public int DupCommands { get; set; }
+    }
+
+    public static Preview Read(string path)
+    {
+        var f = Storage.ReadJson<ExportFile>(path) ?? throw new InvalidDataException("empty file");
+        if (f.Format != "SshDeck") throw new InvalidDataException("not an SshDeck export");
+        if (f.Version > CurrentVersion) throw new InvalidDataException($"made by a newer SshDeck (format {f.Version})");
+
+        var p = new Preview();
+        var jumpNames = new List<(SessionEntry Session, string Jump)>();
+
+        foreach (var s in f.Sessions ?? new())
+        {
+            if (s == null || string.IsNullOrWhiteSpace(s.Host)) continue;
+            var host = s.Host.Trim();
+            var c = new SessionEntry
+            {
+                Host = host,
+                Name = string.IsNullOrWhiteSpace(s.Name) ? host : s.Name.Trim(),
+                Group = s.Group?.Trim() ?? "",
+                User = s.User?.Trim() ?? "",
+                Port = s.Port is > 0 and <= 65535 ? s.Port : 22,
+                Auth = s.Auth,
+                KeyPath = string.IsNullOrWhiteSpace(s.KeyPath) ? null : s.KeyPath.Trim(),
+                Notes = string.IsNullOrWhiteSpace(s.Notes) ? null : s.Notes,
+                Tunnels = s.Tunnels?.Where(t => t != null && t.IsValid).Select(t => t.Clone()).ToList() ?? new(),
+                StartupCommand = string.IsNullOrWhiteSpace(s.StartupCommand) ? null : s.StartupCommand,
+                LogToFile = s.LogToFile ?? false,
+                AutoReconnect = s.AutoReconnect ?? true,
+                KeepAliveSeconds = s.KeepAliveSeconds is >= 0 and <= 3600 ? s.KeepAliveSeconds.Value : 30
+            };
+
+            if (AppData.Sessions.Concat(p.NewSessions).Any(o => SameSession(o, c))) p.DupSessions++;
+            else
+            {
+                p.NewSessions.Add(c);
+                if (!string.IsNullOrWhiteSpace(s.Jump)) jumpNames.Add((c, s.Jump.Trim()));
+            }
+        }
+
+        // Jump hosts are referenced by name: look in the file first, then in what is already saved.
+        foreach (var (c, jump) in jumpNames)
+        {
+            var j = p.NewSessions.FirstOrDefault(x => x != c && x.Name.Equals(jump, StringComparison.CurrentCultureIgnoreCase))
+                 ?? AppData.Sessions.FirstOrDefault(x => x.Name.Equals(jump, StringComparison.CurrentCultureIgnoreCase));
+            c.JumpSessionId = j?.Id;
+        }
+
+        foreach (var cmd in f.Commands ?? new())
+        {
+            if (cmd == null || string.IsNullOrWhiteSpace(cmd.Command)) continue;
+            var c = new CommandEntry
+            {
+                Command = cmd.Command,
+                Group = cmd.Group?.Trim() ?? "",
+                Title = string.IsNullOrWhiteSpace(cmd.Title) ? cmd.Command.Trim() : cmd.Title.Trim(),
+                Description = string.IsNullOrWhiteSpace(cmd.Description) ? null : cmd.Description
+            };
+
+            if (AppData.Commands.Concat(p.NewCommands).Any(o => SameCommand(o, c))) p.DupCommands++;
+            else p.NewCommands.Add(c);
+        }
+
+        return p;
+    }
+
+    static string? NullIfEmpty(string? v) => string.IsNullOrWhiteSpace(v) ? null : v;
+
+    // Passwords are not copied: the export format has no field for them.
+    static ExportSession ToExport(SessionEntry s) => new()
+    {
+        Name = s.Name,
+        Group = NullIfEmpty(s.Group),
+        Host = s.Host,
+        Port = s.Port,
+        User = NullIfEmpty(s.User),
+        Auth = s.Auth,
+        KeyPath = s.Auth == AuthKind.PrivateKey ? NullIfEmpty(s.KeyPath) : null,
+        Notes = NullIfEmpty(s.Notes),
+        Jump = s.JumpSessionId is Guid j ? AppData.Sessions.FirstOrDefault(x => x.Id == j)?.Name : null,
+        Tunnels = s.Tunnels.Count > 0 ? s.Tunnels.Select(t => t.Clone()).ToList() : null,
+        StartupCommand = NullIfEmpty(s.StartupCommand),
+        LogToFile = s.LogToFile ? true : null,
+        AutoReconnect = s.AutoReconnect ? null : false,
+        KeepAliveSeconds = s.KeepAliveSeconds == 30 ? null : s.KeepAliveSeconds
+    };
+
+    static ExportCommand ToExport(CommandEntry c) => new()
+    {
+        Group = NullIfEmpty(c.Group),
+        Title = c.Title,
+        Command = c.Command,
+        Description = NullIfEmpty(c.Description)
+    };
+
+    static bool SameSession(SessionEntry a, SessionEntry b) =>
+        string.Equals(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase) &&
+        string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) &&
+        a.Port == b.Port &&
+        string.Equals(a.User, b.User, StringComparison.Ordinal);
+
+    static bool SameCommand(CommandEntry a, CommandEntry b) =>
+        string.Equals(a.Group, b.Group, StringComparison.CurrentCultureIgnoreCase) &&
+        string.Equals(a.Command.Trim(), b.Command.Trim(), StringComparison.Ordinal);
+}

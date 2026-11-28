@@ -1,0 +1,125 @@
+namespace SshDeck.Models;
+
+public enum AuthKind
+{
+    Password = 0,
+    PrivateKey = 1
+}
+
+/// <summary>A saved SSH connection (like a PuTTY saved session).</summary>
+public sealed class SessionEntry
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = "";
+    public string Group { get; set; } = "";
+    public string Host { get; set; } = "";
+    public int Port { get; set; } = 22;
+    public string User { get; set; } = "";
+    public AuthKind Auth { get; set; } = AuthKind.Password;
+    public string? KeyPath { get; set; }
+
+    /// <summary>Password encrypted with Windows DPAPI (CurrentUser), base64. Null = not saved.</summary>
+    public string? ProtectedPassword { get; set; }
+
+    /// <summary>Passphrase of the private key, DPAPI protected. Null = not saved / no passphrase.</summary>
+    public string? ProtectedKeyPassphrase { get; set; }
+
+    public string? Notes { get; set; }
+
+    /// <summary>Another saved session to log in through first (jump host / ProxyJump). Null = direct.</summary>
+    public Guid? JumpSessionId { get; set; }
+
+    List<TunnelEntry> _tunnels = new();
+
+    /// <summary>Local port forwards (like ssh -L / PuTTY "Tunnels"), started when the terminal logs in.</summary>
+    public List<TunnelEntry> Tunnels
+    {
+        get => _tunnels;
+        set => _tunnels = value ?? new();
+    }
+
+    /// <summary>Write the terminal output to a log file (Documents\\SshDeck\\Logs by default).</summary>
+    public bool LogToFile { get; set; }
+
+    /// <summary>Typed into the shell right after login (e.g. "sudo -i"). Several lines = several commands.</summary>
+    public string? StartupCommand { get; set; }
+
+    /// <summary>Reconnect by itself when the connection drops (not after a normal logout).</summary>
+    public bool AutoReconnect { get; set; } = true;
+
+    /// <summary>Keepalive interval in seconds, 0 = off.</summary>
+    public int KeepAliveSeconds { get; set; } = 30;
+
+    public SessionEntry Clone()
+    {
+        var c = (SessionEntry)MemberwiseClone();
+        c._tunnels = _tunnels.Select(t => t.Clone()).ToList(); // editing the copy must not change the original
+        return c;
+    }
+}
+
+/// <summary>
+/// One local port forward: 127.0.0.1:LocalPort on this PC -> RemoteHost:RemotePort as seen from the server.
+/// RemoteHost "localhost" = the SSH server itself.
+/// </summary>
+public sealed class TunnelEntry
+{
+    public string? Name { get; set; }
+    public TunnelKind Kind { get; set; } = TunnelKind.Local;
+    public int LocalPort { get; set; }
+    public string RemoteHost { get; set; } = "localhost";
+    public int RemotePort { get; set; }
+
+    public bool IsValid => LocalPort is > 0 and <= 65535 &&
+                           (Kind == TunnelKind.Dynamic || (RemotePort is > 0 and <= 65535 && !string.IsNullOrWhiteSpace(RemoteHost)));
+
+    public TunnelEntry Clone() => (TunnelEntry)MemberwiseClone();
+
+    public override string ToString() =>
+        (Kind == TunnelKind.Dynamic ? $"localhost:{LocalPort} (SOCKS proxy)" : $"localhost:{LocalPort} → {RemoteHost}:{RemotePort}")
+        + (string.IsNullOrWhiteSpace(Name) ? "" : $" ({Name})");
+}
+
+public enum TunnelKind
+{
+    /// <summary>ssh -L: one fixed target.</summary>
+    Local = 0,
+    /// <summary>ssh -D: SOCKS proxy, the client (browser, VNC viewer) chooses the target.</summary>
+    Dynamic = 1
+}
+
+/// <summary>A pinned command shown in the right-hand panel.</summary>
+public sealed class CommandEntry
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Group { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Command { get; set; } = "";
+    public string? Description { get; set; }
+
+    public CommandEntry Clone() => (CommandEntry)MemberwiseClone();
+}
+
+/// <summary>A trusted server host key (like PuTTY's SshHostKeys / OpenSSH known_hosts).</summary>
+public sealed class KnownHost
+{
+    public string HostPort { get; set; } = "";
+    public string KeyType { get; set; } = "";
+    public string FingerprintSha256 { get; set; } = "";
+    public DateTime TrustedAt { get; set; } = DateTime.Now;
+}
+
+public sealed class AppSettings
+{
+    public string Language { get; set; } = "";
+    public double WindowWidth { get; set; } = 1400;
+    public double WindowHeight { get; set; } = 850;
+    public bool WindowMaximized { get; set; }
+    public double LeftPanelWidth { get; set; } = 230;
+    public double RightPanelWidth { get; set; } = 300;
+    public int FontSize { get; set; } = 14;
+    /// <summary>"System", "Dark" or "Light".</summary>
+    public string Theme { get; set; } = "System";
+    /// <summary>Folder of the session logs. Empty = Documents\\SshDeck\\Logs.</summary>
+    public string LogFolder { get; set; } = "";
+}

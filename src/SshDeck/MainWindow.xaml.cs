@@ -1,0 +1,609 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using SshDeck.Models;
+using SshDeck.Services;
+using SshDeck.Terminal;
+using SshDeck.Views;
+
+namespace SshDeck;
+
+public partial class MainWindow : Window
+{
+    bool _loadingLang;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        var st = AppData.Settings;
+        Width = st.WindowWidth;
+        Height = st.WindowHeight;
+        if (st.WindowMaximized) WindowState = WindowState.Maximized;
+        LeftCol.Width = new GridLength(st.LeftPanelWidth);
+        RightCol.Width = new GridLength(st.RightPanelWidth);
+
+        _loadingLang = true;
+        LangBox.ItemsSource = Loc.Languages.Select(l => new { l.Code, l.Name }).ToList();
+        LangBox.SelectedValue = Loc.Current;
+        FillThemeBox();
+        _loadingLang = false;
+
+        var v = typeof(MainWindow).Assembly.GetName().Version;
+        Title = $"SshDeck {v?.Major}.{v?.Minor}.{v?.Build}";
+
+        RefreshSessions();
+        RefreshCommands();
+        Closing += MainWindow_Closing;
+    }
+
+    // ================= Sessions (left) =================
+
+    void RefreshSessions()
+    {
+        var filter = SessionFilter.Text.Trim();
+        var collapsed = SessionTree.Items.OfType<TreeViewItem>()
+            .Where(i => !i.IsExpanded).Select(i => i.Tag as string).ToHashSet();
+
+        SessionTree.Items.Clear();
+        var list = AppData.Sessions
+            .Where(s => filter.Length == 0
+                        || s.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+                        || s.Host.Contains(filter, StringComparison.CurrentCultureIgnoreCase))
+            .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase);
+
+        foreach (var g in list.GroupBy(s => s.Group).OrderBy(g => g.Key.Length == 0).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
+        {
+            ItemsControl parent = SessionTree;
+            if (g.Key.Length > 0)
+            {
+                var gi = new TreeViewItem
+                {
+                    Header = new TextBlock { Text = "📁 " + g.Key, FontWeight = FontWeights.SemiBold },
+                    Tag = g.Key,
+                    IsExpanded = filter.Length > 0 || !collapsed.Contains(g.Key)
+                };
+                SessionTree.Items.Add(gi);
+                parent = gi;
+            }
+            foreach (var s in g)
+            {
+                parent.Items.Add(new TreeViewItem
+                {
+                    Header = "🖥 " + s.Name,
+                    Tag = s,
+                    ToolTip = $"{(s.User.Length > 0 ? s.User + "@" : "")}{s.Host}:{s.Port}"
+                              + JumpTip(s)
+                              + string.Concat(s.Tunnels.Select(t => "\n⇄ " + t))
+                              + (s.Notes != null ? "\n" + s.Notes : "")
+                });
+            }
+        }
+    }
+
+    SessionEntry? SelectedSession => (SessionTree.SelectedItem as TreeViewItem)?.Tag as SessionEntry;
+
+    void SessionFilter_TextChanged(object sender, TextChangedEventArgs e) => RefreshSessions();
+
+    void SessionTree_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (FindAncestor<TreeViewItem>(e.OriginalSource as DependencyObject)?.Tag is SessionEntry s)
+        {
+            e.Handled = true;
+            OpenTab(s);
+        }
+    }
+
+    void SessionTree_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && SelectedSession is { } s) { e.Handled = true; OpenTab(s); }
+        else if (e.Key == Key.Delete && SelectedSession != null) { e.Handled = true; SessionDelete_Click(sender, e); }
+        else if (e.Key == Key.F2 && SelectedSession != null) { e.Handled = true; SessionEdit_Click(sender, e); }
+    }
+
+    void SessionMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        bool has = SelectedSession != null;
+        foreach (var mi in SessionMenu.Items.OfType<MenuItem>().Take(4)) mi.IsEnabled = has;
+    }
+
+    void SessionConnect_Click(object sender, RoutedEventArgs e) { if (SelectedSession is { } s) OpenTab(s); }
+
+    void NewSession_Click(object sender, RoutedEventArgs e)
+    {
+        var entry = new SessionEntry();
+        if (SessionTree.SelectedItem is TreeViewItem { Tag: string g }) entry.Group = g;
+        else if (SelectedSession is { } cur) entry.Group = cur.Group;
+
+        var d = new SessionDialog(entry) { Owner = this };
+        if (d.ShowDialog() != true) return;
+        AppData.Sessions.Add(d.Result);
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    void SessionEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedSession is not { } s) return;
+        var d = new SessionDialog(s) { Owner = this };
+        if (d.ShowDialog() != true) return;
+        var i = AppData.Sessions.FindIndex(x => x.Id == s.Id);
+        if (i >= 0) AppData.Sessions[i] = d.Result;
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    void SessionDuplicate_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedSession is not { } s) return;
+        var copy = s.Clone();
+        copy.Id = Guid.NewGuid();
+        copy.Name = s.Name + " " + Loc.T("Copy_Suffix");
+        var d = new SessionDialog(copy) { Owner = this };
+        if (d.ShowDialog() != true) return;
+        AppData.Sessions.Add(d.Result);
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    void SessionDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedSession is not { } s) return;
+        if (MessageBox.Show(this, Loc.T("Confirm_DeleteSession", s.Name), "SshDeck",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        AppData.Sessions.RemoveAll(x => x.Id == s.Id);
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    void ImportPutty_Click(object sender, RoutedEventArgs e)
+    {
+        PuttyImporter.Result r;
+        try { r = PuttyImporter.ReadAll(); }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "PuTTY"); return; }
+
+        if (r.Imported.Count == 0 && r.Skipped.Count == 0)
+        {
+            MessageBox.Show(this, Loc.T("Import_None"), "PuTTY", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        // Skip sessions that already exist with the same name+host (re-import is safe).
+        SessionEntry? Existing(SessionEntry n) => AppData.Sessions.FirstOrDefault(o =>
+            o.Name.Equals(n.Name, StringComparison.CurrentCultureIgnoreCase) &&
+            o.Host.Equals(n.Host, StringComparison.OrdinalIgnoreCase));
+        var fresh = r.Imported.Where(n => Existing(n) == null).ToList();
+        int dup = r.Imported.Count - fresh.Count;
+
+        // Sessions imported earlier: take over the PuTTY tunnels if they have none yet.
+        var tunnelUpdates = r.Imported
+            .Select(n => (New: n, Old: Existing(n)))
+            .Where(x => x.Old != null && x.Old.Tunnels.Count == 0 && x.New.Tunnels.Count > 0)
+            .ToList();
+
+        var msg = Loc.T("Import_Confirm", fresh.Count, dup);
+        if (tunnelUpdates.Count > 0) msg += "\n\n" + Loc.T("Import_TunnelsAdded", tunnelUpdates.Count);
+        if (r.Skipped.Count > 0) msg += "\n\n" + Loc.T("Import_Skipped") + "\n• " + string.Join("\n• ", r.Skipped);
+        if (fresh.Count == 0 && tunnelUpdates.Count == 0)
+        {
+            MessageBox.Show(this, msg, "PuTTY", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (MessageBox.Show(this, msg, "PuTTY", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+
+        foreach (var (n, o) in tunnelUpdates) o!.Tunnels = n.Tunnels;
+        AppData.Sessions.AddRange(fresh);
+        AppData.SaveSessions();
+        SessionFilter.Text = "";
+        RefreshSessions();
+    }
+
+    static string JumpTip(SessionEntry s)
+    {
+        if (s.JumpSessionId is not Guid id) return "";
+        var j = AppData.Sessions.FirstOrDefault(x => x.Id == id);
+        return "\n" + Loc.T("Jump_Tip", j?.Name ?? "?");
+    }
+
+    // ================= Export / import =================
+
+    void Export_Click(object sender, RoutedEventArgs e)
+    {
+        int ns = AppData.Sessions.Count, nc = AppData.Commands.Count;
+        var pick = ChoiceDialog.Ask(this, Loc.T("Exp_Title"), Loc.T("Exp_Text"),
+            (Loc.T("Exp_Sessions", ns), ns > 0),
+            (Loc.T("Exp_Commands", nc), nc > 0));
+        if (pick == null) return;
+
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = Loc.T("Exp_Title"),
+            Filter = Loc.T("File_Filter"),
+            FileName = $"SshDeck-export-{DateTime.Now:yyyy-MM-dd}.json",
+            DefaultExt = ".json",
+            AddExtension = true
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        try
+        {
+            var n = Exchange.Export(dlg.FileName, pick[0], pick[1]);
+            MessageBox.Show(this, Loc.T("Exp_Done", n.Sessions, n.Commands, dlg.FileName),
+                Loc.T("Exp_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Loc.T("Exp_Title"), MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    void ImportFile_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = Loc.T("Imp_Title"), Filter = Loc.T("File_Filter") };
+        if (dlg.ShowDialog(this) != true) return;
+
+        Exchange.Preview p;
+        try { p = Exchange.Read(dlg.FileName); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, Loc.T("Imp_Bad", ex.Message), Loc.T("Imp_Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (p.NewSessions.Count == 0 && p.NewCommands.Count == 0)
+        {
+            MessageBox.Show(this, Loc.T("Imp_Nothing", p.DupSessions, p.DupCommands), Loc.T("Imp_Title"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var pick = ChoiceDialog.Ask(this, Loc.T("Imp_Title"), Loc.T("Imp_Text"),
+            (Loc.T("Imp_Sessions", p.NewSessions.Count, p.DupSessions), p.NewSessions.Count > 0),
+            (Loc.T("Imp_Commands", p.NewCommands.Count, p.DupCommands), p.NewCommands.Count > 0));
+        if (pick == null) return;
+
+        int ns = 0, nc = 0;
+        if (pick[0])
+        {
+            // Key files are on the exporting computer: ask once per key where it is here.
+            foreach (var g in p.NewSessions.Where(s => s.Auth == AuthKind.PrivateKey)
+                                           .GroupBy(s => s.KeyPath ?? "", StringComparer.OrdinalIgnoreCase))
+            {
+                var path = KeyPathDialog.Ask(this, g.Select(s => s.Name).ToList(), g.Key.Length > 0 ? g.Key : null);
+                if (path != null)
+                    foreach (var s in g) s.KeyPath = path;
+            }
+
+            AppData.Sessions.AddRange(p.NewSessions);
+            AppData.SaveSessions();
+            ns = p.NewSessions.Count;
+            SessionFilter.Text = "";
+            RefreshSessions();
+        }
+        if (pick[1])
+        {
+            AppData.Commands.AddRange(p.NewCommands);
+            BuiltInCommands.Relocalize(AppData.Commands);
+            AppData.SaveCommands();
+            nc = p.NewCommands.Count;
+            CommandFilter.Text = "";
+            RefreshCommands();
+        }
+        MessageBox.Show(this, Loc.T("Imp_Done", ns, nc), Loc.T("Imp_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    // ================= Tabs (center) =================
+
+    async void OpenTab(SessionEntry s)
+    {
+        var view = new TerminalView(s);
+        var dot = new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 6, 0), Fill = Brushes.Orange, VerticalAlignment = VerticalAlignment.Center };
+        var close = new Button
+        {
+            Content = "✕", FontSize = 10, Padding = new Thickness(3, 0, 3, 0), Margin = new Thickness(8, 0, 0, 0),
+            Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = Cursors.Hand,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        var header = new StackPanel { Orientation = Orientation.Horizontal };
+        header.Children.Add(dot);
+        header.Children.Add(new TextBlock { Text = s.Name, VerticalAlignment = VerticalAlignment.Center });
+        header.Children.Add(close);
+
+        var tab = new TabItem { Header = header, Content = view, ToolTip = $"{s.Host}:{s.Port}" };
+        close.Click += (_, _) => CloseTab(tab);
+        header.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) CloseTab(tab); };
+
+        var ctx = new ContextMenu();
+        var miRe = new MenuItem { Header = Loc.T("Menu_Reconnect") };
+        miRe.Click += (_, _) => view.Reconnect();
+        var miDup = new MenuItem { Header = Loc.T("Menu_DuplicateTab") };
+        miDup.Click += (_, _) => OpenTab(view.Session);
+        var miClose = new MenuItem { Header = Loc.T("Menu_CloseTab") };
+        miClose.Click += (_, _) => CloseTab(tab);
+        var miFiles = new MenuItem { Header = Loc.T("Menu_Files") };
+        miFiles.Click += (_, _) => { Tabs.SelectedItem = tab; view.ToggleFiles(); };
+        var miSearch = new MenuItem { Header = Loc.T("Menu_Search"), InputGestureText = "Ctrl+Shift+F" };
+        miSearch.Click += (_, _) => { Tabs.SelectedItem = tab; view.OpenSearch(); };
+        var miLog = new MenuItem { Header = Loc.T("Menu_Log"), IsCheckable = true };
+        miLog.Click += (_, _) => { if (view.IsLogging) view.StopLog(); else view.StartLog(); };
+        var miLogDir = new MenuItem { Header = Loc.T("Menu_LogFolder") };
+        miLogDir.Click += (_, _) =>
+        {
+            System.IO.Directory.CreateDirectory(TerminalView.LogFolder);
+            Process.Start(new ProcessStartInfo("explorer.exe", TerminalView.LogFolder) { UseShellExecute = true });
+        };
+        ctx.Items.Add(miRe); ctx.Items.Add(miDup); ctx.Items.Add(miFiles); ctx.Items.Add(miSearch);
+        ctx.Items.Add(new Separator()); ctx.Items.Add(miLog); ctx.Items.Add(miLogDir);
+        ctx.Items.Add(new Separator()); ctx.Items.Add(miClose);
+        ctx.Opened += (_, _) =>
+        {
+            miRe.IsEnabled = view.State == TabState.Disconnected;
+            miLog.IsChecked = view.IsLogging;
+        };
+        header.ContextMenu = ctx;
+
+        view.StateChanged += () => dot.Fill = view.State switch
+        {
+            TabState.Connected => Brushes.LimeGreen,
+            TabState.Connecting => Brushes.Orange,
+            _ => Brushes.IndianRed
+        };
+
+        Tabs.Items.Add(tab);
+        Tabs.SelectedItem = tab;
+        UpdateEmptyHint();
+
+        try
+        {
+            await view.InitAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, Loc.T("Err_WebView2") + "\n\n" + ex.Message, "SshDeck", MessageBoxButton.OK, MessageBoxImage.Error);
+            CloseTab(tab);
+        }
+    }
+
+    void CloseTab(TabItem tab)
+    {
+        if (tab.Content is TerminalView v)
+        {
+            if (v.State == TabState.Connected &&
+                MessageBox.Show(this, Loc.T("Confirm_CloseTab", v.Session.Name), "SshDeck",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
+                return;
+            v.Dispose();
+        }
+        Tabs.Items.Remove(tab);
+        UpdateEmptyHint();
+    }
+
+    void UpdateEmptyHint()
+    {
+        bool any = Tabs.Items.Count > 0;
+        Tabs.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        EmptyHint.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    TerminalView? ActiveTerminal => (Tabs.SelectedItem as TabItem)?.Content as TerminalView;
+
+    void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.OriginalSource != Tabs) return;
+        var v = ActiveTerminal;
+        if (v != null) Dispatcher.InvokeAsync(() => v.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    // ================= Commands (right) =================
+
+    void RefreshCommands()
+    {
+        var filter = CommandFilter.Text.Trim();
+        var collapsed = CommandTree.Items.OfType<TreeViewItem>()
+            .Where(i => !i.IsExpanded).Select(i => i.Tag as string).ToHashSet();
+
+        CommandTree.Items.Clear();
+        var list = AppData.Commands.Where(c => filter.Length == 0
+            || c.Title.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+            || c.Command.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+            || (c.Description?.Contains(filter, StringComparison.CurrentCultureIgnoreCase) ?? false));
+
+        var mono = new FontFamily("Cascadia Mono, Consolas, Courier New");
+        foreach (var g in list.GroupBy(c => c.Group).OrderBy(g => g.Key.Length == 0).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
+        {
+            ItemsControl parent = CommandTree;
+            if (g.Key.Length > 0)
+            {
+                var gi = new TreeViewItem
+                {
+                    Header = new TextBlock { Text = "📁 " + g.Key, FontWeight = FontWeights.SemiBold },
+                    Tag = g.Key,
+                    IsExpanded = filter.Length > 0 || !collapsed.Contains(g.Key)
+                };
+                CommandTree.Items.Add(gi);
+                parent = gi;
+            }
+            foreach (var c in g)
+            {
+                var sp = new StackPanel { Margin = new Thickness(0, 1, 0, 3) };
+                sp.Children.Add(new TextBlock { Text = c.Title, FontWeight = FontWeights.Medium });
+                sp.Children.Add(new TextBlock
+                {
+                    Text = c.Command.Replace("\r", "").Replace("\n", " ⏎ "),
+                    FontFamily = mono, FontSize = 11.5, Foreground = Brushes.Gray,
+                    TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 600
+                });
+                var tip = c.Command + (c.Description != null ? "\n\n" + c.Description : "");
+                parent.Items.Add(new TreeViewItem { Header = sp, Tag = c, ToolTip = tip, Cursor = Cursors.Hand });
+            }
+        }
+    }
+
+    CommandEntry? SelectedCommand => (CommandTree.SelectedItem as TreeViewItem)?.Tag as CommandEntry;
+
+    void CommandFilter_TextChanged(object sender, TextChangedEventArgs e) => RefreshCommands();
+
+    void CommandTree_Click(object sender, MouseButtonEventArgs e)
+    {
+        // Only a click on a command (not on a folder or its expander arrow) inserts it.
+        var item = FindAncestor<TreeViewItem>(e.OriginalSource as DependencyObject);
+        if (item?.Tag is CommandEntry c) InsertCommand(c, run: false);
+    }
+
+    void InsertCommand(CommandEntry c, bool run)
+    {
+        var t = ActiveTerminal;
+        if (t == null || t.State != TabState.Connected)
+        {
+            // No connected terminal: copy instead, so the click is still useful.
+            Clipboard.SetText(c.Command);
+            ShowStatusTip(Loc.T("Cmd_CopiedNoTerminal"));
+            return;
+        }
+        t.SendText(run ? c.Command + "\r" : c.Command);
+    }
+
+    void ShowStatusTip(string text)
+    {
+        var tip = new ToolTip { Content = text, PlacementTarget = CommandTree, Placement = System.Windows.Controls.Primitives.PlacementMode.Top, IsOpen = true };
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        timer.Tick += (_, _) => { tip.IsOpen = false; timer.Stop(); };
+        timer.Start();
+    }
+
+    void CommandMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        bool has = SelectedCommand != null;
+        foreach (var mi in CommandMenu.Items.OfType<MenuItem>().Take(5)) mi.IsEnabled = has;
+    }
+
+    void CommandInsert_Click(object sender, RoutedEventArgs e) { if (SelectedCommand is { } c) InsertCommand(c, false); }
+    void CommandRun_Click(object sender, RoutedEventArgs e) { if (SelectedCommand is { } c) InsertCommand(c, true); }
+    void CommandCopy_Click(object sender, RoutedEventArgs e) { if (SelectedCommand is { } c) Clipboard.SetText(c.Command); }
+
+    void NewCommand_Click(object sender, RoutedEventArgs e)
+    {
+        var entry = new CommandEntry();
+        if (CommandTree.SelectedItem is TreeViewItem { Tag: string g }) entry.Group = g;
+        else if (SelectedCommand is { } cur) entry.Group = cur.Group;
+        var d = new CommandDialog(entry) { Owner = this };
+        if (d.ShowDialog() != true) return;
+        AppData.Commands.Add(d.Result);
+        AppData.SaveCommands();
+        RefreshCommands();
+    }
+
+    void CommandEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedCommand is not { } c) return;
+        var d = new CommandDialog(c) { Owner = this };
+        if (d.ShowDialog() != true) return;
+        var i = AppData.Commands.FindIndex(x => x.Id == c.Id);
+        if (i >= 0) AppData.Commands[i] = d.Result;
+        AppData.SaveCommands();
+        RefreshCommands();
+    }
+
+    void CommandDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedCommand is not { } c) return;
+        if (MessageBox.Show(this, Loc.T("Confirm_DeleteCommand", c.Title), "SshDeck",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        AppData.Commands.RemoveAll(x => x.Id == c.Id);
+        AppData.SaveCommands();
+        RefreshCommands();
+    }
+
+    // ================= Toolbar =================
+
+    void FontMinus_Click(object sender, RoutedEventArgs e) => ChangeFont(-1);
+    void FontPlus_Click(object sender, RoutedEventArgs e) => ChangeFont(+1);
+
+    void Files_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveTerminal is { } t) t.ToggleFiles();
+        else MessageBox.Show(this, Loc.T("Files_NoTab"), "SFTP", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    void ChangeFont(int delta)
+    {
+        var s = AppData.Settings;
+        s.FontSize = Math.Clamp(s.FontSize + delta, 8, 32);
+        foreach (var t in Tabs.Items.OfType<TabItem>().Select(i => i.Content).OfType<TerminalView>())
+            t.SetFontSize(s.FontSize);
+        AppData.SaveSettings();
+    }
+
+    void LangBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingLang || LangBox.SelectedValue is not string code) return;
+        Loc.Apply(code);
+        AppData.Settings.Language = code;
+        AppData.SaveSettings();
+        if (BuiltInCommands.Relocalize(AppData.Commands)) AppData.SaveCommands();
+        RefreshCommands();
+        _loadingLang = true;
+        FillThemeBox(); // theme names are translated too
+        _loadingLang = false;
+    }
+
+    void FillThemeBox()
+    {
+        ThemeBox.ItemsSource = Theme.Modes.Select(m => new { Code = m, Name = Loc.T("Theme_" + m) }).ToList();
+        ThemeBox.SelectedValue = Theme.Current;
+    }
+
+    void ThemeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingLang || ThemeBox.SelectedValue is not string mode || mode == Theme.Current) return;
+        Theme.Apply(mode);
+        AppData.Settings.Theme = mode;
+        AppData.SaveSettings();
+    }
+
+    void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+    {
+        System.IO.Directory.CreateDirectory(Storage.DataDir);
+        Process.Start(new ProcessStartInfo("explorer.exe", Storage.DataDir) { UseShellExecute = true });
+    }
+
+    void About_Click(object sender, RoutedEventArgs e)
+    {
+        MessageBox.Show(this, Title + "\n\n" + Loc.T("About_Text"), Loc.T("Tb_About"), MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    // ================= Window =================
+
+    void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        var open = Tabs.Items.OfType<TabItem>().Select(t => t.Content).OfType<TerminalView>().ToList();
+        int connected = open.Count(v => v.State == TabState.Connected);
+        if (connected > 0 && MessageBox.Show(this, Loc.T("Confirm_Exit", connected), "SshDeck",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        var st = AppData.Settings;
+        st.WindowMaximized = WindowState == WindowState.Maximized;
+        var b = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+        st.WindowWidth = b.Width;
+        st.WindowHeight = b.Height;
+        st.LeftPanelWidth = LeftCol.ActualWidth;
+        st.RightPanelWidth = RightCol.ActualWidth;
+        try { AppData.SaveSettings(); } catch { }
+
+        foreach (var v in open) v.Dispose();
+    }
+
+    static T? FindAncestor<T>(DependencyObject? d) where T : DependencyObject
+    {
+        while (d != null && d is not T)
+            d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+        return d as T;
+    }
+}
