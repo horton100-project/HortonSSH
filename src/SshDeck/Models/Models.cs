@@ -225,4 +225,10 @@ public sealed class AppSettings
     public DateTime? LastBackupAt { get; set; }
     public bool BackupPending { get; set; }
     public string? BackupLastHash { get; set; }
+
+    /// <summary>Look for a new version on GitHub at start (at most once a day).</summary>
+    public bool UpdateCheck { get; set; } = true;
+    public DateTime? LastUpdateCheck { get; set; }
+    /// <summary>Version the user chose to skip ("0.2.1"); not offered again.</summary>
+    public string? SkippedVersion { get; set; }
 }

@@ -364,4 +364,17 @@
     <sys:String x:Key="Bk_Restored" xml:space="preserve">Backup restored: {0}</sys:String>
     <sys:String x:Key="Bk_RestoreFailed" xml:space="preserve">Restore failed: {0}</sys:String>
     <sys:String x:Key="Bk_FirstAsk" xml:space="preserve">From now on Horton SSH makes a backup of your sessions, commands and host keys after every important change (the last 7 are kept).&#x0a;&#x0a;Do you want to choose your own folder for the backups (e.g. OneDrive or a network drive)?&#x0a;&#x0a;Yes: choose a folder&#x0a;No: default location: {0}&#x0a;&#x0a;You can change or turn this off later in Tools → Backup.</sys:String>
+    <sys:String x:Key="Upd_MenuCheck" xml:space="preserve">Check for updates…</sys:String>
+    <sys:String x:Key="Upd_MenuAuto" xml:space="preserve">Check for updates automatically</sys:String>
+    <sys:String x:Key="Upd_Available" xml:space="preserve">A new version is available: Horton SSH {0} (now: {1})</sys:String>
+    <sys:String x:Key="Upd_Install" xml:space="preserve">Update</sys:String>
+    <sys:String x:Key="Upd_WhatsNew" xml:space="preserve">What's new?</sys:String>
+    <sys:String x:Key="Upd_Later" xml:space="preserve">Later</sys:String>
+    <sys:String x:Key="Upd_Skip" xml:space="preserve">Skip this version</sys:String>
+    <sys:String x:Key="Upd_Downloading" xml:space="preserve">Downloading version {0}… {1}%</sys:String>
+    <sys:String x:Key="Upd_Ready" xml:space="preserve">Version {0} downloaded.</sys:String>
+    <sys:String x:Key="Upd_Restart" xml:space="preserve">Horton SSH {0} has been downloaded and checked. The program restarts now.&#x0a;&#x0a;If you do not exit (because of open connections), the new version starts next time.</sys:String>
+    <sys:String x:Key="Upd_UpToDate" xml:space="preserve">This is the latest version ({0}).</sys:String>
+    <sys:String x:Key="Upd_CheckFailed" xml:space="preserve">Could not check for a new version.&#x0a;&#x0a;{0}</sys:String>
+    <sys:String x:Key="Upd_Failed" xml:space="preserve">The update failed:&#x0a;{0}&#x0a;&#x0a;The download page opens in your browser, you can download it from there by hand.</sys:String>
 </ResourceDictionary>

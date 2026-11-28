@@ -364,4 +364,17 @@
     <sys:String x:Key="Bk_Restored" xml:space="preserve">A biztonsági mentés visszaállítva: {0}</sys:String>
     <sys:String x:Key="Bk_RestoreFailed" xml:space="preserve">A visszaállítás nem sikerült: {0}</sys:String>
     <sys:String x:Key="Bk_FirstAsk" xml:space="preserve">A Horton SSH mostantól minden fontos változás után biztonsági mentést készít a kapcsolatokról, parancsokról és szerverkulcsokról (az utolsó 7 marad meg).&#x0a;&#x0a;Szeretnél saját mappát választani a mentéseknek (például OneDrive vagy hálózati meghajtó)?&#x0a;&#x0a;Igen: mappa választása&#x0a;Nem: alapértelmezett hely: {0}&#x0a;&#x0a;Ez később az Eszközök → Biztonsági mentés menüben módosítható vagy kikapcsolható.</sys:String>
+    <sys:String x:Key="Upd_MenuCheck" xml:space="preserve">Frissítések keresése…</sys:String>
+    <sys:String x:Key="Upd_MenuAuto" xml:space="preserve">Frissítések automatikus keresése</sys:String>
+    <sys:String x:Key="Upd_Available" xml:space="preserve">Új verzió érhető el: Horton SSH {0} (most: {1})</sys:String>
+    <sys:String x:Key="Upd_Install" xml:space="preserve">Frissítés</sys:String>
+    <sys:String x:Key="Upd_WhatsNew" xml:space="preserve">Mi új?</sys:String>
+    <sys:String x:Key="Upd_Later" xml:space="preserve">Később</sys:String>
+    <sys:String x:Key="Upd_Skip" xml:space="preserve">Ezt kihagyom</sys:String>
+    <sys:String x:Key="Upd_Downloading" xml:space="preserve">A {0} verzió letöltése… {1}%</sys:String>
+    <sys:String x:Key="Upd_Ready" xml:space="preserve">A {0} verzió letöltve.</sys:String>
+    <sys:String x:Key="Upd_Restart" xml:space="preserve">A Horton SSH {0} letöltve és ellenőrizve. A program most újraindul.&#x0a;&#x0a;Ha nyitott kapcsolatok miatt nem lépsz ki, az új verzió a következő indításkor indul.</sys:String>
+    <sys:String x:Key="Upd_UpToDate" xml:space="preserve">Ez a legújabb verzió ({0}).</sys:String>
+    <sys:String x:Key="Upd_CheckFailed" xml:space="preserve">Nem sikerült megnézni, van-e új verzió.&#x0a;&#x0a;{0}</sys:String>
+    <sys:String x:Key="Upd_Failed" xml:space="preserve">A frissítés nem sikerült:&#x0a;{0}&#x0a;&#x0a;A letöltési oldalt megnyitom a böngészőben, onnan kézzel is letöltheted.</sys:String>
 </ResourceDictionary>

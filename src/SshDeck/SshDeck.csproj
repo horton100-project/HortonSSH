@@ -11,7 +11,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RootNamespace>SshDeck</RootNamespace>
     <AssemblyName>HortonSSH</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>Horton SSH</Product>
     <ApplicationIcon>Assets\HortonSSH.ico</ApplicationIcon>
     <Description>SSH session manager with tabbed terminals and a pinned command panel</Description>

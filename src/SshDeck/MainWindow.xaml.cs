@@ -37,6 +37,8 @@ public partial class MainWindow : Window
         RefreshCommands();
         Closing += MainWindow_Closing;
         Loaded += (_, _) => { if (!AppData.Settings.BackupFolderAsked) AskBackupFolderFirstTime(); };
+        MiUpdAuto.IsChecked = AppData.Settings.UpdateCheck;
+        ContentRendered += async (_, _) => { if (Updater.AutoCheckDue) await CheckUpdatesAsync(manual: false); };
     }
 
     // ================= Sessions (left) =================
@@ -1148,6 +1150,94 @@ public partial class MainWindow : Window
     void About_Click(object sender, RoutedEventArgs e)
     {
         MessageBox.Show(this, Title + "\n\n" + Loc.T("About_Text"), Loc.T("Tb_About"), MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    // ================= Updates =================
+
+    Updater.Release? _update;
+    bool _updating;
+
+    async void UpdCheck_Click(object sender, RoutedEventArgs e) => await CheckUpdatesAsync(manual: true);
+
+    void MiUpdAuto_Click(object sender, RoutedEventArgs e)
+    {
+        AppData.Settings.UpdateCheck = MiUpdAuto.IsChecked;
+        AppData.SaveSettings();
+    }
+
+    /// <summary>Automatic check: silent on errors and when there is nothing new. Manual: always answers.</summary>
+    async Task CheckUpdatesAsync(bool manual)
+    {
+        if (_updating) return;
+        Updater.Release? r;
+        try { r = await Updater.GetLatestAsync(); }
+        catch (Exception ex)
+        {
+            if (manual) MessageBox.Show(this, Loc.T("Upd_CheckFailed", ex.Message), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        AppData.Settings.LastUpdateCheck = DateTime.Now;
+        AppData.SaveSettings();
+
+        if (r == null || !Updater.IsNewer(r))
+        {
+            if (manual) MessageBox.Show(this, Loc.T("Upd_UpToDate", Updater.Current.ToString(3)), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (!manual && AppData.Settings.SkippedVersion == r.Version.ToString(3)) return;
+        ShowUpdate(r);
+    }
+
+    void ShowUpdate(Updater.Release r)
+    {
+        _update = r;
+        UpdText.Text = Loc.T("Upd_Available", r.Version.ToString(3), Updater.Current.ToString(3));
+        UpdButtons.IsEnabled = true;
+        UpdBanner.Visibility = Visibility.Visible;
+    }
+
+    void UpdWhatsNew_Click(object sender, RoutedEventArgs e) => Updater.OpenPage(_update?.PageUrl ?? Updater.ReleasesPage);
+
+    void UpdLater_Click(object sender, RoutedEventArgs e) => UpdBanner.Visibility = Visibility.Collapsed;
+
+    void UpdSkip_Click(object sender, RoutedEventArgs e)
+    {
+        if (_update != null)
+        {
+            AppData.Settings.SkippedVersion = _update.Version.ToString(3);
+            AppData.SaveSettings();
+        }
+        UpdBanner.Visibility = Visibility.Collapsed;
+    }
+
+    async void UpdInstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (_update is not { } r || _updating) return;
+        _updating = true;
+        UpdButtons.IsEnabled = false;
+        try
+        {
+            var progress = new Progress<int>(p => UpdText.Text = Loc.T("Upd_Downloading", r.Version.ToString(3), p));
+            UpdText.Text = Loc.T("Upd_Downloading", r.Version.ToString(3), 0);
+            await Updater.InstallAsync(r, progress);
+        }
+        catch (Exception ex)
+        {
+            _updating = false;
+            UpdButtons.IsEnabled = true;
+            UpdText.Text = Loc.T("Upd_Available", r.Version.ToString(3), Updater.Current.ToString(3));
+            MessageBox.Show(this, Loc.T("Upd_Failed", ex.Message), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+            Updater.OpenPage(r.PageUrl);
+            return;
+        }
+
+        // The new exe is in place. Restart (the exit question still protects open connections).
+        UpdText.Text = Loc.T("Upd_Ready", r.Version.ToString(3));
+        MessageBox.Show(this, Loc.T("Upd_Restart", r.Version.ToString(3)), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Information);
+        _restartAfterClose = true;
+        Close();
+        _restartAfterClose = false; // closing was cancelled: the new version starts next time
+        UpdBanner.Visibility = Visibility.Collapsed;
     }
 
     // ================= Window =================

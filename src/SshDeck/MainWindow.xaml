@@ -46,9 +46,26 @@
             </MenuItem>
             <MenuItem Header="{DynamicResource Mn_Help}">
                 <MenuItem Header="{DynamicResource Mn_Shortcuts}" Click="Shortcuts_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Upd_MenuCheck}" Click="UpdCheck_Click"/>
+                <MenuItem x:Name="MiUpdAuto" Header="{DynamicResource Upd_MenuAuto}" IsCheckable="True" Click="MiUpdAuto_Click"/>
+                <Separator/>
                 <MenuItem Header="{DynamicResource Tb_About}" Click="About_Click"/>
             </MenuItem>
         </Menu>
+
+        <!-- New version available -->
+        <Border x:Name="UpdBanner" DockPanel.Dock="Top" Background="#4D7992" Padding="10,5" Visibility="Collapsed">
+            <DockPanel>
+                <StackPanel x:Name="UpdButtons" DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="UpdInstallBtn" Content="{DynamicResource Upd_Install}" Click="UpdInstall_Click" Padding="10,2" Margin="8,0,0,0"/>
+                    <Button Content="{DynamicResource Upd_WhatsNew}" Click="UpdWhatsNew_Click" Padding="10,2" Margin="6,0,0,0"/>
+                    <Button Content="{DynamicResource Upd_Later}" Click="UpdLater_Click" Padding="10,2" Margin="6,0,0,0"/>
+                    <Button Content="{DynamicResource Upd_Skip}" Click="UpdSkip_Click" Padding="10,2" Margin="6,0,0,0"/>
+                </StackPanel>
+                <TextBlock x:Name="UpdText" Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+        </Border>
 
         <!-- Toolbar: only the everyday buttons -->
         <Border DockPanel.Dock="Top" Background="Transparent" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="6,4">

@@ -19,6 +19,7 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandled;
 
+        Updater.CleanupOld();          // the previous exe left by an update
         AppInfo.MigrateFromOldName();   // SshDeck -> Horton SSH, once
         AppData.LoadSettings();
         Theme.Apply(AppData.Settings.Theme);
