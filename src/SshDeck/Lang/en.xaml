@@ -310,7 +310,7 @@
     <sys:String x:Key="Mn_FontSmaller" xml:space="preserve">Smaller font</sys:String>
     <sys:String x:Key="Mn_Language" xml:space="preserve">Language</sys:String>
     <sys:String x:Key="Mn_Shortcuts" xml:space="preserve">Keyboard shortcuts</sys:String>
-    <sys:String x:Key="Shortcuts_Text" xml:space="preserve">Tabs&#x0a;  Ctrl+Tab / Ctrl+Shift+Tab – next / previous tab (also Ctrl+PageDown / PageUp)&#x0a;  Ctrl+Shift+1…9 – go to that tab&#x0a;  Ctrl+Shift+W – close tab&#x0a;  Ctrl+Shift+PageUp / PageDown – move tab left / right (or drag the tab)&#x0a;  Ctrl+Shift+D – new tab for the same machine&#x0a;  Ctrl+Shift+R – reconnect&#x0a;&#x0a;Sessions&#x0a;  Ctrl+Shift+T – quick connect&#x0a;  Ctrl+Shift+N – new session&#x0a;&#x0a;Terminal&#x0a;  Ctrl+Shift+F – search&#x0a;  Ctrl+Shift+B – type into several tabs on/off&#x0a;  Ctrl+Shift+E – file panel (SFTP)&#x0a;  Ctrl+Shift+C / Ctrl+Shift+V – copy / paste (selecting copies, right click pastes)&#x0a;  Ctrl + mouse wheel – font size&#x0a;&#x0a;Plain Ctrl+W, Ctrl+T etc. stay with the terminal (e.g. in bash Ctrl+W deletes the previous word).</sys:String>
+    <sys:String x:Key="Shortcuts_Text" xml:space="preserve">Tabs&#x0a;  Ctrl+Tab / Ctrl+Shift+Tab – next / previous tab (also Ctrl+PageDown / PageUp)&#x0a;  Ctrl+Shift+1…9 – go to that tab&#x0a;  Ctrl+Shift+W – close tab&#x0a;  Ctrl+Shift+PageUp / PageDown – move tab left / right (or drag the tab)&#x0a;  Ctrl+Shift+D – new tab for the same machine&#x0a;  Ctrl+Shift+S – split right (Ctrl+Shift+W closes the active half)&#x0a;  Ctrl+Shift+R – reconnect&#x0a;&#x0a;Sessions&#x0a;  Ctrl+Shift+T – quick connect&#x0a;  Ctrl+Shift+N – new session&#x0a;&#x0a;Terminal&#x0a;  Ctrl+Shift+F – search&#x0a;  Ctrl+Shift+B – type into several tabs on/off&#x0a;  Ctrl+Shift+E – file panel (SFTP)&#x0a;  Ctrl+Shift+C / Ctrl+Shift+V – copy / paste (selecting copies, right click pastes)&#x0a;  Ctrl + mouse wheel – font size&#x0a;&#x0a;Plain Ctrl+W, Ctrl+T etc. stay with the terminal (e.g. in bash Ctrl+W deletes the previous word).</sys:String>
     <sys:String x:Key="Tab_Rename" xml:space="preserve">Rename tab</sys:String>
     <sys:String x:Key="Tab_RenamePrompt" xml:space="preserve">New name of the tab (this tab only; empty = the session name):</sys:String>
     <sys:String x:Key="Tab_Color" xml:space="preserve">Tab color</sys:String>
@@ -323,4 +323,12 @@
     <sys:String x:Key="Tab_ColorGreen" xml:space="preserve">Green (test)</sys:String>
     <sys:String x:Key="Tab_ColorBlue" xml:space="preserve">Blue</sys:String>
     <sys:String x:Key="Tab_ColorPurple" xml:space="preserve">Purple</sys:String>
+    <sys:String x:Key="Split_Right" xml:space="preserve">Split right</sys:String>
+    <sys:String x:Key="Split_Down" xml:space="preserve">Split down</sys:String>
+    <sys:String x:Key="Split_Other" xml:space="preserve">Split with another machine</sys:String>
+    <sys:String x:Key="Split_Close" xml:space="preserve">Close split</sys:String>
+    <sys:String x:Key="Err_LogHint" xml:space="preserve">Details are in error.log in the data folder (Tools → Data folder).</sys:String>
+    <sys:String x:Key="Pane_Favorites" xml:space="preserve">Favorites</sys:String>
+    <sys:String x:Key="Pane_Recent" xml:space="preserve">Recent</sys:String>
+    <sys:String x:Key="Menu_Favorite" xml:space="preserve">Favorite ⭐</sys:String>
 </ResourceDictionary>

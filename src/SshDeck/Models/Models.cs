@@ -52,6 +52,12 @@ public sealed class SessionEntry
     /// <summary>Color mark on the tab and in the list (e.g. red = production). Hex like "#E53935"; null = none.</summary>
     public string? TabColor { get; set; }
 
+    /// <summary>Shown in the "Favorites" group at the top of the list.</summary>
+    public bool Favorite { get; set; }
+
+    /// <summary>When a tab was last opened for this session ("Recent" group).</summary>
+    public DateTime? LastUsed { get; set; }
+
     // Proxy for the connection from this PC (to the first jump host, or to the server when there is none).
     public ProxyKind ProxyType { get; set; } = ProxyKind.None;
     public string ProxyHost { get; set; } = "";

@@ -23,6 +23,10 @@
                 <MenuItem x:Name="MiLog" Header="{DynamicResource Menu_Log}" IsCheckable="True" Click="MiLog_Click"/>
                 <MenuItem x:Name="MiReconnect" Header="{DynamicResource Menu_Reconnect}" InputGestureText="Ctrl+Shift+R" Click="MiReconnect_Click"/>
                 <Separator/>
+                <MenuItem x:Name="MiSplitRight" Header="{DynamicResource Split_Right}" InputGestureText="Ctrl+Shift+S" Click="MiSplitRight_Click"/>
+                <MenuItem x:Name="MiSplitDown" Header="{DynamicResource Split_Down}" Click="MiSplitDown_Click"/>
+                <MenuItem x:Name="MiSplitClose" Header="{DynamicResource Split_Close}" Click="MiSplitClose_Click"/>
+                <Separator/>
                 <MenuItem Header="{DynamicResource Mn_FontBigger}" InputGestureText="Ctrl+görgő ↑" Click="FontPlus_Click"/>
                 <MenuItem Header="{DynamicResource Mn_FontSmaller}" InputGestureText="Ctrl+görgő ↓" Click="FontMinus_Click"/>
             </MenuItem>
@@ -82,6 +86,7 @@
                     <TreeView.ContextMenu>
                         <ContextMenu x:Name="SessionMenu" Opened="SessionMenu_Opened">
                             <MenuItem Header="{DynamicResource Menu_Connect}" Click="SessionConnect_Click" FontWeight="Bold"/>
+                            <MenuItem x:Name="MiFavorite" Header="{DynamicResource Menu_Favorite}" IsCheckable="True" Click="SessionFavorite_Click"/>
                             <Separator/>
                             <MenuItem Header="{DynamicResource Menu_Edit}" Click="SessionEdit_Click"/>
                             <MenuItem Header="{DynamicResource Menu_Duplicate}" Click="SessionDuplicate_Click"/>

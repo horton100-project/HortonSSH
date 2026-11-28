@@ -47,6 +47,10 @@ public partial class App : Application
         w.Show();
     }
 
+    string? _lastError;
+    DateTime _lastErrorAt;
+    bool _showingError;
+
     void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         try
@@ -55,7 +59,15 @@ public partial class App : Application
             File.AppendAllText(Path.Combine(Storage.DataDir, "error.log"), $"[{DateTime.Now:s}] {e.Exception}\n\n");
         }
         catch { }
-        MessageBox.Show(e.Exception.Message, "SshDeck – error", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
+
+        // The same error repeating (e.g. on every redraw) must not flood the screen with windows.
+        var msg = e.Exception.Message;
+        if (_showingError || (msg == _lastError && DateTime.Now - _lastErrorAt < TimeSpan.FromSeconds(10))) return;
+        _lastError = msg;
+        _lastErrorAt = DateTime.Now;
+        _showingError = true;
+        try { MessageBox.Show(msg + "\n\n" + Loc.T("Err_LogHint"), "SshDeck – error", MessageBoxButton.OK, MessageBoxImage.Error); }
+        finally { _showingError = false; }
     }
 }

@@ -65,7 +65,10 @@ public sealed class TerminalView : Grid, IDisposable
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 200 });
         ColumnDefinitions.Add(_splitCol);
         ColumnDefinitions.Add(_filesCol);
-        Children.Add(_web);
+        _area.Children.Add(_web);       // the terminal (and the split pane, if any) live in _area
+        Children.Add(_area);
+        _focusedPane = this;
+        Focused += () => SetFocusedPane(this);
         SetColumn(_splitter, 1);
         Children.Add(_splitter);
         SetWebBackground();
@@ -89,6 +92,7 @@ public sealed class TerminalView : Grid, IDisposable
         PostJson(new { t = "theme", dark = sch.Dark, theme = sch.Colors });
         PostJson(new { t = "font", size = st.FontSize, family = st.TerminalFont });
         PostJson(new { t = "cursor", style = st.CursorStyle, blink = st.CursorBlink });
+        _pane?.ApplyAppearance();
     }
 
     Window? Owner => Window.GetWindow(this) ?? Application.Current.MainWindow;
@@ -167,6 +171,10 @@ public sealed class TerminalView : Grid, IDisposable
                     _conn?.Send(text);
                     UserInput?.Invoke(this, text);
                 }
+                break;
+
+            case "focused":
+                Focused?.Invoke();
                 break;
 
             case "key":
@@ -725,7 +733,173 @@ public sealed class TerminalView : Grid, IDisposable
         if (State == TabState.Connected) _conn?.Send(text);
     }
 
-    public void SetFontSize(int size) => PostJson(new { t = "font", size });
+    public void SetFontSize(int size)
+    {
+        PostJson(new { t = "font", size });
+        _pane?.SetFontSize(size);
+    }
+
+    // ---------- split view: a second terminal in the same tab ----------
+
+    readonly Grid _area = new();
+    TerminalView? _pane;
+    DockPanel? _paneWrap;
+    GridSplitter? _paneSplitter;
+    Border? _titleMain, _titlePane;
+    TerminalView _focusedPane;
+    // Frozen: static brushes may be created on any thread (e.g. the SSH output thread) and must be usable on the UI thread.
+    static readonly System.Windows.Media.Brush ActiveTitle = Frozen(System.Windows.Media.Color.FromArgb(0x66, 0x3B, 0x8E, 0xEA));
+
+    static System.Windows.Media.Brush Frozen(System.Windows.Media.Color c)
+    {
+        var b = new System.Windows.Media.SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
+
+    /// <summary>True for the second terminal of a split tab (it cannot be split again).</summary>
+    public bool IsPane { get; init; }
+
+    public TerminalView? Pane => _pane;
+
+    /// <summary>The terminal of this tab that has (last had) the focus: this one or the split pane.</summary>
+    public TerminalView FocusedPane => _pane != null ? _focusedPane : this;
+
+    /// <summary>The terminal page got the keyboard focus.</summary>
+    public event Action? Focused;
+
+    /// <summary>The focus moved between the two halves of a split tab.</summary>
+    public event Action? FocusedPaneChanged;
+
+    /// <summary>A split pane was created: the main window wires its events (shortcuts).</summary>
+    public event Action<TerminalView>? PaneCreated;
+
+    public void Split(SessionEntry session, bool vertical)
+    {
+        if (IsPane || _pane != null || _disposed) return;
+        var pane = new TerminalView(session) { IsPane = true };
+        _pane = pane;
+        _titleMain = MakeTitle(Session.Name, null);
+        _titlePane = MakeTitle(session.Name, () => CloseSplit(ask: true));
+        _paneWrap = new DockPanel();
+        DockPanel.SetDock(_titlePane, Dock.Top);
+        _paneWrap.Children.Add(_titlePane);
+        _paneWrap.Children.Add(pane);
+        _paneSplitter = new GridSplitter
+        {
+            Background = System.Windows.Media.Brushes.Transparent,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            ResizeBehavior = GridResizeBehavior.PreviousAndNext
+        };
+
+        _area.RowDefinitions.Clear();
+        _area.ColumnDefinitions.Clear();
+        if (!vertical)
+        {
+            // [title | web] | splitter | [pane]
+            _area.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            _area.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            _area.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 150 });
+            _area.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
+            _area.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 150 });
+            Place(_titleMain, 0, 0);
+            Place(_web, 1, 0);
+            Place(_paneSplitter, 0, 1, rowSpan: 2);
+            Place(_paneWrap, 0, 2, rowSpan: 2);
+            _paneSplitter.ResizeDirection = GridResizeDirection.Columns;
+        }
+        else
+        {
+            // title / web / splitter / [pane]
+            _area.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            _area.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 80 });
+            _area.RowDefinitions.Add(new RowDefinition { Height = new GridLength(5) });
+            _area.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 80 });
+            Place(_titleMain, 0, 0);
+            Place(_web, 1, 0);
+            Place(_paneSplitter, 2, 0);
+            Place(_paneWrap, 3, 0);
+            _paneSplitter.ResizeDirection = GridResizeDirection.Rows;
+        }
+        _area.Children.Add(_titleMain);
+        _area.Children.Add(_paneSplitter);
+        _area.Children.Add(_paneWrap);
+
+        pane.Focused += () => SetFocusedPane(pane);
+        PaneCreated?.Invoke(pane);
+        SetFocusedPane(pane);
+        _ = InitPaneAsync(pane);
+    }
+
+    async Task InitPaneAsync(TerminalView pane)
+    {
+        try { await pane.InitAsync(); }
+        catch (Exception ex)
+        {
+            CloseSplit(ask: false);
+            MessageBox.Show(Owner ?? Application.Current.MainWindow!, Loc.T("Err_WebView2") + "\n\n" + ex.Message, "SshDeck");
+        }
+    }
+
+    void Place(UIElement el, int row, int col, int rowSpan = 1)
+    {
+        Grid.SetRow(el, row);
+        Grid.SetColumn(el, col);
+        Grid.SetRowSpan(el, rowSpan);
+    }
+
+    static Border MakeTitle(string text, Action? onClose)
+    {
+        var dp = new DockPanel();
+        if (onClose != null)
+        {
+            var x = new Button
+            {
+                Content = "✕", FontSize = 10, Padding = new Thickness(4, 0, 4, 0), Margin = new Thickness(6, 0, 0, 0),
+                Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0),
+                ToolTip = Loc.T("Split_Close")
+            };
+            x.Click += (_, _) => onClose();
+            DockPanel.SetDock(x, Dock.Right);
+            dp.Children.Add(x);
+        }
+        dp.Children.Add(new TextBlock { Text = text, FontSize = 11, VerticalAlignment = VerticalAlignment.Center });
+        return new Border { Child = dp, Padding = new Thickness(6, 1, 2, 1), CornerRadius = new CornerRadius(3) };
+    }
+
+    void SetFocusedPane(TerminalView v)
+    {
+        if (_pane == null) { _focusedPane = this; return; }
+        bool changed = !ReferenceEquals(_focusedPane, v);
+        _focusedPane = v;
+        if (_titleMain != null) _titleMain.Background = ReferenceEquals(v, this) ? ActiveTitle : System.Windows.Media.Brushes.Transparent;
+        if (_titlePane != null) _titlePane.Background = ReferenceEquals(v, _pane) ? ActiveTitle : System.Windows.Media.Brushes.Transparent;
+        if (changed) FocusedPaneChanged?.Invoke();
+    }
+
+    /// <summary>Closes the second terminal of the tab.</summary>
+    public void CloseSplit(bool ask)
+    {
+        var p = _pane;
+        if (p == null) return;
+        if (ask && p.State == TabState.Connected &&
+            MessageBox.Show(Owner ?? Application.Current.MainWindow!, Loc.T("Confirm_CloseTab", p.Session.Name), "SshDeck",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
+            return;
+        _pane = null;
+        _area.Children.Remove(_paneWrap);
+        _area.Children.Remove(_paneSplitter);
+        _area.Children.Remove(_titleMain);
+        p.Dispose();
+        _paneWrap = null; _paneSplitter = null; _titleMain = null; _titlePane = null;
+        _area.RowDefinitions.Clear();
+        _area.ColumnDefinitions.Clear();
+        Place(_web, 0, 0);
+        _focusedPane = this;
+        FocusedPaneChanged?.Invoke();
+        Focus();
+    }
 
     public new void Focus()
     {
@@ -748,6 +922,7 @@ public sealed class TerminalView : Grid, IDisposable
         StopLog();
         Theme.Changed -= OnThemeChanged;
         _files?.Dispose();
+        _pane?.Dispose();
         _creds = null;
         _conn?.Dispose();
         _conn = null;

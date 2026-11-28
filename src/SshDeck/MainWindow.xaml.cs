@@ -47,6 +47,39 @@ public partial class MainWindow : Window
             .Where(i => !i.IsExpanded).Select(i => i.Tag as string).ToHashSet();
 
         SessionTree.Items.Clear();
+
+        TreeViewItem MakeItem(SessionEntry s) => new()
+        {
+            Header = SessionHeader(s),
+            Tag = s,
+            ToolTip = s.Address
+                      + JumpTip(s)
+                      + string.Concat(s.Tunnels.Select(t => "\n⇄ " + t))
+                      + (s.Notes != null ? "\n" + s.Notes : "")
+        };
+
+        // Shortcut groups on top (not while filtering, to avoid double hits)
+        void AddShortcutGroup(string tag, string title, IEnumerable<SessionEntry> items)
+        {
+            var l = items.ToList();
+            if (l.Count == 0) return;
+            var gi = new TreeViewItem
+            {
+                Header = new TextBlock { Text = title, FontWeight = FontWeights.SemiBold },
+                Tag = tag,
+                IsExpanded = !collapsed.Contains(tag)
+            };
+            foreach (var s in l) gi.Items.Add(MakeItem(s));
+            SessionTree.Items.Add(gi);
+        }
+        if (filter.Length == 0)
+        {
+            AddShortcutGroup("\u0001fav", "⭐ " + Loc.T("Pane_Favorites"),
+                AppData.Sessions.Where(s => s.Favorite).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase));
+            AddShortcutGroup("\u0001recent", "🕘 " + Loc.T("Pane_Recent"),
+                AppData.Sessions.Where(s => s.LastUsed != null).OrderByDescending(s => s.LastUsed).Take(5));
+        }
+
         var list = AppData.Sessions
             .Where(s => filter.Length == 0
                         || s.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
@@ -69,17 +102,7 @@ public partial class MainWindow : Window
                 parent = gi;
             }
             foreach (var s in g)
-            {
-                parent.Items.Add(new TreeViewItem
-                {
-                    Header = SessionHeader(s),
-                    Tag = s,
-                    ToolTip = s.Address
-                              + JumpTip(s)
-                              + string.Concat(s.Tunnels.Select(t => "\n⇄ " + t))
-                              + (s.Notes != null ? "\n" + s.Notes : "")
-                });
-            }
+                parent.Items.Add(MakeItem(s));
         }
     }
 
@@ -106,7 +129,16 @@ public partial class MainWindow : Window
     void SessionMenu_Opened(object sender, RoutedEventArgs e)
     {
         bool has = SelectedSession != null;
-        foreach (var mi in SessionMenu.Items.OfType<MenuItem>().Take(4)) mi.IsEnabled = has;
+        foreach (var mi in SessionMenu.Items.OfType<MenuItem>().Take(5)) mi.IsEnabled = has;
+        MiFavorite.IsChecked = SelectedSession?.Favorite == true;
+    }
+
+    void SessionFavorite_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedSession is not { } s) return;
+        s.Favorite = !s.Favorite;
+        AppData.SaveSessions();
+        RefreshSessions();
     }
 
     void SessionConnect_Click(object sender, RoutedEventArgs e) { if (SelectedSession is { } s) OpenTab(s); }
@@ -140,6 +172,8 @@ public partial class MainWindow : Window
         if (SelectedSession is not { } s) return;
         var copy = s.Clone();
         copy.Id = Guid.NewGuid();
+        copy.LastUsed = null;
+        copy.Favorite = false;
         copy.Name = s.Name + " " + Loc.T("Copy_Suffix");
         var d = new SessionDialog(copy) { Owner = this };
         if (d.ShowDialog() != true) return;
@@ -329,6 +363,14 @@ public partial class MainWindow : Window
 
     async void OpenTab(SessionEntry s)
     {
+        if (AppData.Sessions.FirstOrDefault(x => x.Id == s.Id) is { } stored)
+        {
+            stored.LastUsed = DateTime.Now;
+            AppData.SaveSessions();
+            // later: OpenTab is often called from a click in the list itself
+            _ = Dispatcher.InvokeAsync(RefreshSessions, System.Windows.Threading.DispatcherPriority.Background);
+        }
+
         var view = new TerminalView(s);
         var dot = new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 6, 0), Fill = Brushes.Orange, VerticalAlignment = VerticalAlignment.Center };
         var close = new Button
@@ -399,6 +441,11 @@ public partial class MainWindow : Window
         };
         view.UserInput += MirrorInput;
         view.Shortcut += HandleShortcut;
+        view.PaneCreated += pane => pane.Shortcut += HandleShortcut;
+        view.FocusedPaneChanged += () =>
+        {
+            if (ReferenceEquals(Tabs.SelectedItem, tab) && CmdOnlyActive.IsChecked == true) RefreshCommands();
+        };
         view.BroadcastToggleRequested += () => SetBroadcast(!_broadcast);
         close.Click += (_, _) => CloseTab(tab);
         header.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) CloseTab(tab); };
@@ -443,7 +490,30 @@ public partial class MainWindow : Window
         miLeft.Click += (_, _) => MoveTab(tab, Tabs.Items.IndexOf(tab) - 1);
         var miRight = new MenuItem { Header = Loc.T("Tab_MoveRight"), InputGestureText = "Ctrl+Shift+PageDown" };
         miRight.Click += (_, _) => MoveTab(tab, Tabs.Items.IndexOf(tab) + 1);
+        var miSplitR = new MenuItem { Header = Loc.T("Split_Right"), InputGestureText = "Ctrl+Shift+S" };
+        miSplitR.Click += (_, _) => view.Split(view.Session, vertical: false);
+        var miSplitD = new MenuItem { Header = Loc.T("Split_Down") };
+        miSplitD.Click += (_, _) => view.Split(view.Session, vertical: true);
+        var miSplitOther = new MenuItem { Header = Loc.T("Split_Other") };
+        miSplitOther.Items.Add(new MenuItem()); // placeholder so the submenu arrow shows
+        miSplitOther.SubmenuOpened += (_, e) =>
+        {
+            if (!ReferenceEquals(e.OriginalSource, miSplitOther)) return;
+            miSplitOther.Items.Clear();
+            foreach (var other in AppData.Sessions.OrderBy(x => x.Group, StringComparer.CurrentCultureIgnoreCase)
+                                                  .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
+            {
+                var o = other;
+                var mi = new MenuItem { Header = (o.IsSerial ? "🔌 " : "🖥 ") + o.Name + (o.Group.Length > 0 ? $"   ({o.Group})" : "") };
+                mi.Click += (_, _) => view.Split(o, vertical: false);
+                miSplitOther.Items.Add(mi);
+            }
+        };
+        var miSplitClose = new MenuItem { Header = Loc.T("Split_Close") };
+        miSplitClose.Click += (_, _) => view.CloseSplit(ask: true);
         ctx.Items.Add(miRename); ctx.Items.Add(miColor); ctx.Items.Add(miLeft); ctx.Items.Add(miRight);
+        ctx.Items.Add(new Separator());
+        ctx.Items.Add(miSplitR); ctx.Items.Add(miSplitD); ctx.Items.Add(miSplitOther); ctx.Items.Add(miSplitClose);
         ctx.Items.Add(new Separator());
         ctx.Items.Add(miRe); ctx.Items.Add(miDup); ctx.Items.Add(miFiles); ctx.Items.Add(miSearch);
         var miSave = new MenuItem { Header = Loc.T("Menu_SaveSession") };
@@ -463,6 +533,9 @@ public partial class MainWindow : Window
         ctx.Items.Add(new Separator()); ctx.Items.Add(miClose);
         ctx.Opened += (_, _) =>
         {
+            bool split = view.Pane != null;
+            miSplitR.IsEnabled = miSplitD.IsEnabled = miSplitOther.IsEnabled = !split;
+            miSplitClose.Visibility = split ? Visibility.Visible : Visibility.Collapsed;
             miRe.IsEnabled = view.State == TabState.Disconnected;
             miBreak.IsEnabled = view.State == TabState.Connected;
             miSave.Visibility = AppData.Sessions.Any(x => x.Id == view.Session.Id) ? Visibility.Collapsed : Visibility.Visible;
@@ -523,7 +596,14 @@ public partial class MainWindow : Window
     // ================= Broadcast (typing into several tabs) =================
 
     bool _broadcast;
-    static readonly Brush BroadcastTabBrush = new SolidColorBrush(Color.FromArgb(0x60, 0xD3, 0x54, 0x00));
+    static readonly Brush BroadcastTabBrush = FrozenBrush(Color.FromArgb(0x60, 0xD3, 0x54, 0x00));
+
+    static Brush FrozenBrush(Color c)
+    {
+        var b = new SolidColorBrush(c);
+        b.Freeze(); // usable from any thread
+        return b;
+    }
 
     IEnumerable<(TabItem Tab, TerminalView View, CheckBox Box)> TabParts() =>
         Tabs.Items.OfType<TabItem>()
@@ -572,7 +652,11 @@ public partial class MainWindow : Window
                 view.SendMirrored(text);
     }
 
-    TerminalView? ActiveTerminal => (Tabs.SelectedItem as TabItem)?.Content as TerminalView;
+    /// <summary>The tab's main terminal (the one in TabItem.Content).</summary>
+    TerminalView? ActiveTab => (Tabs.SelectedItem as TabItem)?.Content as TerminalView;
+
+    /// <summary>The terminal that gets commands: in a split tab, the half that has the focus.</summary>
+    TerminalView? ActiveTerminal => ActiveTab?.FocusedPane;
 
     void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -836,7 +920,7 @@ public partial class MainWindow : Window
             k = key switch
             {
                 Key.W => "close", Key.T => "quick", Key.N => "new", Key.D => "dup",
-                Key.R => "reconnect", Key.E => "files", Key.F => "search", Key.B => "bcast",
+                Key.R => "reconnect", Key.E => "files", Key.F => "search", Key.B => "bcast", Key.S => "split",
                 Key.PageUp => "moveleft", Key.PageDown => "moveright",
                 >= Key.D1 and <= Key.D9 => "tab" + (key - Key.D0),
                 _ => null
@@ -853,7 +937,12 @@ public partial class MainWindow : Window
         {
             case "nexttab": SwitchTab(+1); break;
             case "prevtab": SwitchTab(-1); break;
-            case "close": if (Tabs.SelectedItem is TabItem t) CloseTab(t); break;
+            case "close":
+                // In a split tab with the second half active: close only that half.
+                if (ActiveTab is { Pane: { } p } main && ReferenceEquals(main.FocusedPane, p)) main.CloseSplit(ask: true);
+                else if (Tabs.SelectedItem is TabItem t) CloseTab(t);
+                break;
+            case "split": if (ActiveTab is { } st) st.Split(st.Session, vertical: false); break;
             case "quick": QuickFocus_Click(this, new RoutedEventArgs()); break;
             case "new": NewSession_Click(this, new RoutedEventArgs()); break;
             case "dup": if (ActiveTerminal is { } v) OpenTab(v.Session); break;
@@ -936,7 +1025,14 @@ public partial class MainWindow : Window
         MiLog.IsChecked = t?.IsLogging == true;
         MiReconnect.IsEnabled = t?.State == TabState.Disconnected;
         MiBroadcast.IsChecked = _broadcast;
+        var main = ActiveTab;
+        MiSplitRight.IsEnabled = MiSplitDown.IsEnabled = main != null && main.Pane == null;
+        MiSplitClose.IsEnabled = main?.Pane != null;
     }
+
+    void MiSplitRight_Click(object sender, RoutedEventArgs e) { if (ActiveTab is { } m) m.Split(m.Session, vertical: false); }
+    void MiSplitDown_Click(object sender, RoutedEventArgs e) { if (ActiveTab is { } m) m.Split(m.Session, vertical: true); }
+    void MiSplitClose_Click(object sender, RoutedEventArgs e) => ActiveTab?.CloseSplit(ask: true);
 
     void MiBroadcast_Click(object sender, RoutedEventArgs e) => SetBroadcast(MiBroadcast.IsChecked);
     void MiSearch_Click(object sender, RoutedEventArgs e) => ActiveTerminal?.OpenSearch();

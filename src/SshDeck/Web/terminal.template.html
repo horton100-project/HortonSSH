@@ -68,6 +68,7 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
   term.loadAddon(fit);
   const el = document.getElementById('t');
   term.open(el);
+  if (term.textarea) term.textarea.addEventListener('focus', () => post({ t: 'focused' }));
 
   const doFit = () => { try { fit.fit(); } catch (e) { } };
 
@@ -147,6 +148,7 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
         case 'KeyD': return sc('dup');
         case 'KeyR': return sc('reconnect');
         case 'KeyE': return sc('files');
+        case 'KeyS': return sc('split');
         case 'PageUp': return sc('moveleft');
         case 'PageDown': return sc('moveright');
       }

@@ -310,7 +310,7 @@
     <sys:String x:Key="Mn_FontSmaller" xml:space="preserve">Kisebb betű</sys:String>
     <sys:String x:Key="Mn_Language" xml:space="preserve">Nyelv</sys:String>
     <sys:String x:Key="Mn_Shortcuts" xml:space="preserve">Gyorsbillentyűk</sys:String>
-    <sys:String x:Key="Shortcuts_Text" xml:space="preserve">Fülek&#x0a;  Ctrl+Tab / Ctrl+Shift+Tab – következő / előző fül (Ctrl+PageDown / PageUp is)&#x0a;  Ctrl+Shift+1…9 – ugrás az adott fülre&#x0a;  Ctrl+Shift+W – fül bezárása&#x0a;  Ctrl+Shift+PageUp / PageDown – fül mozgatása balra / jobbra (vagy húzd a fület)&#x0a;  Ctrl+Shift+D – új fül ugyanahhoz a géphez&#x0a;  Ctrl+Shift+R – újracsatlakozás&#x0a;&#x0a;Kapcsolatok&#x0a;  Ctrl+Shift+T – gyors csatlakozás&#x0a;  Ctrl+Shift+N – új kapcsolat&#x0a;&#x0a;Terminál&#x0a;  Ctrl+Shift+F – keresés&#x0a;  Ctrl+Shift+B – több fülre gépelés be/ki&#x0a;  Ctrl+Shift+E – fájlpanel (SFTP)&#x0a;  Ctrl+Shift+C / Ctrl+Shift+V – másolás / beillesztés (kijelölés = másolás, jobb klikk = beillesztés)&#x0a;  Ctrl + egérgörgő – betűméret&#x0a;&#x0a;A sima Ctrl+W, Ctrl+T stb. a terminálé marad (például a bashben Ctrl+W = előző szó törlése).</sys:String>
+    <sys:String x:Key="Shortcuts_Text" xml:space="preserve">Fülek&#x0a;  Ctrl+Tab / Ctrl+Shift+Tab – következő / előző fül (Ctrl+PageDown / PageUp is)&#x0a;  Ctrl+Shift+1…9 – ugrás az adott fülre&#x0a;  Ctrl+Shift+W – fül bezárása&#x0a;  Ctrl+Shift+PageUp / PageDown – fül mozgatása balra / jobbra (vagy húzd a fület)&#x0a;  Ctrl+Shift+D – új fül ugyanahhoz a géphez&#x0a;  Ctrl+Shift+S – osztás jobbra (Ctrl+Shift+W az aktív felét zárja)&#x0a;  Ctrl+Shift+R – újracsatlakozás&#x0a;&#x0a;Kapcsolatok&#x0a;  Ctrl+Shift+T – gyors csatlakozás&#x0a;  Ctrl+Shift+N – új kapcsolat&#x0a;&#x0a;Terminál&#x0a;  Ctrl+Shift+F – keresés&#x0a;  Ctrl+Shift+B – több fülre gépelés be/ki&#x0a;  Ctrl+Shift+E – fájlpanel (SFTP)&#x0a;  Ctrl+Shift+C / Ctrl+Shift+V – másolás / beillesztés (kijelölés = másolás, jobb klikk = beillesztés)&#x0a;  Ctrl + egérgörgő – betűméret&#x0a;&#x0a;A sima Ctrl+W, Ctrl+T stb. a terminálé marad (például a bashben Ctrl+W = előző szó törlése).</sys:String>
     <sys:String x:Key="Tab_Rename" xml:space="preserve">Fül átnevezése</sys:String>
     <sys:String x:Key="Tab_RenamePrompt" xml:space="preserve">A fül új neve (csak ezen a fülön; üresen hagyva a kapcsolat neve):</sys:String>
     <sys:String x:Key="Tab_Color" xml:space="preserve">Fül színe</sys:String>
@@ -323,4 +323,12 @@
     <sys:String x:Key="Tab_ColorGreen" xml:space="preserve">Zöld (teszt)</sys:String>
     <sys:String x:Key="Tab_ColorBlue" xml:space="preserve">Kék</sys:String>
     <sys:String x:Key="Tab_ColorPurple" xml:space="preserve">Lila</sys:String>
+    <sys:String x:Key="Split_Right" xml:space="preserve">Osztás jobbra</sys:String>
+    <sys:String x:Key="Split_Down" xml:space="preserve">Osztás lefelé</sys:String>
+    <sys:String x:Key="Split_Other" xml:space="preserve">Osztás másik géppel</sys:String>
+    <sys:String x:Key="Split_Close" xml:space="preserve">Osztás bezárása</sys:String>
+    <sys:String x:Key="Err_LogHint" xml:space="preserve">A részletek az adatmappában, az error.log fájlban vannak (Eszközök → Adatmappa).</sys:String>
+    <sys:String x:Key="Pane_Favorites" xml:space="preserve">Kedvencek</sys:String>
+    <sys:String x:Key="Pane_Recent" xml:space="preserve">Legutóbbiak</sys:String>
+    <sys:String x:Key="Menu_Favorite" xml:space="preserve">Kedvenc ⭐</sys:String>
 </ResourceDictionary>
