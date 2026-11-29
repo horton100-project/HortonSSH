@@ -34,9 +34,10 @@ or the person installing or operating it.
   [privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies.
   It can be turned off any time in *Help → Check for updates automatically*.
 - When you click *Update*, the new version is downloaded from GitHub.
-- No telemetry, no crash reports, no accounts. Your data stays in `%APPDATA%\HortonSSH` on your computer.
+- No telemetry, no crash reports, no accounts. Your data stays on your computer (`%APPDATA%\HortonSSH` on Windows, `~/.config/HortonSSH` on Linux and macOS).
 
 ## Uninstall
 
-Horton SSH is a single portable file and changes nothing in the system: delete `HortonSSH.exe`,
-and if you want, the data folder `%APPDATA%\HortonSSH` and the log folder `Documents\HortonSSH`.
+Horton SSH is portable and changes nothing in the system: delete `HortonSSH.exe` (Windows) or the folder you
+unpacked it to (Linux, macOS), and if you want, the data folder (`%APPDATA%\HortonSSH` or `~/.config/HortonSSH`)
+and the log folder (`Documents/HortonSSH`). Saved passwords on Linux / macOS are in the system password store under "Horton SSH".

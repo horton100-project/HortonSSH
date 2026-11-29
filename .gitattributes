@@ -2,4 +2,4 @@
 * text=auto
 
 # Bundled third-party files: keep byte-for-byte as downloaded.
-src/SshDeck/Web/vendor/** -text
+src/HortonSSH/Web/vendor/** -text

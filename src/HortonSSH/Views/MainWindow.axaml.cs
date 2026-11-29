@@ -94,7 +94,7 @@ public partial class MainWindow : Window
     void UpdateTitle()
     {
         var v = Updater.Current;
-        Title = $"{AppInfo.Name} {v.Major}.{v.Minor}.{v.Build} – {Loc.T("Pv_Suffix")}";
+        Title = $"{AppInfo.Name} {v.Major}.{v.Minor}.{v.Build}";
     }
 
     // ================= Sessions (left) =================

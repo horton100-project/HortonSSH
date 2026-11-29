@@ -1,6 +1,6 @@
 """Inline xterm.js + fit addon + css into Web/terminal.html (run after updating vendor files)."""
 import pathlib
-web = pathlib.Path(__file__).resolve().parent.parent / "src" / "SshDeck" / "Web"
+web = pathlib.Path(__file__).resolve().parent.parent / "src" / "HortonSSH" / "Web"
 t = (web / "terminal.template.html").read_text(encoding="utf-8")
 v = web / "vendor"
 t = t.replace("/*XTERM_CSS*/", (v / "xterm.css").read_text(encoding="utf-8"))

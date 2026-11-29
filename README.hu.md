@@ -4,18 +4,44 @@
 
 **[English description](README.md)** · **[Code signing policy](CODE_SIGNING.md)** · **[Adatvédelem](CODE_SIGNING.md#privacy-policy)**
 
-Ingyenes, nyílt forráskódú SSH-kliens Windowsra: balra a mentett kapcsolatok, középen a fülekre bontott terminálok,
+Ingyenes, nyílt forráskódú SSH-kliens **Windowsra, Linuxra és macOS-re**: balra a mentett kapcsolatok, középen a fülekre bontott terminálok,
 jobbra pedig **a saját kitűzött parancsaid** – azok, amikre időnként szükség van, de mindig elfelejtődnek.
 
 > Ingyenes és nyílt forráskódú (MIT licenc). Mesterséges intelligencia (Claude, Anthropic) segítségével készült.
 
 ![Horton SSH: osztott nézet két terminállal és a kitűzött parancsok panelje](docs/screenshot-hu.png)
 
-## Letöltés
+## Letöltés és indítás
 
-A `HortonSSH.exe` a [Kiadások (Releases)](../../releases/latest) oldalon tölthető le. Egyetlen önálló fájl:
-nem kell telepíteni, és .NET sem kell hozzá. Windows 10/11 x64 és a Microsoft Edge WebView2 Runtime szükséges
-(a Windows 11-ben és a frissített Windows 10-ben benne van).
+A [legutóbbi kiadás](../../releases/latest) oldaláról tölthető le. Nem kell telepíteni, és .NET sem kell hozzá.
+
+**Windows 10 / 11 (x64)**
+1. Töltsd le a `HortonSSH.exe` fájlt, és indítsd el.
+2. A Windows figyelmeztethet, hogy ismeretlen a kiadó (a program még nincs aláírva): *További információ* → *Futtatás mindenképp*.
+3. A Microsoft Edge WebView2 Runtime kell hozzá – a Windows 11-ben és a frissített Windows 10-ben benne van.
+
+**Linux (x64)** – Ubuntu 24.04-en kipróbálva
+1. Egyszer telepítsd a böngészőmotort: `sudo apt install libwebkit2gtk-4.1-0`
+   (Fedora: `sudo dnf install webkit2gtk4.1`, Arch: `sudo pacman -S webkit2gtk-4.1`)
+2. Töltsd le a `HortonSSH-<verzió>-linux-x64.tar.gz` fájlt, majd:
+   ```
+   mkdir -p ~/HortonSSH
+   tar -xzf ~/Letöltések/HortonSSH-*-linux-x64.tar.gz -C ~/HortonSSH
+   ~/HortonSSH/HortonSSH
+   ```
+   (Angol nyelvű rendszeren a mappa `~/Downloads`.)
+3. Soros konzolhoz a felhasználónak a `dialout` csoportban kell lennie (`sudo usermod -aG dialout $USER`, utána ki- és bejelentkezés).
+
+**macOS** – *még nincs kipróbálva, visszajelzést szívesen fogadunk*
+1. Töltsd le a `HortonSSH-<verzió>-osx-arm64.tar.gz` (Apple Silicon: M1/M2/…) vagy a `…-osx-x64.tar.gz` (Intel) fájlt.
+2. A Terminálban:
+   ```
+   mkdir -p ~/HortonSSH
+   tar -xzf ~/Downloads/HortonSSH-*-osx-*.tar.gz -C ~/HortonSSH
+   xattr -dr com.apple.quarantine ~/HortonSSH
+   ~/HortonSSH/HortonSSH
+   ```
+   (Az `xattr` azért kell, mert a programot az Apple még nem írta alá.)
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)
 – lásd a kódaláírási szabályzatot: [Code signing policy](CODE_SIGNING.md).
@@ -29,8 +55,9 @@ Részletek: [Adatvédelem](CODE_SIGNING.md#privacy-policy).
 - Mentett kapcsolatok mappákban, szűrőmező, kedvencek és legutóbb használtak
 - Gyors csatlakozás: `felhasználó@gép:port`, majd Enter
 - Belépés jelszóval, privát kulccsal (OpenSSH és PuTTY `.ppk`), kétlépcsős (2FA) kérdésekkel is
-- A mentett jelszavak Windows DPAPI-val titkosítva (csak a te Windows-felhasználód olvashatja)
-- Átvétel PuTTY-ból (kapcsolatok, soros beállítások, tunnelek, proxy) – magát a PuTTY-t nem módosítja
+- A mentett jelszavakat a rendszer jelszótárolója őrzi: Windows DPAPI, Linuxon GNOME Kulcstartó / KWallet, macOS-en Kulcskarika
+- Átvétel PuTTY-ból Windowson (kapcsolatok, soros beállítások, tunnelek, proxy) – magát a PuTTY-t nem módosítja
+- Átvétel az OpenSSH `~/.ssh/config` fájlból (Host, HostName, User, Port, IdentityFile, ProxyJump, tunnelek)
 - Kapcsolatok és parancsok exportja / importja; a jelszavak saját jelszóval védve (AES-256) vihetők át másik gépre
 - Automatikus biztonsági mentés állítható gyakorisággal, példányszámmal és mappával; visszaállítás egy kattintással
 
@@ -40,7 +67,7 @@ Részletek: [Adatvédelem](CODE_SIGNING.md#privacy-policy).
 - SOCKS / HTTP proxy az első lépéshez
 - Életben tartás és automatikus újracsatlakozás, ha megszakad a hálózat
 - Belépés utáni indító parancs, naplózás fájlba
-- Soros (COM) konzol Break küldéssel
+- Soros konzol (COM / ttyUSB) Break küldéssel
 - Szerverkulcs-ellenőrzés első csatlakozáskor, figyelmeztetés ha megváltozik; ismert szerverek kezelése
 - SFTP fájlpanel: fájlok és teljes mappák fel- és letöltése
 
@@ -57,37 +84,47 @@ Részletek: [Adatvédelem](CODE_SIGNING.md#privacy-policy).
 - A parancsok csak kiválasztott kapcsolatoknál vagy mappáknál is megjeleníthetők
 
 **Megjelenés**
-- Világos és sötét mód (vagy a Windows szerint), magyar és angol felület
+- Világos és sötét mód (vagy a rendszer szerint), magyar és angol felület
 
 **Frissítés**
-- Választható frissítéskeresés (első indításkor rákérdez); frissítés egy kattintással, SHA256-ellenőrzéssel
+- Választható frissítéskeresés (első indításkor rákérdez); Windowson frissítés egy kattintással, SHA256-ellenőrzéssel, Linuxon és macOS-en a letöltési oldalt nyitja meg
 
 ## Adatok
 
-Minden olvasható JSON-fájlban van a `%APPDATA%\HortonSSH` mappában
-(`sessions.json`, `commands.json`, `known_hosts.json`, `settings.json`), a mentések a `Backups` almappában,
-a naplók a `Dokumentumok\HortonSSH\Logs` mappában.
+Minden olvasható JSON-fájlban van (`sessions.json`, `commands.json`, `known_hosts.json`, `settings.json`), a mentések a `Backups` almappában:
 
-A program korábbi neve **SshDeck** volt. Első indításkor a Horton SSH átmásolja az adatokat a `%APPDATA%\SshDeck`
-mappából (a régi mappa biztonsági másolatként megmarad), a naplókat pedig átviszi a `Dokumentumok\SshDeck` mappából.
-Az SshDeck-kel készült exportfájlok és mentések továbbra is beolvashatók és visszaállíthatók.
+| | Adatok | Naplók |
+| --- | --- | --- |
+| Windows | `%APPDATA%\HortonSSH` | `Dokumentumok\HortonSSH\Logs` |
+| Linux | `~/.config/HortonSSH` | `~/Dokumentumok/HortonSSH/Logs` |
+| macOS | `~/.config/HortonSSH` | `~/Documents/HortonSSH/Logs` |
+
+A kapcsolatok másik gépre a *Kapcsolat → Exportálás* és *Importálás fájlból* menüponttal vihetők át.
+
+A program korábbi neve **SshDeck** volt. Windowson első indításkor a Horton SSH átmásolja az adatokat a `%APPDATA%\SshDeck`
+mappából (a régi mappa biztonsági másolatként megmarad). Az SshDeck-kel készült exportfájlok és mentések továbbra is beolvashatók.
 
 ## Fordítás forrásból
 
-A .NET 10 SDK kell hozzá (`winget install Microsoft.DotNet.SDK.10`).
+A .NET 10 SDK kell hozzá (Windows: `winget install Microsoft.DotNet.SDK.10`, Ubuntu: `sudo apt install dotnet-sdk-10.0`).
 
+Indítás forrásból:
 ```
-dotnet publish src/SshDeck/SshDeck.csproj -c Release -o publish
+dotnet run --project src/HortonSSH
 ```
 
-Az eredmény a `publish\HortonSSH.exe`. Ha frissíted az xterm.js-t a `src/SshDeck/Web/vendor` mappában,
-a terminál oldalát a `python tools/build_terminal_html.py` paranccsal kell újragenerálni.
+Egyetlen fájlos változat (a `win-x64` helyett `linux-x64`, `osx-arm64` vagy `osx-x64` is lehet):
+```
+dotnet publish src/HortonSSH/HortonSSH.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+```
 
-A kiadásokat a GitHub Actions fordítja egy verziócímkéből (`git tag v0.2.0`, majd `git push origin v0.2.0`).
+Ha frissíted az xterm.js-t a `src/HortonSSH/Web/vendor` mappában, a terminál oldalát a `python tools/build_terminal_html.py` paranccsal kell újragenerálni.
+
+A kiadásokat a GitHub Actions fordítja egy verziócímkéből (`git tag v0.3.1`, majd `git push origin v0.3.1`).
 
 ## Fordítás más nyelvre
 
-Másold le a `src/SshDeck/Lang/en.xaml` fájlt, fordítsd le a szövegeket, és küldd be pull requestként.
+Másold le a `src/HortonSSH/Lang/en.xml` fájlt, fordítsd le a szövegeket, és küldd be pull requestként.
 
 ## Licenc és külső komponensek
 
@@ -95,4 +132,5 @@ A Horton SSH az [MIT licenc](LICENSE) alatt érhető el.
 
 - [SSH.NET](https://github.com/sshnet/SSH.NET) – MIT
 - [xterm.js](https://github.com/xtermjs/xterm.js) – MIT
-- Microsoft Edge WebView2 SDK – Microsoft licenc
+- [Avalonia UI](https://avaloniaui.net/) – MIT
+- A rendszer böngészőmotorja: Microsoft Edge WebView2 (Windows), WebKitGTK (Linux), WebKit (macOS)

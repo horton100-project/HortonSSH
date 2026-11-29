@@ -4,18 +4,43 @@
 
 **[Magyar leírás](README.hu.md)** · **[Code signing policy](CODE_SIGNING.md)** · **[Privacy](CODE_SIGNING.md#privacy-policy)**
 
-A free, open-source SSH client for Windows: saved sessions on the left, tabbed terminals in the middle,
+A free, open-source SSH client for **Windows, Linux and macOS**: saved sessions on the left, tabbed terminals in the middle,
 and **your own pinned commands** on the right – the commands you need now and then but keep forgetting.
 
 > Free and open source (MIT License). Developed with the help of AI (Claude by Anthropic).
 
 ![Horton SSH: split view with two terminals and the pinned commands panel](docs/screenshot-en.png)
 
-## Download
+## Download and start
 
-Get `HortonSSH.exe` from the [Releases](../../releases/latest) page. It is a single, self-contained file:
-no installation and no .NET runtime needed. Requires Windows 10/11 x64 and the Microsoft Edge WebView2 Runtime
-(included in Windows 11 and in up-to-date Windows 10).
+Download from the [latest release](../../releases/latest). No installation and no .NET runtime needed.
+
+**Windows 10 / 11 (x64)**
+1. Download `HortonSSH.exe` and start it.
+2. Windows may warn that the program is from an unknown publisher (it is not signed yet): *More info* → *Run anyway*.
+3. Needs the Microsoft Edge WebView2 Runtime – included in Windows 11 and in up-to-date Windows 10.
+
+**Linux (x64)** – tested on Ubuntu 24.04
+1. Install the web view library once: `sudo apt install libwebkit2gtk-4.1-0`
+   (Fedora: `sudo dnf install webkit2gtk4.1`, Arch: `sudo pacman -S webkit2gtk-4.1`)
+2. Download `HortonSSH-<version>-linux-x64.tar.gz`, then:
+   ```
+   mkdir -p ~/HortonSSH
+   tar -xzf ~/Downloads/HortonSSH-*-linux-x64.tar.gz -C ~/HortonSSH
+   ~/HortonSSH/HortonSSH
+   ```
+3. Serial consoles: your user must be in the `dialout` group (`sudo usermod -aG dialout $USER`, then log in again).
+
+**macOS** – *not tested yet, feedback is welcome*
+1. Download `HortonSSH-<version>-osx-arm64.tar.gz` (Apple Silicon: M1/M2/…) or `…-osx-x64.tar.gz` (Intel).
+2. In Terminal:
+   ```
+   mkdir -p ~/HortonSSH
+   tar -xzf ~/Downloads/HortonSSH-*-osx-*.tar.gz -C ~/HortonSSH
+   xattr -dr com.apple.quarantine ~/HortonSSH
+   ~/HortonSSH/HortonSSH
+   ```
+   (`xattr` is needed because the program is not signed by Apple.)
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)
 – see the [Code signing policy](CODE_SIGNING.md).
@@ -29,8 +54,9 @@ Details: [Privacy policy](CODE_SIGNING.md#privacy-policy).
 - Saved sessions in folders, filter box, favorites and recently used
 - Quick connect: type `user@host:port` and press Enter
 - Password, private key (OpenSSH and PuTTY `.ppk`) and keyboard-interactive / 2FA login
-- Saved passwords encrypted with Windows DPAPI (only your Windows user can read them)
-- Import from PuTTY (sessions, serial settings, tunnels, proxy) – PuTTY itself is not changed
+- Saved passwords kept by the system password store: Windows DPAPI, GNOME Keyring / KWallet on Linux, Keychain on macOS
+- Import from PuTTY on Windows (sessions, serial settings, tunnels, proxy) – PuTTY itself is not changed
+- Import from the OpenSSH `~/.ssh/config` (Host, HostName, User, Port, IdentityFile, ProxyJump, forwards)
 - Export / import sessions and commands; passwords can be moved to another PC protected by your own password (AES-256)
 - Automatic backups with adjustable frequency, number of copies and folder; one-click restore
 
@@ -40,7 +66,7 @@ Details: [Privacy policy](CODE_SIGNING.md#privacy-policy).
 - SOCKS / HTTP proxy for the first hop
 - Keep-alive and automatic reconnect when the network drops
 - Startup command after login, logging to a file
-- Serial (COM) console with Break
+- Serial console (COM / ttyUSB) with Break
 - Host key check on first connection and warning when a server key changes; known hosts manager
 - SFTP file panel: upload and download files and whole folders
 
@@ -57,37 +83,47 @@ Details: [Privacy policy](CODE_SIGNING.md#privacy-policy).
 - Commands can be shown only for chosen sessions or folders
 
 **Look**
-- Light and dark mode (or follow Windows), English and Hungarian interface
+- Light and dark mode (or follow the system), English and Hungarian interface
 
 **Updates**
-- Optional update check (asked on the first start); one-click update with SHA256 check
+- Optional update check (asked on the first start); on Windows one-click update with SHA256 check, on Linux and macOS it opens the download page
 
 ## Data
 
-Everything is stored as readable JSON in `%APPDATA%\HortonSSH`
-(`sessions.json`, `commands.json`, `known_hosts.json`, `settings.json`), backups in its `Backups` folder,
-session logs in `Documents\HortonSSH\Logs`.
+Everything is stored as readable JSON (`sessions.json`, `commands.json`, `known_hosts.json`, `settings.json`), backups in its `Backups` folder:
 
-The program was called **SshDeck** before. On the first start Horton SSH copies the data from `%APPDATA%\SshDeck`
-(the old folder stays as a safety copy) and moves the logs from `Documents\SshDeck`.
-Export files and backups made with SshDeck can still be imported and restored.
+| | Data | Session logs |
+| --- | --- | --- |
+| Windows | `%APPDATA%\HortonSSH` | `Documents\HortonSSH\Logs` |
+| Linux | `~/.config/HortonSSH` | `~/Documents/HortonSSH/Logs` (or the localized Documents folder) |
+| macOS | `~/.config/HortonSSH` | `~/Documents/HortonSSH/Logs` |
+
+To move your sessions to another computer, use *Connection → Export* and *Import from file*.
+
+The program was called **SshDeck** before. On Windows, the first start of Horton SSH copies the data from `%APPDATA%\SshDeck`
+(the old folder stays as a safety copy). Export files and backups made with SshDeck can still be imported and restored.
 
 ## Build
 
-Requires the .NET 10 SDK (`winget install Microsoft.DotNet.SDK.10`).
+Requires the .NET 10 SDK (Windows: `winget install Microsoft.DotNet.SDK.10`, Ubuntu: `sudo apt install dotnet-sdk-10.0`).
 
+Run from source:
 ```
-dotnet publish src/SshDeck/SshDeck.csproj -c Release -o publish
+dotnet run --project src/HortonSSH
 ```
 
-The result is `publish\HortonSSH.exe`. After updating xterm.js in `src/SshDeck/Web/vendor`,
-regenerate the terminal page with `python tools/build_terminal_html.py`.
+Single-file build (replace `win-x64` with `linux-x64`, `osx-arm64` or `osx-x64`):
+```
+dotnet publish src/HortonSSH/HortonSSH.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+```
 
-Releases are built by GitHub Actions from a version tag (`git tag v0.2.0` and `git push origin v0.2.0`).
+After updating xterm.js in `src/HortonSSH/Web/vendor`, regenerate the terminal page with `python tools/build_terminal_html.py`.
+
+Releases are built by GitHub Actions from a version tag (`git tag v0.3.1` and `git push origin v0.3.1`).
 
 ## Translations
 
-Copy `src/SshDeck/Lang/en.xaml`, translate the texts and send a pull request.
+Copy `src/HortonSSH/Lang/en.xml`, translate the texts and send a pull request.
 
 ## License and third-party components
 
@@ -95,4 +131,5 @@ Horton SSH is released under the [MIT License](LICENSE).
 
 - [SSH.NET](https://github.com/sshnet/SSH.NET) – MIT
 - [xterm.js](https://github.com/xtermjs/xterm.js) – MIT
-- Microsoft Edge WebView2 SDK – Microsoft license
+- [Avalonia UI](https://avaloniaui.net/) – MIT
+- System web view: Microsoft Edge WebView2 (Windows), WebKitGTK (Linux), WebKit (macOS)
