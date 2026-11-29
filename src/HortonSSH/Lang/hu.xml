@@ -387,4 +387,6 @@
     <sys:String x:Key="Imp_SshConfigNone" xml:space="preserve">Nincs ~/.ssh/config fájl ezen a gépen:&#x0a;{0}&#x0a;&#x0a;Kiválasztasz egy másik fájlt?</sys:String>
     <sys:String x:Key="Upd_OpenPage" xml:space="preserve">Letöltési oldal</sys:String>
     <sys:String x:Key="Import_ConfirmSsh" xml:space="preserve">{0} új kapcsolat kerül az „ssh config” mappába ({1} már létezik, azokat kihagyom).&#x0a;A config fájl nem változik.</sys:String>
+    <sys:String x:Key="Key_Invalid" xml:space="preserve">Ez nem használható privát kulcs:&#x0a;{0}&#x0a;&#x0a;{1}&#x0a;&#x0a;Lehet, hogy rossz fájl lett kiválasztva (például a .pub végű nyilvános kulcs), vagy a fájl sérült. A fájlhoz nem nyúlok.&#x0a;&#x0a;Kiválasztod a helyes kulcsfájlt?</sys:String>
+    <sys:String x:Key="Key_WrongPassphrase" xml:space="preserve">A jelmondat nem jó.</sys:String>
 </ResourceDictionary>

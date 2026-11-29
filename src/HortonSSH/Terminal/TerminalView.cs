@@ -451,47 +451,53 @@ public sealed class TerminalView : Grid, IDisposable
         return key == null ? null : (user, null, key);
     }
 
+    /// <summary>
+    /// Loads the session's private key. Self-repairing: a missing, wrong or broken key file is
+    /// reported and another file can be chosen (remembered for the session); the passphrase is asked
+    /// again when wrong. The key file itself is never changed or deleted.
+    /// </summary>
     async Task<PrivateKeyFile?> LoadKey(SessionEntry session)
     {
-        var path = Environment.ExpandEnvironmentVariables(session.KeyPath ?? "");
-        if (path.StartsWith("~/")) path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), path[2..]);
-        if (!File.Exists(path))
+        var path = KeyFiles.Normalize(session.KeyPath ?? "");
+        for (int tries = 0; tries < 5; tries++)
         {
-            WriteLocal($"\x1b[31m{Loc.T("Conn_KeyNotFound", path)}\x1b[0m\r\n");
-            var chosen = await Dialogs.PickFile(Loc.T("Key_Title"), Owner);
-            if (chosen == null) return null;
-            SaveSecret(session, x => x.KeyPath = chosen); // remembered for next time
-            path = chosen;
-        }
+            var (kind, error) = KeyFiles.Check(path);
+            if (kind is KeyFiles.Kind.Missing or KeyFiles.Kind.Invalid)
+            {
+                var msg = kind == KeyFiles.Kind.Missing
+                    ? Loc.T("Conn_KeyNotFound", path)
+                    : Loc.T("Key_Invalid", path, error ?? "");
+                WriteLocal($"\x1b[31m{(kind == KeyFiles.Kind.Missing ? msg : Loc.T("Conn_KeyError") + " " + error)}\x1b[0m\r\n");
+                if (kind == KeyFiles.Kind.Invalid && !await Dialogs.Confirm(Loc.T("Key_Title"), msg, owner: Owner)) return null;
+                var chosen = await Dialogs.PickFile(Loc.T("Key_Title"), Owner);
+                if (chosen == null) return null;
+                path = KeyFiles.Normalize(chosen);
+                var keep = path;
+                SaveSecret(session, x => x.KeyPath = keep); // remembered for next time
+                continue;
+            }
+            if (kind == KeyFiles.Kind.Ok) return new PrivateKeyFile(path);
 
-        var saved = Secrets.Unprotect(session.ProtectedKeyPassphrase);
-        try
-        {
-            return saved != null ? new PrivateKeyFile(path, saved) : new PrivateKeyFile(path);
-        }
-        catch (Exception ex) when (ex is SshPassPhraseNullOrEmptyException || saved != null)
-        {
-            // Encrypted key (or saved passphrase is wrong): ask.
-            var r = await Dialogs.PromptEx(session.Name, Loc.T("Conn_KeyPassphrase", Path.GetFileName(path)),
-                secret: true, rememberLabel: Secrets.CanSave ? Loc.T("Conn_RememberPassword") : null, owner: Owner);
-            if (r == null) return null;
-            try
+            // Encrypted key: the saved passphrase first, then ask (again while it is wrong).
+            if (Secrets.Unprotect(session.ProtectedKeyPassphrase) is { } saved && KeyFiles.TryOpen(path, saved) is { } k0)
+                return k0;
+            string prompt = Loc.T("Conn_KeyPassphrase", Path.GetFileName(path));
+            for (int p = 0; p < 3; p++)
             {
-                var k = new PrivateKeyFile(path, r.Value.Value);
-                if (r.Value.Remember) SaveSecret(session, x => x.ProtectedKeyPassphrase = Secrets.Protect(r.Value.Value));
-                return k;
+                var r = await Dialogs.PromptEx(session.Name, prompt, secret: true,
+                    rememberLabel: Secrets.CanSave ? Loc.T("Conn_RememberPassword") : null, owner: Owner);
+                if (r == null) return null;
+                if (KeyFiles.TryOpen(path, r.Value.Value) is { } k)
+                {
+                    if (r.Value.Remember) SaveSecret(session, x => x.ProtectedKeyPassphrase = Secrets.Protect(r.Value.Value));
+                    return k;
+                }
+                prompt = Loc.T("Key_WrongPassphrase") + "\n\n" + Loc.T("Conn_KeyPassphrase", Path.GetFileName(path));
             }
-            catch (Exception ex2)
-            {
-                WriteLocal($"\x1b[31m{ex2.Message}\x1b[0m\r\n");
-                return null;
-            }
-        }
-        catch (Exception ex)
-        {
-            WriteLocal($"\x1b[31m{Loc.T("Conn_KeyError")} {ex.Message}\x1b[0m\r\n");
+            WriteLocal($"\x1b[31m{Loc.T("Key_WrongPassphrase")}\x1b[0m\r\n");
             return null;
         }
+        return null;
     }
 
     /// <summary>Updates a session and its saved copy (found by Id) and writes sessions.json.</summary>

@@ -1101,14 +1101,24 @@ public partial class MainWindow : Window
         foreach (var g in sessions.Where(s => s.Auth == AuthKind.PrivateKey)
                                   .GroupBy(s => s.KeyPath ?? "", StringComparer.OrdinalIgnoreCase))
         {
-            if (g.Key.Length > 0 && System.IO.File.Exists(Environment.ExpandEnvironmentVariables(g.Key))) continue; // same path here
+            if (g.Key.Length > 0 && KeyFiles.Check(KeyFiles.Normalize(g.Key)).Kind is KeyFiles.Kind.Ok or KeyFiles.Kind.NeedsPassphrase)
+                continue; // the same key is at the same place here
             var names = string.Join("\n", g.Take(8).Select(s => "• " + s.Name));
             var text = Loc.T("Key_Text", names);
             if (g.Key.Length > 0) text += "\n\n" + Loc.T("Key_Original", g.Key);
             if (!await Dialogs.Confirm(Loc.T("Key_Title"), text, owner: this)) continue;
-            var path = await Dialogs.PickFile(Loc.T("Key_Title"), this);
-            if (path != null)
-                foreach (var s in g) s.KeyPath = path;
+            // Checked right away: a wrong file (e.g. the .pub half) is found now, not at the first login.
+            while (await Dialogs.PickFile(Loc.T("Key_Title"), this) is { } picked)
+            {
+                var path = KeyFiles.Normalize(picked);
+                var (kind, error) = KeyFiles.Check(path);
+                if (kind is KeyFiles.Kind.Ok or KeyFiles.Kind.NeedsPassphrase)
+                {
+                    foreach (var s in g) s.KeyPath = path;
+                    break;
+                }
+                if (!await Dialogs.Confirm(Loc.T("Key_Title"), Loc.T("Key_Invalid", path, error ?? ""), owner: this)) break;
+            }
         }
     }
 
