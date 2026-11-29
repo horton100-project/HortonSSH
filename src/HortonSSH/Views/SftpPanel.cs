@@ -164,6 +164,24 @@ public sealed class SftpPanel : UserControl, IDisposable
         center.Children.Add(_overlay);
         root.Children.Add(center);
 
+        // Drag files / folders from the file manager = upload to the current folder
+        DragDrop.SetAllowDrop(this, true);
+        DragDrop.AddDragOverHandler(this, (_, e) =>
+        {
+            e.DragEffects = e.DataTransfer.Formats.Contains(DataFormat.File) && _sftp != null && !_busy
+                ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        });
+        DragDrop.AddDropHandler(this, (_, e) =>
+        {
+            e.Handled = true;
+            if (_sftp == null || _busy) return;
+            var paths = e.DataTransfer.TryGetFiles()?.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+            if (paths is { Count: > 0 }) _ = Upload(paths);
+        });
+        var hint = new TextBlock { Text = Loc.T("Sftp_DropHint"), Foreground = Brushes.Gray, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 4, 2, 0) };
+        bottom.Children.Add(hint);
+
         Content = root;
         UpdateButtons();
     }

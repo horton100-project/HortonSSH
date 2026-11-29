@@ -363,6 +363,21 @@ public partial class MainWindow : Window
             title.Text = newName.Length > 0 ? newName : view.Session.Name;
         }
         header.DoubleTapped += (_, e) => { RenameTab(); e.Handled = true; };
+        // Drag the tab header sideways to reorder
+        header.PointerPressed += (_, e) =>
+        {
+            if (!e.GetCurrentPoint(header).Properties.IsLeftButtonPressed) return;
+            _dragTab = tab;
+            _dragStart = e.GetPosition(Tabs);
+            _dragging = false;
+        };
+        header.PointerMoved += (_, e) => DragTabMove(e);
+        header.PointerReleased += (_, e) =>
+        {
+            if (_dragging) e.Pointer.Capture(null);
+            EndTabDrag();
+        };
+        header.PointerCaptureLost += (_, _) => EndTabDrag();
         // Middle click closes the tab
         header.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Middle) _ = CloseTab(tab); };
 
@@ -515,16 +530,68 @@ public partial class MainWindow : Window
         if (!ReferenceEquals(e.Source, Tabs)) return;
         foreach (var (tab, view) in _views) view.IsVisible = ReferenceEquals(tab, Tabs.SelectedItem);
         if (CmdOnlyActive.IsChecked == true) RefreshCommands(); // the list follows the active machine
-        var v = ActiveTerminal;
-        if (v == null) return;
+        if (ActiveTerminal == null) return;
+        // While a tab header is held down (maybe a drag starts), the terminal does not take the focus yet:
+        // on Linux the web view would take the mouse away and the drag would stop. Done on release instead.
+        if (_dragTab != null) { _focusAfterRelease = true; return; }
+        FocusActiveSoon();
+    }
+
+    bool _focusAfterRelease;
+
+    void FocusActiveSoon()
+    {
         Dispatcher.UIThread.Post(() =>
         {
             ActiveTab?.Refresh();
-            v.FocusTerminal();
+            ActiveTerminal?.FocusTerminal();
         }, DispatcherPriority.Background);
     }
 
     // ================= Tab order and colors =================
+
+    TabItem? _dragTab;
+    Point _dragStart;
+    bool _dragging;
+
+    void EndTabDrag()
+    {
+        _dragTab = null;
+        _dragging = false;
+        if (_focusAfterRelease)
+        {
+            _focusAfterRelease = false;
+            FocusActiveSoon();
+        }
+    }
+
+    /// <summary>While a tab header is dragged: when the mouse is over another tab, the dragged one moves there.</summary>
+    void DragTabMove(PointerEventArgs e)
+    {
+        if (_dragTab == null) return;
+        var pos = e.GetPosition(Tabs);
+        if (!_dragging)
+        {
+            if (Math.Abs(pos.X - _dragStart.X) < 8) return;
+            _dragging = true;
+            e.Pointer.Capture(_dragTab.Header as IInputElement);
+        }
+        foreach (var t in Tabs.Items.OfType<TabItem>())
+        {
+            if (ReferenceEquals(t, _dragTab)) continue;
+            var topLeft = t.TranslatePoint(new Point(0, 0), Tabs);
+            if (topLeft == null) continue;
+            if (pos.X >= topLeft.Value.X && pos.X < topLeft.Value.X + t.Bounds.Width)
+            {
+                // The other tab jumps to the dragged one's place: the dragged header stays in the window
+                // (taking it out would end the drag) and the selected tab does not change.
+                int from = Tabs.Items.IndexOf(_dragTab), to = Tabs.Items.IndexOf(t);
+                Tabs.Items.RemoveAt(to);
+                Tabs.Items.Insert(from, t);
+                break;
+            }
+        }
+    }
 
     readonly Dictionary<TabItem, Action> _tabColorRefresh = new();
 
@@ -1359,6 +1426,7 @@ public partial class MainWindow : Window
         try { Backup.OnExit(); } catch { }
 
         foreach (var v in open) v.Dispose();
+        TermHost.Children.Clear(); // the web views shut down their browser processes cleanly
         if (_restartAfterClose && Environment.ProcessPath is { } exe)
             try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true }); } catch { }
     }
