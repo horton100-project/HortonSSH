@@ -1,72 +1,39 @@
-using System.IO;
-using System.Text;
-using System.Text.Encodings.Web;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using SshDeck.Models;
+using HortonSSH.Models;
+using HortonSSH.Views;
 
-namespace HortonSSH;
+namespace HortonSSH.Services;
 
 /// <summary>
-/// Data files, same format as the Windows (WPF) version.
-/// Windows: %APPDATA%\HortonSSH, Linux and macOS: ~/.config/HortonSSH.
+/// Trust-on-first-use host key check, same as PuTTY / OpenSSH known_hosts (shared known_hosts.json).
+/// A changed key can mean the server was reinstalled – or that someone is intercepting the connection.
 /// </summary>
-public static class Store
+public static class HostKeyVerifier
 {
-    public static string DataDir { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HortonSSH");
+    static readonly object Lock = new();
 
-    static readonly JsonSerializerOptions Opts = new()
+    /// <summary>Called from the SSH background thread; the question is shown on the UI thread.</summary>
+    public static bool Verify(string host, int port, string keyType, string sha256)
     {
-        WriteIndented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters = { new JsonStringEnumConverter() }
-    };
-
-    public static List<T> LoadList<T>(string file)
-    {
-        try
+        lock (Lock)
         {
-            var p = Path.Combine(DataDir, file);
-            if (!File.Exists(p)) return new();
-            return JsonSerializer.Deserialize<List<T>>(File.ReadAllText(p, Encoding.UTF8), Opts) ?? new();
-        }
-        catch { return new(); }
-    }
-
-    public static void SaveList<T>(string file, List<T> data)
-    {
-        Directory.CreateDirectory(DataDir);
-        var p = Path.Combine(DataDir, file);
-        var tmp = p + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(data, Opts), new UTF8Encoding(false));
-        File.Move(tmp, p, overwrite: true);
-    }
-
-    static readonly object HostKeyLock = new();
-
-    /// <summary>Trust on first use, like OpenSSH known_hosts. ask(title, text) shows the question (any thread).</summary>
-    public static bool VerifyHostKey(string host, int port, string keyType, string sha256, Func<string, string, bool> ask)
-    {
-        lock (HostKeyLock)
-        {
-            var list = LoadList<KnownHost>("known_hosts.json");
             var hp = $"{host.ToLowerInvariant()}:{port}";
             var fp = "SHA256:" + sha256;
-            var same = list.FirstOrDefault(k => k.HostPort == hp && k.KeyType == keyType);
+            var same = AppData.KnownHosts.FirstOrDefault(k => k.HostPort == hp && k.KeyType == keyType);
             if (same != null && same.FingerprintSha256 == fp) return true;
 
-            bool ok = same == null
-                ? ask("Új szerver",
-                    $"Most csatlakozol először ehhez a szerverhez:\n{hp}\n\nKulcs: {keyType}\n{fp}\n\nMegbízol benne?")
-                : ask("FIGYELEM: megváltozott a szerver kulcsa!",
-                    $"{hp}\n\nA mentett kulcs:\n{same.FingerprintSha256}\n\nA mostani kulcs:\n{fp}\n\n" +
-                    "Ha a szervert nem telepítették újra, valaki lehallgathatja a kapcsolatot. Folytatod?");
+            bool changed = same != null;
+            bool ok = Dialogs.OnUi(() => changed
+                ? Dialogs.Confirm(Loc.T("HostKey_ChangedTitle"), Loc.T("HostKey_ChangedText", hp, keyType, same!.FingerprintSha256, fp), warning: true)
+                : Dialogs.Confirm(Loc.T("HostKey_NewTitle"), Loc.T("HostKey_NewText", hp, keyType, fp)));
             if (!ok) return false;
 
-            list.RemoveAll(k => k.HostPort == hp && k.KeyType == keyType);
-            list.Add(new KnownHost { HostPort = hp, KeyType = keyType, FingerprintSha256 = fp });
-            SaveList("known_hosts.json", list);
+            Dialogs.OnUi(() =>
+            {
+                AppData.KnownHosts.RemoveAll(k => k.HostPort == hp && k.KeyType == keyType);
+                AppData.KnownHosts.Add(new KnownHost { HostPort = hp, KeyType = keyType, FingerprintSha256 = fp });
+                AppData.SaveKnownHosts();
+                return Task.FromResult(true);
+            });
             return true;
         }
     }

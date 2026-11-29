@@ -1,9 +1,9 @@
 using System.IO;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Styling;
 using Avalonia.Threading;
-using Avalonia.Themes.Fluent;
+using HortonSSH.Services;
+using HortonSSH.Views;
 
 namespace HortonSSH;
 
@@ -14,37 +14,51 @@ public sealed class App : Application
 
     public override void Initialize()
     {
-        Styles.Add(new FluentTheme());
+        Styles.Add(AppTheme.Create());
+        AppTheme.Watch(this);
 
-        // Prototype: log errors instead of closing the window silently.
+        // Errors are written to error.log instead of closing the window silently.
         Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
             Log(e.Exception);
             e.Handled = true;
         };
         TaskScheduler.UnobservedTaskException += (_, e) => { Log(e.Exception); e.SetObserved(); };
-        RequestedThemeVariant = ThemeVariant.Default; // follow the system: light / dark
 
         using var s = typeof(App).Assembly.GetManifestResourceStream("HortonSSH.terminal.html")!;
         using var r = new StreamReader(s);
         TerminalHtml = r.ReadToEnd();
     }
 
-    /// <summary>error.log in the data folder.</summary>
     public static void Log(Exception ex)
     {
         try
         {
-            Directory.CreateDirectory(Store.DataDir);
-            File.AppendAllText(Path.Combine(Store.DataDir, "error-preview.log"), $"[{DateTime.Now:s}] {ex}\n\n");
+            Directory.CreateDirectory(Storage.DataDir);
+            File.AppendAllText(Path.Combine(Storage.DataDir, "error.log"), $"[{DateTime.Now:s}] {ex}\n\n");
         }
         catch { }
     }
 
     public override void OnFrameworkInitializationCompleted()
     {
+        var loadErrors = new List<string>();
+        Storage.LoadFailed += loadErrors.Add;
+
+        AppInfo.MigrateFromOldName();   // SshDeck -> Horton SSH, once (Windows)
+        AppData.LoadSettings();
+        AppTheme.Apply(AppData.Settings.Theme);
+        Loc.Apply(string.IsNullOrEmpty(AppData.Settings.Language) ? Loc.DefaultLanguage() : AppData.Settings.Language);
+        AppData.LoadData();
+        Storage.LoadFailed -= loadErrors.Add;
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new MainWindow();
+        {
+            var w = new MainWindow();
+            desktop.MainWindow = w;
+            if (loadErrors.Count > 0)
+                w.Opened += async (_, _) => await Dialogs.Message(AppInfo.Name, string.Join("\n", loadErrors));
+        }
         base.OnFrameworkInitializationCompleted();
     }
 }

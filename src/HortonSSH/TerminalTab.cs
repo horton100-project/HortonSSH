@@ -6,11 +6,11 @@ using Avalonia.Input.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Renci.SshNet;
-using SshDeck.Models;
-using SshDeck.Services;
-using SshDeck.Terminal;
+using HortonSSH.Models;
+using HortonSSH.Services;
+using HortonSSH.Views;
 
-namespace HortonSSH;
+namespace HortonSSH.Terminal;
 
 /// <summary>
 /// One terminal tab: the shared xterm.js page in the system web view
@@ -167,11 +167,11 @@ public sealed class TerminalTab : UserControl, IDisposable
         var user = s.User;
         if (string.IsNullOrWhiteSpace(user))
         {
-            user = await Dialogs.Prompt(_owner, s.Name, $"Felhasználónév ({s.Host}):", false) ?? "";
-            if (user.Length == 0) { Write("Megszakítva.\r\n"); return; }
+            user = await Dialogs.Prompt(s.Name, Loc.T("Conn_LoginAs"), owner: _owner) ?? "";
+            if (user.Length == 0) { Write(Loc.T("Conn_Cancelled") + "\r\n"); return; }
         }
         if (s.JumpSessionId != null)
-            Write("\x1b[33mAz ugrógép a próbaverzióban még nem működik, közvetlenül csatlakozom.\x1b[0m\r\n");
+            Write("\x1b[33m" + Loc.T("Pv_JumpNotYet") + "\x1b[0m\r\n");
 
         string? password = null;
         PrivateKeyFile? key = null;
@@ -181,35 +181,34 @@ public sealed class TerminalTab : UserControl, IDisposable
             try { key = pass == null ? new PrivateKeyFile(s.KeyPath) : new PrivateKeyFile(s.KeyPath, pass); }
             catch (Exception) when (File.Exists(s.KeyPath))
             {
-                var p = await Dialogs.Prompt(_owner, s.Name, $"A kulcs jelszava ({Path.GetFileName(s.KeyPath)}):", true);
-                if (p == null) { Write("Megszakítva.\r\n"); return; }
+                var p = await Dialogs.Prompt(s.Name, Loc.T("Conn_KeyPassphrase", Path.GetFileName(s.KeyPath)), secret: true, owner: _owner);
+                if (p == null) { Write(Loc.T("Conn_Cancelled") + "\r\n"); return; }
                 try { key = new PrivateKeyFile(s.KeyPath, p); }
-                catch (Exception ex) { Write($"\x1b[31mA kulcs nem nyitható meg: {ex.Message}\x1b[0m\r\n"); return; }
+                catch (Exception ex) { Write($"\x1b[31m{Loc.T("Conn_KeyError")} {ex.Message}\x1b[0m\r\n"); return; }
             }
-            catch (Exception ex) { Write($"\x1b[31mA kulcsfájl nem található: {s.KeyPath} ({ex.Message})\x1b[0m\r\n"); return; }
+            catch (Exception) { Write($"\x1b[31m{Loc.T("Conn_KeyNotFound", s.KeyPath)}\x1b[0m\r\n"); return; }
         }
         else
         {
             password = Secrets.Unprotect(s.ProtectedPassword);
             if (password == null)
             {
-                password = await Dialogs.Prompt(_owner, s.Name, $"Jelszó ({user}@{s.Host}):", true);
-                if (password == null) { Write("Megszakítva.\r\n"); return; }
+                password = await Dialogs.Prompt(s.Name, Loc.T("Conn_PasswordFor", $"{user}@{s.Host}"), secret: true, owner: _owner);
+                if (password == null) { Write(Loc.T("Conn_Cancelled") + "\r\n"); return; }
             }
         }
 
-        Write($"\x1b[90mCsatlakozás: {user}@{s.Host}:{s.Port} …\x1b[0m\r\n");
+        Write($"\x1b[90m{Loc.T("Conn_Connecting", $"{user}@{s.Host}:{s.Port}")}\x1b[0m\r\n");
         var conn = new SshConnection(s, user)
         {
             KeepAlive = TimeSpan.FromSeconds(Math.Max(0, s.KeepAliveSeconds)),
-            VerifyHostKey = (host, port, type, sha) =>
-                Store.VerifyHostKey(host, port, type, sha, (title, text) => OnUi(() => Dialogs.YesNo(_owner, title, text))),
-            AskPrompt = (hop, prompt, echo) => OnUi(() => Dialogs.Prompt(_owner, hop, prompt, !echo))
+            VerifyHostKey = HostKeyVerifier.Verify,
+            AskPrompt = (hop, prompt, echo) => Dialogs.OnUi(() => Dialogs.Prompt(hop, prompt, secret: !echo, owner: _owner))
         };
         conn.Output += Write;
         conn.Closed += err => Write(err == null
-            ? "\r\n\x1b[90m[Kijelentkezve]\x1b[0m\r\n"
-            : $"\r\n\x1b[31m[A kapcsolat megszakadt: {err}]\x1b[0m\r\n");
+            ? $"\r\n\x1b[90m[{Loc.T("Conn_Closed")}]\x1b[0m\r\n"
+            : $"\r\n\x1b[31m[{Loc.T("Conn_Closed")}: {err}]\x1b[0m\r\n");
         _conn = conn;
 
         uint cols = _cols, rows = _rows;
@@ -220,23 +219,11 @@ public sealed class TerminalTab : UserControl, IDisposable
         }
         catch (Exception ex)
         {
-            Write($"\x1b[31mNem sikerült csatlakozni: {ex.Message}\x1b[0m\r\n");
+            Write($"\x1b[31m{ex.Message}\x1b[0m\r\n");
             _conn = null;
             conn.Dispose();
         }
         FocusTerminal();
-    }
-
-    /// <summary>From the SSH background thread: run a dialog on the UI thread and wait for the answer.</summary>
-    static T OnUi<T>(Func<Task<T>> dialog)
-    {
-        var tcs = new TaskCompletionSource<T>();
-        Dispatcher.UIThread.Post(async () =>
-        {
-            try { tcs.SetResult(await dialog()); }
-            catch (Exception ex) { tcs.SetException(ex); }
-        });
-        return tcs.Task.GetAwaiter().GetResult();
     }
 
     public void Dispose()

@@ -1,0 +1,133 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="HortonSSH.Views.SessionDialog"
+        Title="{DynamicResource Session_Title}" Width="560" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Grid Margin="16" x:Name="Form" ColumnDefinitions="Auto,*,Auto"
+          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+        <Grid.Styles>
+            <Style Selector="TextBlock.lbl">
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Margin" Value="0,0,12,8"/>
+            </Style>
+            <Style Selector=":is(Control).f">
+                <Setter Property="Margin" Value="0,0,0,8"/>
+            </Style>
+        </Grid.Styles>
+
+        <TextBlock Grid.Row="0" Classes="lbl" Text="{DynamicResource Session_Name}"/>
+        <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Classes="f" x:Name="NameBox"/>
+
+        <TextBlock Grid.Row="1" Classes="lbl" Text="{DynamicResource Session_Group}"/>
+        <AutoCompleteBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="f" x:Name="GroupBox"
+                         FilterMode="Contains" MinimumPrefixLength="0"/>
+
+        <TextBlock Grid.Row="2" Classes="lbl" Text="{DynamicResource Session_Protocol}"/>
+        <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="16" Margin="0,0,0,8">
+            <RadioButton x:Name="ProtoSsh" GroupName="Proto" Content="SSH"/>
+            <RadioButton x:Name="ProtoSerial" GroupName="Proto" Content="{DynamicResource Session_ProtoSerial}"/>
+        </StackPanel>
+
+        <!-- Serial settings: shown instead of the SSH rows -->
+        <Grid Grid.Row="3" Grid.ColumnSpan="3" x:Name="SerialPanel" IsVisible="False" Margin="0,0,0,4"
+              ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
+            <TextBlock Classes="lbl" Text="{DynamicResource Serial_Port}"/>
+            <DockPanel Grid.Column="1" Margin="0,0,12,8">
+                <Button DockPanel.Dock="Right" Content="⟳" Margin="4,0,0,0" Click="SerialRefresh_Click"
+                        ToolTip.Tip="{DynamicResource Serial_Refresh}"/>
+                <AutoCompleteBox x:Name="SerialPortBox" FilterMode="None" MinimumPrefixLength="0"/>
+            </DockPanel>
+            <TextBlock Grid.Column="2" Classes="lbl" Text="{DynamicResource Serial_Baud}"/>
+            <AutoCompleteBox Grid.Column="3" Classes="f" x:Name="BaudBox" FilterMode="None" MinimumPrefixLength="0"/>
+
+            <TextBlock Grid.Row="1" Classes="lbl" Text="{DynamicResource Serial_DataBits}"/>
+            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="DataBitsBox" HorizontalAlignment="Stretch" Margin="0,0,12,8"/>
+            <TextBlock Grid.Row="1" Grid.Column="2" Classes="lbl" Text="{DynamicResource Serial_Parity}"/>
+            <ComboBox Grid.Row="1" Grid.Column="3" Classes="f" x:Name="ParityBox" HorizontalAlignment="Stretch"/>
+
+            <TextBlock Grid.Row="2" Classes="lbl" Text="{DynamicResource Serial_StopBits}"/>
+            <ComboBox Grid.Row="2" Grid.Column="1" x:Name="StopBitsBox" HorizontalAlignment="Stretch" Margin="0,0,12,8"/>
+            <TextBlock Grid.Row="2" Grid.Column="2" Classes="lbl" Text="{DynamicResource Serial_Flow}"/>
+            <ComboBox Grid.Row="2" Grid.Column="3" Classes="f" x:Name="FlowBox" HorizontalAlignment="Stretch"/>
+
+            <TextBlock Grid.Row="3" Grid.ColumnSpan="4" Text="{DynamicResource Serial_Hint}" Foreground="Gray" FontSize="11"
+                       TextWrapping="Wrap" Margin="0,0,0,4"/>
+        </Grid>
+
+        <TextBlock Grid.Row="3" Classes="lbl" Text="{DynamicResource Session_Host}"/>
+        <TextBox Grid.Row="3" Grid.Column="1" Classes="f" x:Name="HostBox"/>
+        <StackPanel Grid.Row="3" Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,8">
+            <TextBlock Text="{DynamicResource Session_Port}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <TextBox x:Name="PortBox" Width="70"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="4" Classes="lbl" Text="{DynamicResource Session_User}"/>
+        <TextBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Classes="f" x:Name="UserBox"/>
+
+        <TextBlock Grid.Row="5" Classes="lbl" Text="{DynamicResource Session_Auth}"/>
+        <StackPanel Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="16" Margin="0,0,0,8">
+            <RadioButton x:Name="AuthPassword" GroupName="Auth" Content="{DynamicResource Session_AuthPassword}"/>
+            <RadioButton x:Name="AuthKey" GroupName="Auth" Content="{DynamicResource Session_AuthKey}"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="6" Classes="lbl" x:Name="PasswordLabel" Text="{DynamicResource Session_Password}"/>
+        <TextBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Classes="f" x:Name="PasswordBox" PasswordChar="●"/>
+
+        <TextBlock Grid.Row="7" Classes="lbl" Text="{DynamicResource Session_KeyFile}"/>
+        <TextBox Grid.Row="7" Grid.Column="1" Classes="f" x:Name="KeyBox"/>
+        <Button Grid.Row="7" Grid.Column="2" x:Name="KeyBrowse" Content="…" Margin="8,0,0,8" Click="KeyBrowse_Click"/>
+
+        <StackPanel Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8">
+            <TextBlock x:Name="PasswordHint" Foreground="Gray" TextWrapping="Wrap" FontSize="11"
+                       Text="{DynamicResource Session_PasswordHint}"/>
+            <CheckBox x:Name="ForgetPassword" Content="{DynamicResource Session_ForgetPassword}" Margin="0,4,0,0" IsVisible="False"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="9" Classes="lbl" Text="{DynamicResource Session_Jump}"/>
+        <ComboBox Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" Classes="f" x:Name="JumpBox" HorizontalAlignment="Stretch"
+                  ToolTip.Tip="{DynamicResource Session_JumpHint}"/>
+
+        <TextBlock Grid.Row="10" Classes="lbl" Text="{DynamicResource Session_Proxy}" VerticalAlignment="Top" Margin="0,6,12,8"/>
+        <Grid Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8" ColumnDefinitions="Auto,*,Auto,80" RowDefinitions="Auto,Auto"
+              ToolTip.Tip="{DynamicResource Session_ProxyHint}">
+            <ComboBox x:Name="ProxyTypeBox" Width="105" Margin="0,0,8,6"/>
+            <TextBox Grid.Column="1" x:Name="ProxyHostBox" Margin="0,0,8,6"/>
+            <TextBlock Grid.Column="2" Text="{DynamicResource Session_Port}" VerticalAlignment="Center" Margin="0,0,6,6"/>
+            <TextBox Grid.Column="3" x:Name="ProxyPortBox" Margin="0,0,0,6"/>
+            <TextBlock Grid.Row="1" Text="{DynamicResource Session_ProxyUser}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBox Grid.Row="1" Grid.Column="1" x:Name="ProxyUserBox" Margin="0,0,8,0"/>
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="{DynamicResource Session_ProxyPass}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <TextBox Grid.Row="1" Grid.Column="3" x:Name="ProxyPassBox" PasswordChar="●"/>
+        </Grid>
+
+        <TextBlock Grid.Row="11" Classes="lbl" Text="{DynamicResource Session_Tunnels}"/>
+        <TextBlock Grid.Row="11" Grid.Column="1" x:Name="TunnelSummary" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,8"/>
+        <Button Grid.Row="11" Grid.Column="2" x:Name="TunnelsBtn" Content="{DynamicResource Session_TunnelsEdit}" Margin="8,0,0,8"
+                Click="Tunnels_Click"/>
+
+        <TextBlock Grid.Row="12" Classes="lbl" Text="{DynamicResource Session_Startup}" VerticalAlignment="Top" Margin="0,6,12,8"/>
+        <TextBox Grid.Row="12" Grid.Column="1" Grid.ColumnSpan="2" Classes="f" x:Name="StartupBox" Height="50" AcceptsReturn="True"
+                 TextWrapping="NoWrap" FontFamily="Cascadia Mono, Consolas, DejaVu Sans Mono, Menlo, monospace"
+                 ToolTip.Tip="{DynamicResource Session_StartupHint}"/>
+
+        <TextBlock Grid.Row="13" Classes="lbl" Text="{DynamicResource Session_Options}" VerticalAlignment="Top" Margin="0,6,12,8"/>
+        <WrapPanel Grid.Row="13" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8">
+            <CheckBox x:Name="LogBox" Content="{DynamicResource Session_Log}" Margin="0,0,16,4" ToolTip.Tip="{DynamicResource Session_LogHint}"/>
+            <CheckBox x:Name="AutoReconnectBox" Content="{DynamicResource Session_AutoReconnect}" Margin="0,0,16,4"
+                      ToolTip.Tip="{DynamicResource Session_AutoReconnectHint}"/>
+            <StackPanel x:Name="KeepAlivePanel" Orientation="Horizontal" Margin="0,0,0,4" ToolTip.Tip="{DynamicResource Session_KeepAliveHint}">
+                <TextBlock Text="{DynamicResource Session_KeepAlive}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <TextBox x:Name="KeepAliveBox" Width="60"/>
+                <TextBlock Text="{DynamicResource Session_KeepAliveUnit}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+            </StackPanel>
+        </WrapPanel>
+
+        <TextBlock Grid.Row="14" Classes="lbl" Text="{DynamicResource Session_Notes}" VerticalAlignment="Top" Margin="0,6,12,8"/>
+        <TextBox Grid.Row="14" Grid.Column="1" Grid.ColumnSpan="2" Classes="f" x:Name="NotesBox" Height="56" AcceptsReturn="True" TextWrapping="Wrap"/>
+
+        <StackPanel Grid.Row="15" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+            <Button Content="{DynamicResource Btn_Save}" IsDefault="True" MinWidth="90" HorizontalContentAlignment="Center" Click="Save_Click"/>
+            <Button Content="{DynamicResource Btn_Cancel}" IsCancel="True" MinWidth="90" HorizontalContentAlignment="Center" Click="Cancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

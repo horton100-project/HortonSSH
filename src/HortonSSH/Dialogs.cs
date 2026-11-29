@@ -1,63 +1,98 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
+using HortonSSH.Services;
 
-namespace HortonSSH;
+namespace HortonSSH.Views;
 
-/// <summary>Small dialogs built in code (Avalonia has no MessageBox).</summary>
+/// <summary>Message boxes and simple questions (Avalonia has no MessageBox). Built in code.</summary>
 public static class Dialogs
 {
-    static Window Make(string title, Control body, params Button[] buttons) => new()
+    /// <summary>The main window (owner of the dialogs).</summary>
+    public static Window? MainWindow =>
+        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+
+    static Window Make(string title, Control body, params Button[] buttons)
     {
-        Title = title,
-        SizeToContent = SizeToContent.WidthAndHeight,
-        CanResize = false,
-        WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        Content = new StackPanel
+        var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
+        foreach (var b in buttons) bar.Children.Add(b);
+        return new Window
         {
-            Margin = new Thickness(18),
-            Spacing = 12,
-            Children =
-            {
-                body,
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Spacing = 8,
-                    Children = { buttons[0], buttons.Length > 1 ? (Control)buttons[1] : new Panel() }
-                }
-            }
-        }
-    };
-
-    static TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 520 };
-
-    /// <summary>Asks a text (secret = password). Null = cancelled.</summary>
-    public static async Task<string?> Prompt(Window owner, string title, string text, bool secret)
-    {
-        var tb = new TextBox { MinWidth = 340, PasswordChar = secret ? '●' : '\0' };
-        var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 90 };
-        var cancel = new Button { Content = "Mégse", IsCancel = true, MinWidth = 90 };
-        var w = Make(title, new StackPanel { Spacing = 8, Children = { Text(text), tb } }, ok, cancel);
-        string? result = null;
-        ok.Click += (_, _) => { result = tb.Text ?? ""; w.Close(); };
-        cancel.Click += (_, _) => w.Close();
-        w.Opened += (_, _) => tb.Focus();
-        await w.ShowDialog(owner);
-        return result;
+            Title = title,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new StackPanel { Margin = new Thickness(18), Spacing = 14, Children = { body, bar } }
+        };
     }
 
-    public static async Task<bool> YesNo(Window owner, string title, string text)
+    static TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 560 };
+
+    static Button Btn(string key, bool isDefault = false, bool isCancel = false) =>
+        new() { Content = Loc.T(key), MinWidth = 90, IsDefault = isDefault, IsCancel = isCancel, HorizontalContentAlignment = HorizontalAlignment.Center };
+
+    static async Task Show(Window w, Window? owner)
     {
-        var yes = new Button { Content = "Igen", MinWidth = 90 };
-        var no = new Button { Content = "Nem", IsCancel = true, IsDefault = true, MinWidth = 90 };
+        owner ??= MainWindow;
+        if (owner != null && owner.IsVisible) { await w.ShowDialog(owner); return; }
+        var tcs = new TaskCompletionSource();
+        w.Closed += (_, _) => tcs.TrySetResult();
+        w.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        w.Show();
+        await tcs.Task;
+    }
+
+    public static async Task Message(string title, string text, Window? owner = null)
+    {
+        var ok = Btn("Btn_OK", isDefault: true, isCancel: true);
+        var w = Make(title, Text(text), ok);
+        ok.Click += (_, _) => w.Close();
+        await Show(w, owner);
+    }
+
+    /// <summary>Yes / No. warning: No is the default button.</summary>
+    public static async Task<bool> Confirm(string title, string text, bool warning = false, Window? owner = null)
+    {
+        var yes = Btn("Btn_Yes", isDefault: !warning);
+        var no = Btn("Btn_No", isDefault: warning, isCancel: true);
         var w = Make(title, Text(text), yes, no);
         bool result = false;
         yes.Click += (_, _) => { result = true; w.Close(); };
         no.Click += (_, _) => w.Close();
-        await w.ShowDialog(owner);
+        await Show(w, owner);
         return result;
+    }
+
+    /// <summary>Asks a text (secret = password). Null = cancelled.</summary>
+    public static async Task<string?> Prompt(string title, string text, bool secret = false, string initial = "", Window? owner = null)
+    {
+        var tb = new TextBox { MinWidth = 360, Text = initial, PasswordChar = secret ? '●' : '\0' };
+        var ok = Btn("Btn_OK", isDefault: true);
+        var cancel = Btn("Btn_Cancel", isCancel: true);
+        var w = Make(title, new StackPanel { Spacing = 8, Children = { Text(text), tb } }, ok, cancel);
+        string? result = null;
+        ok.Click += (_, _) => { result = tb.Text ?? ""; w.Close(); };
+        cancel.Click += (_, _) => w.Close();
+        w.Opened += (_, _) => { tb.Focus(); tb.SelectAll(); };
+        await Show(w, owner);
+        return result;
+    }
+
+    /// <summary>From a background thread: run a dialog on the UI thread and wait for its answer.</summary>
+    public static T OnUi<T>(Func<Task<T>> dialog)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+            throw new InvalidOperationException("OnUi must not be called on the UI thread");
+        var tcs = new TaskCompletionSource<T>();
+        Dispatcher.UIThread.Post(async () =>
+        {
+            try { tcs.SetResult(await dialog()); }
+            catch (Exception ex) { tcs.SetException(ex); }
+        });
+        return tcs.Task.GetAwaiter().GetResult();
     }
 }

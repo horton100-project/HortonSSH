@@ -2,8 +2,8 @@
 
   <!--
     Cross-platform version (Windows, Linux, macOS) with Avalonia.
-    PROTOTYPE on the cross-platform branch: saved sessions + SSH terminal tabs.
-    The SSH core is shared with the WPF project (linked files below).
+    Built on the cross-platform branch, stage by stage, from the WPF version (src/SshDeck).
+    Core/ and Terminal/ are copies of the WPF version's non-UI code.
   -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -36,15 +36,11 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
   </ItemGroup>
 
-  <!-- Shared with the WPF version: no UI code in these -->
   <ItemGroup>
-    <Compile Include="..\SshDeck\Models\Models.cs" Link="Shared\Models.cs" />
-    <Compile Include="..\SshDeck\Terminal\SshRoute.cs" Link="Shared\SshRoute.cs" />
-    <Compile Include="..\SshDeck\Terminal\SshConnection.cs" Link="Shared\SshConnection.cs" />
-    <Compile Include="..\SshDeck\Terminal\SerialConnection.cs" Link="Shared\SerialConnection.cs" />
-    <Compile Include="..\SshDeck\Services\Secrets.cs" Link="Shared\Secrets.cs" />
-    <Compile Include="..\SshDeck\Services\QuickConnect.cs" Link="Shared\QuickConnect.cs" />
+    <!-- The terminal page is shared with the WPF version (built by tools/build_terminal_html.py) -->
     <EmbeddedResource Include="..\SshDeck\Web\terminal.html" LogicalName="HortonSSH.terminal.html" />
+    <!-- Language files: x:Key → text, read by Loc -->
+    <EmbeddedResource Include="Lang\*.xml" LogicalName="HortonSSH.Lang.%(Filename).xml" />
     <AvaloniaResource Include="..\SshDeck\Assets\HortonSSH.ico" Link="Assets\HortonSSH.ico" />
   </ItemGroup>
 

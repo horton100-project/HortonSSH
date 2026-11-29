@@ -4,127 +4,380 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Platform;
-using SshDeck.Models;
-using SshDeck.Services;
+using Avalonia.VisualTree;
+using HortonSSH.Models;
+using HortonSSH.Services;
+using HortonSSH.Terminal;
 
-namespace HortonSSH;
+namespace HortonSSH.Views;
 
-/// <summary>Prototype main window: saved sessions on the left, terminal tabs in the middle.</summary>
-public sealed class MainWindow : Window
+public partial class MainWindow : Window
 {
-    readonly TabControl _tabs = new();
-    readonly ListBox _list = new();
-    readonly TextBox _quick = new() { PlaceholderText = "felhasználó@gép:port", Width = 260 };
-
     public MainWindow()
     {
-        var v = typeof(MainWindow).Assembly.GetName().Version;
-        Title = $"Horton SSH {v?.Major}.{v?.Minor}.{v?.Build} – próbaverzió";
-        Width = 1200;
-        Height = 760;
-        try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://HortonSSH/Assets/HortonSSH.ico"))); } catch { }
+        InitializeComponent();
 
-        // top: quick connect
-        var go = new Button { Content = "Csatlakozás" };
-        go.Click += (_, _) => QuickConnectNow();
-        _quick.AddHandler(KeyDownEvent, (_, e) =>
+        var st = AppData.Settings;
+        Width = st.WindowWidth;
+        Height = st.WindowHeight;
+        if (st.WindowMaximized) WindowState = WindowState.Maximized;
+        MainGrid.ColumnDefinitions[0].Width = new GridLength(Math.Clamp(st.LeftPanelWidth, 120, 800));
+
+        UpdateTitle();
+        BuildThemeMenu();
+        BuildLangMenu();
+        QuickBox.ItemsSource = st.QuickHistory.ToList();
+        RefreshSessions();
+
+        Loc.Changed += () =>
         {
-            if (e.Key == Key.Enter) { e.Handled = true; QuickConnectNow(); }
+            UpdateTitle();
+            BuildThemeMenu();
+            BuildLangMenu();
+            RefreshSessions(); // Favorites / Recent are texts too
+        };
+        AppTheme.Changed += BuildThemeMenu;
+
+        SessionFilter.TextChanged += (_, _) => RefreshSessions();
+        SessionTree.DoubleTapped += SessionTree_DoubleTapped;
+        SessionTree.KeyDown += SessionTree_KeyDown;
+        // Right click selects the item under the mouse, so the menu acts on it.
+        SessionTree.AddHandler(PointerPressedEvent, SessionTree_PointerPressed, RoutingStrategies.Tunnel);
+        SessionMenu.Opening += (_, _) => UpdateSessionMenu();
+        QuickBox.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.Enter) { e.Handled = true; DoQuickConnect(); }
         }, RoutingStrategies.Tunnel);
-        var top = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 6,
-            Margin = new Thickness(8, 6),
-            Children = { new TextBlock { Text = "⚡", VerticalAlignment = VerticalAlignment.Center }, _quick, go }
-        };
+        AddHandler(KeyDownEvent, Window_KeyDown, RoutingStrategies.Tunnel);
 
-        // left: saved sessions
-        var caption = new TextBlock { Text = "Mentett kapcsolatok", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
-        var left = new DockPanel { Width = 250, Margin = new Thickness(8, 0, 4, 8) };
-        DockPanel.SetDock(caption, Dock.Top);
-        left.Children.Add(caption);
-        left.Children.Add(_list);
-        _list.DoubleTapped += (_, _) =>
-        {
-            if (_list.SelectedItem is ListBoxItem { Tag: SessionEntry s }) Open(s);
-        };
-
-        var root = new DockPanel();
-        DockPanel.SetDock(top, Dock.Top);
-        DockPanel.SetDock(left, Dock.Left);
-        root.Children.Add(top);
-        root.Children.Add(left);
-        root.Children.Add(_tabs);
-        Content = root;
-
-        _tabs.SelectionChanged += (_, _) => ((_tabs.SelectedItem as TabItem)?.Content as TerminalTab)?.FocusTerminal();
-        Closing += (_, _) =>
-        {
-            foreach (var t in _tabs.Items.OfType<TabItem>().Select(i => i.Content).OfType<TerminalTab>()) t.Dispose();
-        };
-
-        LoadSessions();
+        Closing += MainWindow_Closing;
     }
 
-    void LoadSessions()
+    void UpdateTitle()
     {
-        var sessions = Store.LoadList<SessionEntry>("sessions.json")
-            .Where(s => !s.IsSerial)
-            .OrderBy(s => s.Group, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-        _list.Items.Clear();
-        foreach (var s in sessions)
-            _list.Items.Add(new ListBoxItem
-            {
-                Content = string.IsNullOrWhiteSpace(s.Group) ? s.Name : $"{s.Group} / {s.Name}",
-                Tag = s
-            });
-        if (sessions.Count == 0)
-            _list.Items.Add(new ListBoxItem
-            {
-                IsEnabled = false,
-                Content = new TextBlock
-                {
-                    TextWrapping = TextWrapping.Wrap,
-                    Foreground = Brushes.Gray,
-                    Text = "Nincs mentett kapcsolat.\n\nA Windows-verzió sessions.json fájlját ide másolhatod:\n" + Store.DataDir +
-                           "\n\nVagy használd fent a gyors csatlakozást."
-                }
-            });
+        var v = Updater.Current;
+        Title = $"{AppInfo.Name} {v.Major}.{v.Minor}.{v.Build} – {Loc.T("Pv_Suffix")}";
     }
 
-    void QuickConnectNow()
+    // ================= Sessions (left) =================
+
+    void RefreshSessions()
     {
-        var text = _quick.Text?.Trim() ?? "";
-        if (text.Length == 0) return;
+        var filter = (SessionFilter.Text ?? "").Trim();
+        var collapsed = SessionTree.Items.OfType<TreeViewItem>()
+            .Where(i => !i.IsExpanded).Select(i => i.Tag as string).ToHashSet();
+        SessionTree.Items.Clear();
+
+        TreeViewItem MakeItem(SessionEntry s)
+        {
+            var item = new TreeViewItem { Header = SessionHeader(s), Tag = s };
+            ToolTip.SetTip(item, s.Address + JumpTip(s)
+                                 + string.Concat(s.Tunnels.Select(t => "\n⇄ " + t))
+                                 + (s.Notes != null ? "\n" + s.Notes : ""));
+            return item;
+        }
+
+        TreeViewItem MakeGroup(string tag, string title, bool expanded) => new()
+        {
+            Header = new TextBlock { Text = title, FontWeight = FontWeight.SemiBold },
+            Tag = tag,
+            IsExpanded = expanded
+        };
+
+        // Shortcut groups on top (not while filtering, to avoid double hits)
+        void AddShortcutGroup(string tag, string title, IEnumerable<SessionEntry> items)
+        {
+            var l = items.ToList();
+            if (l.Count == 0) return;
+            var gi = MakeGroup(tag, title, !collapsed.Contains(tag));
+            foreach (var s in l) gi.Items.Add(MakeItem(s));
+            SessionTree.Items.Add(gi);
+        }
+        if (filter.Length == 0)
+        {
+            AddShortcutGroup("\u0001fav", "⭐ " + Loc.T("Pane_Favorites"),
+                AppData.Sessions.Where(s => s.Favorite).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase));
+            AddShortcutGroup("\u0001recent", "🕘 " + Loc.T("Pane_Recent"),
+                AppData.Sessions.Where(s => s.LastUsed != null).OrderByDescending(s => s.LastUsed).Take(5));
+        }
+
+        var list = AppData.Sessions
+            .Where(s => filter.Length == 0
+                        || s.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+                        || s.Host.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+                        || s.ComPort.Contains(filter, StringComparison.CurrentCultureIgnoreCase))
+            .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase);
+
+        foreach (var g in list.GroupBy(s => s.Group).OrderBy(g => g.Key.Length == 0).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
+        {
+            if (g.Key.Length > 0)
+            {
+                var gi = MakeGroup(g.Key, "📁 " + g.Key, filter.Length > 0 || !collapsed.Contains(g.Key));
+                foreach (var s in g) gi.Items.Add(MakeItem(s));
+                SessionTree.Items.Add(gi);
+            }
+            else
+                foreach (var s in g) SessionTree.Items.Add(MakeItem(s));
+        }
+    }
+
+    static Control SessionHeader(SessionEntry s)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        if (TabColors.Brush(s.TabColor) is { } b)
+            sp.Children.Add(new Border
+            {
+                Width = 4, Height = 14, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 5, 0),
+                Background = b, VerticalAlignment = VerticalAlignment.Center
+            });
+        sp.Children.Add(new TextBlock { Text = (s.IsSerial ? "🔌 " : "🖥 ") + s.Name });
+        return sp;
+    }
+
+    static string JumpTip(SessionEntry s)
+    {
+        if (s.JumpSessionId is not Guid id) return "";
+        var j = AppData.Sessions.FirstOrDefault(x => x.Id == id);
+        return "\n" + Loc.T("Jump_Tip", j?.Name ?? "?");
+    }
+
+    SessionEntry? SelectedSession => (SessionTree.SelectedItem as TreeViewItem)?.Tag as SessionEntry;
+
+    static TreeViewItem? ItemOf(object? source) =>
+        (source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);
+
+    void SessionTree_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(SessionTree).Properties.IsRightButtonPressed && ItemOf(e.Source) is { } item)
+            SessionTree.SelectedItem = item;
+    }
+
+    void SessionTree_DoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (ItemOf(e.Source)?.Tag is SessionEntry s)
+        {
+            e.Handled = true;
+            OpenTab(s);
+        }
+    }
+
+    void SessionTree_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (SelectedSession is not { } s) return;
+        if (e.Key == Key.Enter) { e.Handled = true; OpenTab(s); }
+        else if (e.Key == Key.Delete) { e.Handled = true; _ = DeleteSession(s); }
+        else if (e.Key == Key.F2) { e.Handled = true; _ = EditSession(s); }
+    }
+
+    void UpdateSessionMenu()
+    {
+        bool has = SelectedSession != null;
+        MiConnect.IsEnabled = MiFavorite.IsEnabled = MiEdit.IsEnabled = MiDuplicate.IsEnabled = MiDelete.IsEnabled = has;
+        MiFavorite.IsChecked = SelectedSession?.Favorite == true;
+    }
+
+    void SessionConnect_Click(object? sender, RoutedEventArgs e) { if (SelectedSession is { } s) OpenTab(s); }
+
+    void SessionFavorite_Click(object? sender, RoutedEventArgs e)
+    {
+        if (SelectedSession is not { } s) return;
+        s.Favorite = !s.Favorite;
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    async void NewSession_Click(object? sender, RoutedEventArgs e)
+    {
+        var entry = new SessionEntry();
+        if (SessionTree.SelectedItem is TreeViewItem { Tag: string g } && !g.StartsWith('\u0001')) entry.Group = g;
+        else if (SelectedSession is { } cur) entry.Group = cur.Group;
+
+        var r = await SessionDialog.Ask(this, entry);
+        if (r == null) return;
+        AppData.Sessions.Add(r);
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    void SessionEdit_Click(object? sender, RoutedEventArgs e) { if (SelectedSession is { } s) _ = EditSession(s); }
+
+    async Task EditSession(SessionEntry s)
+    {
+        var r = await SessionDialog.Ask(this, s);
+        if (r == null) return;
+        var i = AppData.Sessions.FindIndex(x => x.Id == s.Id);
+        if (i >= 0) AppData.Sessions[i] = r;
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    async void SessionDuplicate_Click(object? sender, RoutedEventArgs e)
+    {
+        if (SelectedSession is not { } s) return;
+        var copy = s.Clone();
+        copy.Id = Guid.NewGuid();
+        copy.LastUsed = null;
+        copy.Favorite = false;
+        copy.Name = s.Name + " " + Loc.T("Copy_Suffix");
+        var r = await SessionDialog.Ask(this, copy);
+        if (r == null) return;
+        AppData.Sessions.Add(r);
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    void SessionDelete_Click(object? sender, RoutedEventArgs e) { if (SelectedSession is { } s) _ = DeleteSession(s); }
+
+    async Task DeleteSession(SessionEntry s)
+    {
+        if (!await Dialogs.Confirm(AppInfo.Name, Loc.T("Confirm_DeleteSession", s.Name), warning: true, owner: this)) return;
+        AppData.Sessions.RemoveAll(x => x.Id == s.Id);
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    // ================= Quick connect =================
+
+    void QuickFocus_Click(object? sender, RoutedEventArgs e) => QuickBox.Focus();
+
+    void QuickConnect_Click(object? sender, RoutedEventArgs e) => DoQuickConnect();
+
+    void DoQuickConnect()
+    {
+        var text = (QuickBox.Text ?? "").Trim();
+        if (text.Length == 0) { QuickBox.Focus(); return; }
         var s = QuickConnect.Parse(text);
         if (s == null)
         {
-            _ = Dialogs.YesNo(this, "Gyors csatlakozás", $"Ezt nem értem: {text}\n\nPélda: root@192.168.1.10:22");
+            _ = Dialogs.Message(AppInfo.Name, Loc.T("Quick_Bad", text), this);
             return;
         }
-        Open(s);
+
+        var hist = AppData.Settings.QuickHistory;
+        hist.RemoveAll(h => h.Equals(text, StringComparison.OrdinalIgnoreCase));
+        hist.Insert(0, text);
+        if (hist.Count > 10) hist.RemoveRange(10, hist.Count - 10);
+        AppData.SaveSettings();
+        QuickBox.ItemsSource = hist.ToList();
+        QuickBox.Text = "";
+
+        OpenTab(s); // temporary session: not in the saved list
     }
 
-    void Open(SessionEntry s)
+    // ================= Tabs =================
+
+    void OpenTab(SessionEntry s)
     {
+        if (s.IsSerial)
+        {
+            _ = Dialogs.Message(AppInfo.Name, Loc.T("Pv_NotYet"), this);
+            return;
+        }
+        if (AppData.Sessions.Any(x => x.Id == s.Id))
+        {
+            s.LastUsed = DateTime.Now;
+            AppData.SaveSessions();
+            RefreshSessions();
+        }
+
         var term = new TerminalTab(s, this);
-        var close = new Button { Content = "✕", Padding = new Thickness(4, 0), Margin = new Thickness(8, 0, 0, 0), FontSize = 11 };
-        var header = new StackPanel
+        var close = new Button
         {
-            Orientation = Orientation.Horizontal,
-            Children = { new TextBlock { Text = s.Name, VerticalAlignment = VerticalAlignment.Center }, close }
+            Content = "✕", Padding = new Thickness(5, 0), Margin = new Thickness(8, 0, 0, 0), FontSize = 11,
+            Background = Brushes.Transparent, VerticalAlignment = VerticalAlignment.Center
         };
+        var header = new StackPanel { Orientation = Orientation.Horizontal };
+        if (TabColors.Brush(s.TabColor) is { } b)
+            header.Children.Add(new Border { Width = 4, Height = 14, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 6, 0), Background = b, VerticalAlignment = VerticalAlignment.Center });
+        header.Children.Add(new TextBlock { Text = s.Name, VerticalAlignment = VerticalAlignment.Center });
+        header.Children.Add(close);
+
         var tab = new TabItem { Header = header, Content = term };
-        close.Click += (_, _) =>
+        close.Click += (_, _) => CloseTab(tab);
+        Tabs.Items.Add(tab);
+        Tabs.SelectedItem = tab;
+        UpdateEmpty();
+    }
+
+    void CloseTab(TabItem tab)
+    {
+        (tab.Content as TerminalTab)?.Dispose();
+        Tabs.Items.Remove(tab);
+        UpdateEmpty();
+    }
+
+    void UpdateEmpty()
+    {
+        bool any = Tabs.Items.Count > 0;
+        Tabs.IsVisible = any;
+        EmptyHint.IsVisible = !any;
+    }
+
+    // ================= Menus =================
+
+    void BuildThemeMenu()
+    {
+        var items = new List<MenuItem>();
+        foreach (var m in AppTheme.Modes)
         {
-            term.Dispose();
-            _tabs.Items.Remove(tab);
-        };
-        _tabs.Items.Add(tab);
-        _tabs.SelectedItem = tab;
+            var mode = m;
+            var mi = new MenuItem { Header = Loc.T("Theme_" + m), ToggleType = MenuItemToggleType.Radio, IsChecked = m == AppTheme.Current };
+            mi.Click += (_, _) =>
+            {
+                AppTheme.Apply(mode);
+                AppData.Settings.Theme = mode;
+                AppData.SaveSettings();
+            };
+            items.Add(mi);
+        }
+        MiTheme.ItemsSource = items;
+    }
+
+    void BuildLangMenu()
+    {
+        var items = new List<MenuItem>();
+        foreach (var (code, name) in Loc.Languages)
+        {
+            var c = code;
+            var mi = new MenuItem { Header = name, ToggleType = MenuItemToggleType.Radio, IsChecked = code == Loc.Current };
+            mi.Click += (_, _) =>
+            {
+                AppData.Settings.Language = c;
+                AppData.SaveSettings();
+                if (BuiltInCommands.Relocalize(AppData.Commands)) AppData.SaveCommands();
+                Loc.Apply(c);
+            };
+            items.Add(mi);
+        }
+        MiLang.ItemsSource = items;
+    }
+
+    void About_Click(object? sender, RoutedEventArgs e) =>
+        _ = Dialogs.Message(Loc.T("Tb_About"), Title + "\n\n" + Loc.T("About_Text"), this);
+
+    void Exit_Click(object? sender, RoutedEventArgs e) => Close();
+
+    void Window_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != (KeyModifiers.Control | KeyModifiers.Shift)) return;
+        if (e.Key == Key.N) { e.Handled = true; NewSession_Click(this, new RoutedEventArgs()); }
+        else if (e.Key == Key.T) { e.Handled = true; QuickBox.Focus(); }
+    }
+
+    // ================= Window =================
+
+    void MainWindow_Closing(object? sender, WindowClosingEventArgs e)
+    {
+        var st = AppData.Settings;
+        st.WindowMaximized = WindowState == WindowState.Maximized;
+        if (WindowState == WindowState.Normal)
+        {
+            st.WindowWidth = Width;
+            st.WindowHeight = Height;
+        }
+        st.LeftPanelWidth = MainGrid.ColumnDefinitions[0].ActualWidth;
+        try { AppData.SaveSettings(); } catch { }
+
+        foreach (var t in Tabs.Items.OfType<TabItem>().Select(i => i.Content).OfType<TerminalTab>()) t.Dispose();
     }
 }

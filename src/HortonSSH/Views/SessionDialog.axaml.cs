@@ -1,0 +1,292 @@
+using System.IO;
+using System.IO.Ports;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using HortonSSH.Models;
+using HortonSSH.Services;
+
+namespace HortonSSH.Views;
+
+public partial class SessionDialog : Window
+{
+    public SessionEntry Result { get; }
+
+    List<TunnelEntry> _tunnels;
+    bool _ready;
+
+    /// <summary>Shows the dialog. Returns the edited copy, or null when cancelled.</summary>
+    public static async Task<SessionEntry?> Ask(Window owner, SessionEntry entry)
+    {
+        var d = new SessionDialog(entry);
+        return await d.ShowDialog<bool>(owner) ? d.Result : null;
+    }
+
+    public SessionDialog() : this(new SessionEntry()) { } // for the XAML previewer
+
+    public SessionDialog(SessionEntry entry)
+    {
+        InitializeComponent();
+        Result = entry.Clone();
+        _tunnels = Result.Tunnels.Select(t => t.Clone()).ToList();
+        UpdateTunnelSummary();
+
+        NameBox.Text = entry.Name;
+        GroupBox.ItemsSource = AppData.SessionGroups().ToList();
+        GroupBox.Text = entry.Group;
+        HostBox.Text = entry.Host;
+        PortBox.Text = entry.Port.ToString();
+        UserBox.Text = entry.User;
+        KeyBox.Text = entry.KeyPath ?? "";
+        NotesBox.Text = entry.Notes ?? "";
+        StartupBox.Text = entry.StartupCommand ?? "";
+        LogBox.IsChecked = entry.LogToFile;
+        AutoReconnectBox.IsChecked = entry.AutoReconnect;
+        KeepAliveBox.Text = entry.KeepAliveSeconds.ToString();
+        AuthPassword.IsChecked = entry.Auth == AuthKind.Password;
+        AuthKey.IsChecked = entry.Auth == AuthKind.PrivateKey;
+
+        ForgetPassword.IsVisible = entry.ProtectedPassword != null || entry.ProtectedKeyPassphrase != null;
+
+        var jumps = new List<JumpChoice> { new(null, Loc.T("Jump_None")) };
+        jumps.AddRange(AppData.Sessions
+            .Where(s => s.Id != entry.Id && !s.IsSerial)
+            .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(s => new JumpChoice(s.Id, $"{s.Name}  ({(s.User.Length > 0 ? s.User + "@" : "")}{s.Host}:{s.Port})")));
+        JumpBox.ItemsSource = jumps;
+        JumpBox.SelectedIndex = Math.Max(0, jumps.FindIndex(j => j.Id == entry.JumpSessionId));
+
+        // Serial settings
+        FillPorts(entry.ComPort);
+        BaudBox.ItemsSource = new[] { "1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600" };
+        BaudBox.Text = entry.BaudRate.ToString();
+        var dataBits = new[] { "8", "7", "6", "5" };
+        DataBitsBox.ItemsSource = dataBits;
+        DataBitsBox.SelectedIndex = Math.Max(0, Array.IndexOf(dataBits, entry.DataBits.ToString()));
+        Fill(ParityBox, entry.Parity,
+            new Choice<Parity>(Parity.None, Loc.T("Par_None")), new Choice<Parity>(Parity.Even, Loc.T("Par_Even")),
+            new Choice<Parity>(Parity.Odd, Loc.T("Par_Odd")), new Choice<Parity>(Parity.Mark, "Mark"), new Choice<Parity>(Parity.Space, "Space"));
+        Fill(StopBitsBox, entry.StopBits,
+            new Choice<StopBits>(StopBits.One, "1"), new Choice<StopBits>(StopBits.OnePointFive, "1,5"), new Choice<StopBits>(StopBits.Two, "2"));
+        Fill(FlowBox, entry.Handshake,
+            new Choice<Handshake>(Handshake.None, Loc.T("Flow_None")),
+            new Choice<Handshake>(Handshake.XOnXOff, Loc.T("Flow_Xon")),
+            new Choice<Handshake>(Handshake.RequestToSend, Loc.T("Flow_Rts")));
+        Fill(ProxyTypeBox, entry.ProxyType,
+            new Choice<ProxyKind>(ProxyKind.None, Loc.T("Proxy_None")), new Choice<ProxyKind>(ProxyKind.Http, "HTTP"),
+            new Choice<ProxyKind>(ProxyKind.Socks5, "SOCKS5"), new Choice<ProxyKind>(ProxyKind.Socks4, "SOCKS4"));
+        ProxyHostBox.Text = entry.ProxyHost;
+        ProxyPortBox.Text = entry.ProxyPort.ToString();
+        ProxyUserBox.Text = entry.ProxyUser;
+
+        ProtoSsh.IsChecked = !entry.IsSerial;
+        ProtoSerial.IsChecked = entry.IsSerial;
+
+        // Tunnels are edited in a later stage of the new version.
+        TunnelsBtn.IsEnabled = false;
+        ToolTip.SetTip(TunnelsBtn, Loc.T("Pv_NotYet"));
+
+        _ready = true;
+        ProtoSsh.IsCheckedChanged += (_, _) => UpdateProtocol();
+        ProtoSerial.IsCheckedChanged += (_, _) => UpdateProtocol();
+        AuthPassword.IsCheckedChanged += (_, _) => UpdateAuthFields();
+        AuthKey.IsCheckedChanged += (_, _) => UpdateAuthFields();
+        ProxyTypeBox.SelectionChanged += (_, _) => UpdateProxy();
+        UpdateAuthFields();
+        UpdateProtocol();
+        UpdateProxy();
+        Opened += (_, _) => (string.IsNullOrEmpty(entry.Name) ? NameBox : HostBox).Focus();
+    }
+
+    sealed record JumpChoice(Guid? Id, string Name) { public override string ToString() => Name; }
+    sealed record Choice<T>(T Value, string Name) { public override string ToString() => Name; }
+
+    static void Fill<T>(ComboBox box, T value, params Choice<T>[] items)
+    {
+        box.ItemsSource = items;
+        box.SelectedIndex = Math.Max(0, Array.FindIndex(items, c => EqualityComparer<T>.Default.Equals(c.Value, value)));
+    }
+
+    static T Value<T>(ComboBox box, T fallback) => box.SelectedItem is Choice<T> c ? c.Value : fallback;
+
+    void UpdateAuthFields()
+    {
+        if (!_ready) return;
+        bool key = AuthKey.IsChecked == true;
+        KeyBox.IsEnabled = key;
+        KeyBrowse.IsEnabled = key;
+        PasswordLabel.Text = Loc.T(key ? "Session_Passphrase" : "Session_Password");
+    }
+
+    void UpdateProxy()
+    {
+        if (!_ready) return;
+        bool on = Value(ProxyTypeBox, ProxyKind.None) != ProxyKind.None;
+        ProxyHostBox.IsEnabled = ProxyPortBox.IsEnabled = ProxyUserBox.IsEnabled = ProxyPassBox.IsEnabled = on;
+    }
+
+    // ---------- protocol (SSH / serial) ----------
+
+    static readonly int[] SshOnlyRows = { 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+
+    void UpdateProtocol()
+    {
+        if (!_ready) return;
+        bool serial = ProtoSerial.IsChecked == true;
+        foreach (var el in Form.Children)
+        {
+            if (ReferenceEquals(el, SerialPanel)) continue;
+            if (SshOnlyRows.Contains(Grid.GetRow(el))) el.IsVisible = !serial;
+        }
+        SerialPanel.IsVisible = serial;
+        KeepAlivePanel.IsVisible = !serial;
+    }
+
+    void SerialRefresh_Click(object? sender, RoutedEventArgs e) => FillPorts(SelectedPort());
+
+    /// <summary>Serial ports of this computer; on Windows with the driver name (e.g. "COM3  (Silabser0)").</summary>
+    void FillPorts(string current)
+    {
+        var items = new List<string>();
+        try
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (OperatingSystem.IsWindows())
+            {
+                // HKLM\HARDWARE\DEVICEMAP\SERIALCOMM: value name = driver device, data = "COM3"
+                using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DEVICEMAP\SERIALCOMM");
+                foreach (var n in k?.GetValueNames() ?? Array.Empty<string>())
+                    if (k!.GetValue(n) is string com) map[com] = n.Split('\\').Last();
+            }
+            foreach (var p in SerialPort.GetPortNames().Distinct().OrderBy(p => p.Length).ThenBy(p => p))
+                items.Add(map.TryGetValue(p, out var dev) ? $"{p}  ({dev})" : p);
+        }
+        catch { }
+        SerialPortBox.ItemsSource = items;
+        SerialPortBox.Text = !string.IsNullOrWhiteSpace(current) ? current
+                           : items.Count > 0 ? items[0] : "";
+    }
+
+    string SelectedPort() =>
+        (SerialPortBox.Text ?? "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+
+    async void KeyBrowse_Click(object? sender, RoutedEventArgs e)
+    {
+        var sshDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh");
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Loc.T("Session_KeyFile"),
+            AllowMultiple = false,
+            SuggestedStartLocation = Directory.Exists(sshDir) ? await StorageProvider.TryGetFolderFromPathAsync(sshDir) : null
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) KeyBox.Text = path;
+    }
+
+    void Tunnels_Click(object? sender, RoutedEventArgs e) { /* later stage */ }
+
+    void UpdateTunnelSummary()
+    {
+        TunnelSummary.Text = _tunnels.Count == 0
+            ? Loc.T("Session_TunnelsNone")
+            : string.Join(", ", _tunnels.Select(t => t.Kind switch
+            {
+                TunnelKind.Dynamic => $"{t.LocalPort} SOCKS",
+                TunnelKind.Remote => $"-R {t.LocalPort} → {t.RemoteHost}:{t.RemotePort}",
+                _ => $"{t.LocalPort} → {t.RemoteHost}:{t.RemotePort}"
+            }));
+    }
+
+    void Cancel_Click(object? sender, RoutedEventArgs e) => Close(false);
+
+    async void Save_Click(object? sender, RoutedEventArgs e)
+    {
+        var name = (NameBox.Text ?? "").Trim();
+        var host = (HostBox.Text ?? "").Trim();
+        string notes = NotesBox.Text ?? "", startup = StartupBox.Text ?? "";
+
+        if (ProtoSerial.IsChecked == true)
+        {
+            var comPort = SelectedPort();
+            if (OperatingSystem.IsWindows()) comPort = comPort.ToUpperInvariant();
+            if (comPort.Length == 0) { await Warn("Serial_ErrPort"); SerialPortBox.Focus(); return; }
+            if (!int.TryParse((BaudBox.Text ?? "").Trim(), out var baud) || baud < 50 || baud > 4_000_000) { await Warn("Serial_ErrBaud"); BaudBox.Focus(); return; }
+
+            Result.Protocol = ConnProtocol.Serial;
+            Result.ComPort = comPort;
+            Result.BaudRate = baud;
+            Result.DataBits = int.Parse(DataBitsBox.SelectedItem as string ?? "8");
+            Result.Parity = Value(ParityBox, Parity.None);
+            Result.StopBits = Value(StopBitsBox, StopBits.One);
+            Result.Handshake = Value(FlowBox, Handshake.None);
+            Result.Name = name.Length > 0 ? name : comPort;
+            Result.Group = (GroupBox.Text ?? "").Trim();
+            Result.Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+            Result.StartupCommand = string.IsNullOrWhiteSpace(startup) ? null : startup.TrimEnd();
+            Result.LogToFile = LogBox.IsChecked == true;
+            Result.AutoReconnect = AutoReconnectBox.IsChecked == true;
+            Result.JumpSessionId = null;
+            Result.Tunnels = new();
+            Close(true);
+            return;
+        }
+        if (host.Length == 0) { await Warn("Session_ErrHost"); HostBox.Focus(); return; }
+        if (!int.TryParse((PortBox.Text ?? "").Trim(), out var port) || port < 1 || port > 65535) { await Warn("Session_ErrPort"); PortBox.Focus(); return; }
+        bool key = AuthKey.IsChecked == true;
+        if (key && (KeyBox.Text ?? "").Trim().Length == 0) { await Warn("Session_ErrKey"); KeyBox.Focus(); return; }
+        if (!int.TryParse((KeepAliveBox.Text ?? "").Trim(), out var keepAlive) || keepAlive < 0 || keepAlive > 3600)
+        { await Warn("Session_ErrKeepAlive"); KeepAliveBox.Focus(); return; }
+        var proxyKind = Value(ProxyTypeBox, ProxyKind.None);
+        int proxyPort = 0;
+        if (proxyKind != ProxyKind.None)
+        {
+            if ((ProxyHostBox.Text ?? "").Trim().Length == 0) { await Warn("Session_ErrProxyHost"); ProxyHostBox.Focus(); return; }
+            if (!int.TryParse((ProxyPortBox.Text ?? "").Trim(), out proxyPort) || proxyPort < 1 || proxyPort > 65535)
+            { await Warn("Session_ErrPort"); ProxyPortBox.Focus(); return; }
+        }
+
+        Result.Protocol = ConnProtocol.Ssh;
+        Result.Name = name.Length > 0 ? name : host;
+        Result.Group = (GroupBox.Text ?? "").Trim();
+        Result.Host = host;
+        Result.Port = port;
+        Result.User = (UserBox.Text ?? "").Trim();
+        Result.Auth = key ? AuthKind.PrivateKey : AuthKind.Password;
+        Result.KeyPath = key ? (KeyBox.Text ?? "").Trim() : null;
+        Result.Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        Result.JumpSessionId = (JumpBox.SelectedItem as JumpChoice)?.Id;
+        Result.Tunnels = _tunnels;
+        Result.StartupCommand = string.IsNullOrWhiteSpace(startup) ? null : startup.TrimEnd();
+        Result.LogToFile = LogBox.IsChecked == true;
+        Result.AutoReconnect = AutoReconnectBox.IsChecked == true;
+        Result.KeepAliveSeconds = keepAlive;
+        Result.ProxyType = proxyKind;
+        if (proxyKind != ProxyKind.None)
+        {
+            Result.ProxyHost = (ProxyHostBox.Text ?? "").Trim();
+            Result.ProxyPort = proxyPort;
+            Result.ProxyUser = (ProxyUserBox.Text ?? "").Trim();
+            // Empty box = keep the saved proxy password; typed = encrypt and replace.
+            var pp = ProxyPassBox.Text ?? "";
+            if (pp.Length > 0) Result.ProtectedProxyPassword = Secrets.Protect(pp);
+            if (Result.ProxyUser.Length == 0) Result.ProtectedProxyPassword = null;
+        }
+
+        if (ForgetPassword.IsChecked == true)
+        {
+            Result.ProtectedPassword = null;
+            Result.ProtectedKeyPassphrase = null;
+        }
+
+        // Empty box = keep what was saved before. Typed value = encrypt and replace.
+        var pw = PasswordBox.Text ?? "";
+        if (pw.Length > 0)
+        {
+            if (key) Result.ProtectedKeyPassphrase = Secrets.Protect(pw);
+            else Result.ProtectedPassword = Secrets.Protect(pw);
+        }
+
+        Close(true);
+    }
+
+    Task Warn(string key) => Dialogs.Message(Title ?? "", Loc.T(key), this);
+}

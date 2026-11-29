@@ -1,0 +1,68 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="HortonSSH.Views.MainWindow"
+        Title="Horton SSH" Width="1300" Height="800" MinWidth="700" MinHeight="400"
+        Icon="/Assets/HortonSSH.ico">
+    <DockPanel>
+        <!-- Menu -->
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="{DynamicResource Mn_Connection}">
+                <MenuItem Header="{DynamicResource Tb_NewSession}" InputGesture="Ctrl+Shift+N" Click="NewSession_Click"/>
+                <MenuItem Header="{DynamicResource Mn_QuickConnect}" InputGesture="Ctrl+Shift+T" Click="QuickFocus_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Mn_Exit}" Click="Exit_Click"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Mn_View}">
+                <MenuItem x:Name="MiTheme" Header="{DynamicResource Tb_Theme}"/>
+                <MenuItem x:Name="MiLang" Header="{DynamicResource Mn_Language}"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Mn_Help}">
+                <MenuItem Header="{DynamicResource Tb_About}" Click="About_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- Toolbar -->
+        <Border DockPanel.Dock="Top" BorderBrush="#40808080" BorderThickness="0,0,0,1" Padding="6,4">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Content="{DynamicResource Tb_NewSession}" Click="NewSession_Click"/>
+                <TextBlock Text="⚡" VerticalAlignment="Center" Margin="6,0,0,0" ToolTip.Tip="{DynamicResource Quick_Tip}"/>
+                <AutoCompleteBox x:Name="QuickBox" Width="260" FilterMode="Contains" MinimumPrefixLength="0"
+                                 ToolTip.Tip="{DynamicResource Quick_Tip}"/>
+                <Button Content="→" MinWidth="36" HorizontalContentAlignment="Center" Click="QuickConnect_Click"
+                        ToolTip.Tip="{DynamicResource Quick_Go}"/>
+            </StackPanel>
+        </Border>
+
+        <Grid x:Name="MainGrid" ColumnDefinitions="230,5,*">
+            <!-- Left: saved sessions -->
+            <DockPanel Grid.Column="0" Margin="6,6,0,6">
+                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Pane_Sessions}" FontWeight="SemiBold" Margin="2,0,0,4"/>
+                <TextBox DockPanel.Dock="Top" x:Name="SessionFilter" Margin="0,0,0,4" ToolTip.Tip="{DynamicResource Pane_Filter}"/>
+                <TreeView x:Name="SessionTree">
+                    <TreeView.ContextMenu>
+                        <ContextMenu x:Name="SessionMenu">
+                            <MenuItem x:Name="MiConnect" Header="{DynamicResource Menu_Connect}" FontWeight="Bold" Click="SessionConnect_Click"/>
+                            <MenuItem x:Name="MiFavorite" Header="{DynamicResource Menu_Favorite}" ToggleType="CheckBox" Click="SessionFavorite_Click"/>
+                            <Separator/>
+                            <MenuItem x:Name="MiEdit" Header="{DynamicResource Menu_Edit}" Click="SessionEdit_Click"/>
+                            <MenuItem x:Name="MiDuplicate" Header="{DynamicResource Menu_Duplicate}" Click="SessionDuplicate_Click"/>
+                            <MenuItem x:Name="MiDelete" Header="{DynamicResource Menu_Delete}" Click="SessionDelete_Click"/>
+                            <Separator/>
+                            <MenuItem Header="{DynamicResource Tb_NewSession}" Click="NewSession_Click"/>
+                        </ContextMenu>
+                    </TreeView.ContextMenu>
+                </TreeView>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns"/>
+
+            <!-- Center: terminal tabs -->
+            <Grid Grid.Column="2" Margin="0,6,6,6">
+                <TextBlock x:Name="EmptyHint" Text="{DynamicResource Empty_Hint}" Foreground="Gray" FontSize="14"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                           TextWrapping="Wrap" Margin="30"/>
+                <TabControl x:Name="Tabs" IsVisible="False" Padding="0"/>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>
