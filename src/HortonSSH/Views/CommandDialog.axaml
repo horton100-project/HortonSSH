@@ -1,0 +1,51 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="HortonSSH.Views.CommandDialog"
+        Title="{DynamicResource Cmd_Title}" Width="580" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Grid Margin="16" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+        <Grid.Styles>
+            <Style Selector="TextBlock.lbl">
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Margin" Value="0,0,12,8"/>
+            </Style>
+            <Style Selector=":is(Control).f">
+                <Setter Property="Margin" Value="0,0,0,8"/>
+            </Style>
+        </Grid.Styles>
+
+        <TextBlock Grid.Row="0" Classes="lbl" Text="{DynamicResource Cmd_Group}"/>
+        <AutoCompleteBox Grid.Row="0" Grid.Column="1" Classes="f" x:Name="GroupBox" FilterMode="Contains" MinimumPrefixLength="0"/>
+
+        <TextBlock Grid.Row="1" Classes="lbl" Text="{DynamicResource Cmd_Name}"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Classes="f" x:Name="TitleBox"/>
+
+        <TextBlock Grid.Row="2" Classes="lbl" Text="{DynamicResource Cmd_Command}" VerticalAlignment="Top" Margin="0,6,12,8"/>
+        <TextBox Grid.Row="2" Grid.Column="1" Classes="f" x:Name="CommandBox" Height="100" AcceptsReturn="True" TextWrapping="Wrap"
+                 FontFamily="Cascadia Mono, Consolas, DejaVu Sans Mono, Menlo, monospace"/>
+
+        <TextBlock Grid.Row="3" Grid.Column="1" Text="{DynamicResource Cmd_VarsHint}" Foreground="Gray" FontSize="11"
+                   TextWrapping="Wrap" Margin="0,-4,0,8"/>
+
+        <TextBlock Grid.Row="4" Classes="lbl" Text="{DynamicResource Cmd_Description}" VerticalAlignment="Top" Margin="0,6,12,8"/>
+        <TextBox Grid.Row="4" Grid.Column="1" Classes="f" x:Name="DescBox" Height="56" AcceptsReturn="True" TextWrapping="Wrap"/>
+
+        <TextBlock Grid.Row="5" Classes="lbl" Text="{DynamicResource Cmd_Scope}" VerticalAlignment="Top" Margin="0,6,12,8"/>
+        <StackPanel Grid.Row="5" Grid.Column="1" Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,2,0,6">
+                <RadioButton x:Name="ScopeAll" GroupName="Scope" Content="{DynamicResource Cmd_ScopeAll}"/>
+                <RadioButton x:Name="ScopeSome" GroupName="Scope" Content="{DynamicResource Cmd_ScopeSome}"/>
+            </StackPanel>
+            <Border BorderThickness="1" BorderBrush="#40808080" CornerRadius="4">
+                <ScrollViewer MaxHeight="160">
+                    <StackPanel x:Name="ScopeList" Margin="6,4"/>
+                </ScrollViewer>
+            </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Row="6" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+            <Button Content="{DynamicResource Btn_Save}" IsDefault="False" MinWidth="90" HorizontalContentAlignment="Center" Click="Save_Click"/>
+            <Button Content="{DynamicResource Btn_Cancel}" IsCancel="True" MinWidth="90" HorizontalContentAlignment="Center" Click="Cancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

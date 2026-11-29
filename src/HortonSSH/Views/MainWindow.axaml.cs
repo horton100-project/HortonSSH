@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -25,12 +26,29 @@ public partial class MainWindow : Window
         Height = st.WindowHeight;
         if (st.WindowMaximized) WindowState = WindowState.Maximized;
         MainGrid.ColumnDefinitions[0].Width = new GridLength(Math.Clamp(st.LeftPanelWidth, 120, 800));
+        MainGrid.ColumnDefinitions[4].Width = new GridLength(Math.Clamp(st.RightPanelWidth, 120, 900));
 
         UpdateTitle();
         BuildThemeMenu();
         BuildLangMenu();
         QuickBox.ItemsSource = st.QuickHistory.ToList();
         RefreshSessions();
+        CmdOnlyActive.IsChecked = st.CommandsOnlyActive;
+        RefreshCommands();
+        CmdOnlyActive.IsCheckedChanged += (_, _) =>
+        {
+            AppData.Settings.CommandsOnlyActive = CmdOnlyActive.IsChecked == true;
+            AppData.SaveSettings();
+            RefreshCommands();
+        };
+        CommandFilter.TextChanged += (_, _) => RefreshCommands();
+        CommandTree.AddHandler(PointerPressedEvent, CommandTree_PointerPressed, RoutingStrategies.Tunnel);
+        CommandTree.AddHandler(PointerReleasedEvent, CommandTree_PointerReleased, RoutingStrategies.Tunnel);
+        CommandMenu.Opening += (_, _) =>
+        {
+            bool has = SelectedCommand != null;
+            MiCmdInsert.IsEnabled = MiCmdRun.IsEnabled = MiCmdCopy.IsEnabled = MiCmdEdit.IsEnabled = MiCmdDelete.IsEnabled = has;
+        };
 
         Loc.Changed += () =>
         {
@@ -38,6 +56,7 @@ public partial class MainWindow : Window
             BuildThemeMenu();
             BuildLangMenu();
             RefreshSessions(); // Favorites / Recent are texts too
+            RefreshCommands(); // built-in commands are translated
             UpdateBroadcastUi();
         };
         AppTheme.Changed += BuildThemeMenu;
@@ -340,6 +359,10 @@ public partial class MainWindow : Window
         view.Shortcut += HandleShortcut;
         view.PaneCreated += pane => pane.Shortcut += HandleShortcut;
         view.BroadcastToggleRequested += () => SetBroadcast(!_broadcast);
+        view.FocusedPaneChanged += () =>
+        {
+            if (ReferenceEquals(Tabs.SelectedItem, tab) && CmdOnlyActive.IsChecked == true) RefreshCommands();
+        };
         close.Click += (_, _) => _ = CloseTab(tab);
 
         header.ContextMenu = BuildTabMenu(tab, view, RenameTab);
@@ -480,6 +503,7 @@ public partial class MainWindow : Window
     {
         if (!ReferenceEquals(e.Source, Tabs)) return;
         foreach (var (tab, view) in _views) view.IsVisible = ReferenceEquals(tab, Tabs.SelectedItem);
+        if (CmdOnlyActive.IsChecked == true) RefreshCommands(); // the list follows the active machine
         var v = ActiveTerminal;
         if (v == null) return;
         Dispatcher.UIThread.Post(() =>
@@ -574,6 +598,185 @@ public partial class MainWindow : Window
                 view.SendMirrored(text);
     }
 
+    // ================= Commands (right) =================
+
+    void RefreshCommands()
+    {
+        var filter = (CommandFilter.Text ?? "").Trim();
+        var collapsed = CommandTree.Items.OfType<TreeViewItem>()
+            .Where(i => !i.IsExpanded).Select(i => i.Tag as string).ToHashSet();
+        CommandTree.Items.Clear();
+
+        // "Only for the active machine": commands bound to other machines/folders are hidden.
+        var active = CmdOnlyActive.IsChecked == true ? ActiveTerminal?.Session : null;
+        var list = AppData.Commands.Where(c => active == null || c.AppliesTo(active)).Where(c => filter.Length == 0
+            || c.Title.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+            || c.Command.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+            || (c.Description?.Contains(filter, StringComparison.CurrentCultureIgnoreCase) ?? false));
+
+        var mono = new FontFamily("Cascadia Mono, Consolas, DejaVu Sans Mono, Menlo, monospace");
+        foreach (var g in list.GroupBy(c => c.Group).OrderBy(g => g.Key.Length == 0).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
+        {
+            TreeViewItem? parent = null;
+            if (g.Key.Length > 0)
+            {
+                parent = new TreeViewItem
+                {
+                    Header = new TextBlock { Text = "📁 " + g.Key, FontWeight = FontWeight.SemiBold },
+                    Tag = g.Key,
+                    IsExpanded = filter.Length > 0 || !collapsed.Contains(g.Key)
+                };
+                CommandTree.Items.Add(parent);
+            }
+            foreach (var c in g)
+            {
+                var sp = new StackPanel { Margin = new Thickness(0, 1, 0, 3) };
+                sp.Children.Add(new TextBlock
+                {
+                    Text = c.Title + (CommandVars.Prompts(c.Command).Count > 0 ? "  ✎" : "") + (c.IsScoped ? "  📌" : ""),
+                    FontWeight = FontWeight.Medium
+                });
+                sp.Children.Add(new TextBlock
+                {
+                    Text = c.Command.Replace("\r", "").Replace("\n", " ⏎ "),
+                    FontFamily = mono, FontSize = 11.5, Foreground = Brushes.Gray,
+                    TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 600
+                });
+                var item = new TreeViewItem { Header = sp, Tag = c, Cursor = new Cursor(StandardCursorType.Hand) };
+                ToolTip.SetTip(item, c.Command + (c.Description != null ? "\n\n" + c.Description : "")
+                                     + (c.IsScoped ? "\n\n📌 " + Loc.T("Cmd_ScopeTip", ScopeText(c)) : ""));
+                if (parent != null) parent.Items.Add(item); else CommandTree.Items.Add(item);
+            }
+        }
+    }
+
+    static string ScopeText(CommandEntry c) =>
+        string.Join(", ", c.ShowForGroups.Select(g => "📁 " + g)
+            .Concat(c.ShowForSessions.Select(id => AppData.Sessions.FirstOrDefault(s => s.Id == id)?.Name).OfType<string>()));
+
+    CommandEntry? SelectedCommand => (CommandTree.SelectedItem as TreeViewItem)?.Tag as CommandEntry;
+
+    TreeViewItem? _cmdPressed;
+
+    void CommandTree_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        var item = ItemOf(e.Source);
+        var p = e.GetCurrentPoint(CommandTree).Properties;
+        if (p.IsRightButtonPressed && item != null) CommandTree.SelectedItem = item;
+        // Only a click on a command (not on a folder or its expander arrow) inserts it.
+        _cmdPressed = p.IsLeftButtonPressed && item?.Tag is CommandEntry && (e.Source as Visual)?.FindAncestorOfType<Avalonia.Controls.Primitives.ToggleButton>(includeSelf: true) == null ? item : null;
+    }
+
+    void CommandTree_PointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        var item = ItemOf(e.Source);
+        if (e.InitialPressMouseButton == MouseButton.Left && item != null && ReferenceEquals(item, _cmdPressed) && item.Tag is CommandEntry c)
+            _ = InsertCommand(c, run: false);
+        _cmdPressed = null;
+    }
+
+    async Task InsertCommand(CommandEntry c, bool run)
+    {
+        var t = ActiveTerminal;
+        if (t == null || t.State != TabState.Connected)
+        {
+            // No connected terminal: copy instead, so the click is still useful.
+            await CopyText(c.Command);
+            ShowCmdHint(Loc.T("Cmd_CopiedNoTerminal"));
+            return;
+        }
+        var answers = await AskVariables(c);
+        if (answers == null) return; // cancelled
+
+        // Broadcast: every ticked tab gets the command with its own {host}, {user} ...
+        var targets = _broadcast && t.InBroadcast
+            ? TabParts().Select(p => p.View).Where(v => v.InBroadcast && v.State == TabState.Connected).ToList()
+            : new List<TerminalView> { t };
+        foreach (var v in targets)
+        {
+            var text = CommandVars.Expand(c.Command, v.Session, answers);
+            v.SendCommand(run ? text + "\r" : text);
+        }
+        t.FocusTerminal();
+    }
+
+    // Last answers to {?Label} questions, offered again next time (this run only).
+    readonly Dictionary<string, string> _lastAnswers = new(StringComparer.CurrentCultureIgnoreCase);
+
+    /// <summary>Asks the {?Label} questions of a command. Null if the user cancelled.</summary>
+    async Task<Dictionary<string, string>?> AskVariables(CommandEntry c)
+    {
+        var answers = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
+        foreach (var (label, def) in CommandVars.Prompts(c.Command))
+        {
+            var initial = _lastAnswers.TryGetValue(label, out var last) ? last : def;
+            var r = await Dialogs.Prompt(c.Title, label + ":", initial: initial, owner: this);
+            if (r == null) return null;
+            answers[label] = r;
+            _lastAnswers[label] = r;
+        }
+        return answers;
+    }
+
+    async Task CopyText(string text)
+    {
+        try { if (Clipboard is { } cb) await cb.SetTextAsync(text); } catch { }
+    }
+
+    DispatcherTimer? _hintTimer;
+
+    /// <summary>Shows a short message in place of the hint under the command list for 2 seconds.</summary>
+    void ShowCmdHint(string text)
+    {
+        CmdHint.Text = text;
+        CmdHint.Foreground = Brushes.Orange;
+        _hintTimer?.Stop();
+        _hintTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _hintTimer.Tick += (_, _) =>
+        {
+            _hintTimer?.Stop();
+            CmdHint.Text = Loc.T("Pane_CommandsHint");
+            CmdHint.Foreground = Brushes.Gray;
+        };
+        _hintTimer.Start();
+    }
+
+    void CommandInsert_Click(object? sender, RoutedEventArgs e) { if (SelectedCommand is { } c) _ = InsertCommand(c, false); }
+    void CommandRun_Click(object? sender, RoutedEventArgs e) { if (SelectedCommand is { } c) _ = InsertCommand(c, true); }
+    void CommandCopy_Click(object? sender, RoutedEventArgs e) { if (SelectedCommand is { } c) _ = CopyText(c.Command); }
+
+    async void NewCommand_Click(object? sender, RoutedEventArgs e)
+    {
+        var entry = new CommandEntry();
+        if (CommandTree.SelectedItem is TreeViewItem { Tag: string g }) entry.Group = g;
+        else if (SelectedCommand is { } cur) entry.Group = cur.Group;
+        var r = await CommandDialog.Ask(this, entry);
+        if (r == null) return;
+        AppData.Commands.Add(r);
+        AppData.SaveCommands();
+        RefreshCommands();
+    }
+
+    async void CommandEdit_Click(object? sender, RoutedEventArgs e)
+    {
+        if (SelectedCommand is not { } c) return;
+        var r = await CommandDialog.Ask(this, c);
+        if (r == null) return;
+        var i = AppData.Commands.FindIndex(x => x.Id == c.Id);
+        if (i >= 0) AppData.Commands[i] = r;
+        AppData.SaveCommands();
+        RefreshCommands();
+    }
+
+    async void CommandDelete_Click(object? sender, RoutedEventArgs e)
+    {
+        if (SelectedCommand is not { } c) return;
+        if (!await Dialogs.Confirm(AppInfo.Name, Loc.T("Confirm_DeleteCommand", c.Title), warning: true, owner: this)) return;
+        AppData.Commands.RemoveAll(x => x.Id == c.Id);
+        AppData.SaveCommands();
+        RefreshCommands();
+    }
+
     // ================= Terminal menu and toolbar =================
 
     void UpdateTerminalMenu()
@@ -608,15 +811,20 @@ public partial class MainWindow : Window
         if (t.IsLogging) t.StopLog(); else t.StartLog();
     }
 
-    static void OpenLogFolder()
+    static void OpenLogFolder() => OpenFolder(TerminalView.LogFolder);
+
+    static void OpenFolder(string path)
     {
         try
         {
-            System.IO.Directory.CreateDirectory(TerminalView.LogFolder);
-            Process.Start(new ProcessStartInfo(TerminalView.LogFolder) { UseShellExecute = true });
+            System.IO.Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }
         catch { }
     }
+
+    void OpenLogFolder_Click(object? sender, RoutedEventArgs e) => OpenLogFolder();
+    void OpenDataFolder_Click(object? sender, RoutedEventArgs e) => OpenFolder(Storage.DataDir);
 
     void FontMinus_Click(object? sender, RoutedEventArgs e) => ChangeFont(-1);
     void FontPlus_Click(object? sender, RoutedEventArgs e) => ChangeFont(+1);
@@ -772,6 +980,7 @@ public partial class MainWindow : Window
             st.WindowHeight = Height;
         }
         st.LeftPanelWidth = MainGrid.ColumnDefinitions[0].ActualWidth;
+        st.RightPanelWidth = MainGrid.ColumnDefinitions[4].ActualWidth;
         try { AppData.SaveSettings(); } catch { }
 
         foreach (var v in open) v.Dispose();

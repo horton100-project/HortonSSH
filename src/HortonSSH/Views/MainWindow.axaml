@@ -31,6 +31,12 @@
                 <MenuItem x:Name="MiTheme" Header="{DynamicResource Tb_Theme}"/>
                 <MenuItem x:Name="MiLang" Header="{DynamicResource Mn_Language}"/>
             </MenuItem>
+            <MenuItem Header="{DynamicResource Mn_Tools}">
+                <MenuItem Header="{DynamicResource Tb_NewCommand}" Click="NewCommand_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Tb_DataFolder}" Click="OpenDataFolder_Click"/>
+                <MenuItem Header="{DynamicResource Menu_LogFolder}" Click="OpenLogFolder_Click"/>
+            </MenuItem>
             <MenuItem Header="{DynamicResource Mn_Help}">
                 <MenuItem Header="{DynamicResource Mn_Shortcuts}" Click="Shortcuts_Click"/>
                 <Separator/>
@@ -60,7 +66,7 @@
             </DockPanel>
         </Border>
 
-        <Grid x:Name="MainGrid" ColumnDefinitions="230,5,*">
+        <Grid x:Name="MainGrid" ColumnDefinitions="230,5,*,5,300">
             <!-- Left: saved sessions -->
             <DockPanel Grid.Column="0" Margin="6,6,0,6">
                 <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Pane_Sessions}" FontWeight="SemiBold" Margin="2,0,0,4"/>
@@ -100,6 +106,32 @@
                 <TabControl Grid.Row="1" x:Name="Tabs" IsVisible="False" Padding="0" VerticalAlignment="Top"/>
                 <Grid Grid.Row="2" x:Name="TermHost"/>
             </Grid>
+
+            <GridSplitter Grid.Column="3" Background="Transparent" ResizeDirection="Columns"/>
+
+            <!-- Right: pinned commands -->
+            <DockPanel Grid.Column="4" Margin="0,6,6,6">
+                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Pane_Commands}" FontWeight="SemiBold" Margin="2,0,0,4"/>
+                <TextBox DockPanel.Dock="Top" x:Name="CommandFilter" Margin="0,0,0,4" ToolTip.Tip="{DynamicResource Pane_Filter}"/>
+                <CheckBox DockPanel.Dock="Top" x:Name="CmdOnlyActive" Content="{DynamicResource Pane_OnlyActive}" Margin="2,0,0,4"
+                          ToolTip.Tip="{DynamicResource Pane_OnlyActiveTip}"/>
+                <TextBlock DockPanel.Dock="Bottom" x:Name="CmdHint" Text="{DynamicResource Pane_CommandsHint}" Foreground="Gray" FontSize="11"
+                           TextWrapping="Wrap" Margin="2,4,0,0"/>
+                <TreeView x:Name="CommandTree">
+                    <TreeView.ContextMenu>
+                        <ContextMenu x:Name="CommandMenu">
+                            <MenuItem x:Name="MiCmdInsert" Header="{DynamicResource Menu_Insert}" FontWeight="Bold" Click="CommandInsert_Click"/>
+                            <MenuItem x:Name="MiCmdRun" Header="{DynamicResource Menu_Run}" Click="CommandRun_Click"/>
+                            <MenuItem x:Name="MiCmdCopy" Header="{DynamicResource Menu_Copy}" Click="CommandCopy_Click"/>
+                            <Separator/>
+                            <MenuItem x:Name="MiCmdEdit" Header="{DynamicResource Menu_Edit}" Click="CommandEdit_Click"/>
+                            <MenuItem x:Name="MiCmdDelete" Header="{DynamicResource Menu_Delete}" Click="CommandDelete_Click"/>
+                            <Separator/>
+                            <MenuItem Header="{DynamicResource Tb_NewCommand}" Click="NewCommand_Click"/>
+                        </ContextMenu>
+                    </TreeView.ContextMenu>
+                </TreeView>
+            </DockPanel>
         </Grid>
     </DockPanel>
 </Window>
