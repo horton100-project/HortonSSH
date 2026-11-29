@@ -13,6 +13,7 @@
                 <MenuItem Header="{DynamicResource Mn_Exit}" Click="Exit_Click"/>
             </MenuItem>
             <MenuItem x:Name="MiTerminal" Header="{DynamicResource Mn_Terminal}">
+                <MenuItem x:Name="MiFiles" Header="{DynamicResource Tb_Files}" InputGesture="Ctrl+Shift+E" Click="Files_Click"/>
                 <MenuItem x:Name="MiBroadcast" Header="{DynamicResource Mn_Broadcast}" ToggleType="CheckBox" InputGesture="Ctrl+Shift+B" Click="MiBroadcast_Click"/>
                 <MenuItem x:Name="MiSearch" Header="{DynamicResource Menu_Search}" InputGesture="Ctrl+Shift+F" Click="MiSearch_Click"/>
                 <MenuItem x:Name="MiLog" Header="{DynamicResource Menu_Log}" ToggleType="CheckBox" Click="MiLog_Click"/>
@@ -47,7 +48,8 @@
                                      ToolTip.Tip="{DynamicResource Quick_Tip}"/>
                     <Button Content="→" MinWidth="36" HorizontalContentAlignment="Center" Click="QuickConnect_Click"
                             ToolTip.Tip="{DynamicResource Quick_Go}"/>
-                    <ToggleButton x:Name="BcToggle" Content="{DynamicResource Tb_Broadcast}" Margin="12,0,0,0" Click="BcToggle_Click"
+                    <Button Content="{DynamicResource Tb_Files}" Margin="12,0,0,0" Click="Files_Click" ToolTip.Tip="{DynamicResource Tb_FilesTip}"/>
+                    <ToggleButton x:Name="BcToggle" Content="{DynamicResource Tb_Broadcast}" Click="BcToggle_Click"
                                   ToolTip.Tip="{DynamicResource Tb_BroadcastTip}"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">

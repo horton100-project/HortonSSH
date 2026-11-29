@@ -394,6 +394,8 @@ public partial class MainWindow : Window
         var miRe = Item(Loc.T("Menu_Reconnect"), view.Reconnect, "Ctrl+Shift+R");
         var miDup = Item(Loc.T("Menu_DuplicateTab"), () => OpenTab(view.Session), "Ctrl+Shift+D");
         var miSearch = Item(Loc.T("Menu_Search"), () => { Tabs.SelectedItem = tab; view.OpenSearch(); }, "Ctrl+Shift+F");
+        var miFiles = Item(Loc.T("Menu_Files"), () => { Tabs.SelectedItem = tab; view.ToggleFiles(); }, "Ctrl+Shift+E");
+        miFiles.IsEnabled = !s.IsSerial;
         var miSave = Item(Loc.T("Menu_SaveSession"), async () =>
         {
             var r = await SessionDialog.Ask(this, view.Session.Clone()); // same Id: the menu item hides afterwards
@@ -413,7 +415,7 @@ public partial class MainWindow : Window
         {
             miRename, miColor, miLeft, miRight, new Separator(),
             miSplitR, miSplitD, miSplitOther, miSplitClose, new Separator(),
-            miRe, miDup, miSearch, miSave, miBreak, new Separator(),
+            miRe, miDup, miFiles, miSearch, miSave, miBreak, new Separator(),
             miLog, miLogDir, new Separator(), miClose
         };
 
@@ -577,6 +579,7 @@ public partial class MainWindow : Window
     void UpdateTerminalMenu()
     {
         var t = ActiveTerminal;
+        MiFiles.IsEnabled = t != null && !t.Session.IsSerial;
         MiSearch.IsEnabled = t != null;
         MiLog.IsEnabled = t != null;
         MiLog.IsChecked = t?.IsLogging == true;
@@ -588,6 +591,12 @@ public partial class MainWindow : Window
     }
 
     void MiSearch_Click(object? sender, RoutedEventArgs e) => ActiveTerminal?.OpenSearch();
+
+    void Files_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ActiveTerminal is { } t) t.ToggleFiles();
+        else _ = Dialogs.Message("SFTP", Loc.T("Files_NoTab"), this);
+    }
     void MiReconnect_Click(object? sender, RoutedEventArgs e) => ActiveTerminal?.Reconnect();
     void MiSplitRight_Click(object? sender, RoutedEventArgs e) { if (ActiveTab is { } m) m.Split(m.Session, vertical: false); }
     void MiSplitDown_Click(object? sender, RoutedEventArgs e) { if (ActiveTab is { } m) m.Split(m.Session, vertical: true); }
@@ -643,7 +652,7 @@ public partial class MainWindow : Window
             k = key switch
             {
                 Key.W => "close", Key.T => "quick", Key.N => "new", Key.D => "dup",
-                Key.R => "reconnect", Key.F => "search", Key.B => "bcast", Key.S => "split",
+                Key.R => "reconnect", Key.E => "files", Key.F => "search", Key.B => "bcast", Key.S => "split",
                 Key.PageUp => "moveleft", Key.PageDown => "moveright",
                 >= Key.D1 and <= Key.D9 => "tab" + (key - Key.D0),
                 _ => null
@@ -670,7 +679,7 @@ public partial class MainWindow : Window
             case "new": NewSession_Click(this, new RoutedEventArgs()); break;
             case "dup": if (ActiveTerminal is { } v) OpenTab(v.Session); break;
             case "reconnect": ActiveTerminal?.Reconnect(); break;
-            case "files": _ = Dialogs.Message(AppInfo.Name, Loc.T("Pv_NotYet"), this); break;
+            case "files": ActiveTerminal?.ToggleFiles(); break;
             case "search": ActiveTerminal?.OpenSearch(); break;
             case "bcast": SetBroadcast(!_broadcast); break;
             case "moveleft": if (Tabs.SelectedItem is TabItem ml) MoveTab(ml, Tabs.SelectedIndex - 1); break;

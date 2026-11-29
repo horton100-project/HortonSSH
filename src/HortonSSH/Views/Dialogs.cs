@@ -68,6 +68,21 @@ public static class Dialogs
         return result;
     }
 
+    /// <summary>Yes / No / Cancel. Null = cancelled.</summary>
+    public static async Task<bool?> YesNoCancel(string title, string text, Window? owner = null)
+    {
+        var yes = Btn("Btn_Yes", isDefault: true);
+        var no = Btn("Btn_No");
+        var cancel = Btn("Btn_Cancel", isCancel: true);
+        var w = Make(title, Text(text), yes, no, cancel);
+        bool? result = null;
+        yes.Click += (_, _) => { result = true; w.Close(); };
+        no.Click += (_, _) => { result = false; w.Close(); };
+        cancel.Click += (_, _) => w.Close();
+        await Show(w, owner);
+        return result;
+    }
+
     /// <summary>Asks a text (secret = password). Null = cancelled.</summary>
     public static async Task<string?> Prompt(string title, string text, bool secret = false, string initial = "", Window? owner = null)
     {

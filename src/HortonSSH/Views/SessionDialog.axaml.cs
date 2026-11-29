@@ -82,10 +82,6 @@ public partial class SessionDialog : Window
         ProtoSsh.IsChecked = !entry.IsSerial;
         ProtoSerial.IsChecked = entry.IsSerial;
 
-        // Tunnels are edited in a later stage of the new version.
-        TunnelsBtn.IsEnabled = false;
-        ToolTip.SetTip(TunnelsBtn, Loc.T("Pv_NotYet"));
-
         _ready = true;
         ProtoSsh.IsCheckedChanged += (_, _) => UpdateProtocol();
         ProtoSerial.IsCheckedChanged += (_, _) => UpdateProtocol();
@@ -182,7 +178,15 @@ public partial class SessionDialog : Window
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) KeyBox.Text = path;
     }
 
-    void Tunnels_Click(object? sender, RoutedEventArgs e) { /* later stage */ }
+    async void Tunnels_Click(object? sender, RoutedEventArgs e)
+    {
+        var name = (NameBox.Text ?? "").Trim();
+        if (name.Length == 0) name = (HostBox.Text ?? "").Trim();
+        var r = await TunnelsDialog.Ask(this, name, _tunnels);
+        if (r == null) return;
+        _tunnels = r;
+        UpdateTunnelSummary();
+    }
 
     void UpdateTunnelSummary()
     {

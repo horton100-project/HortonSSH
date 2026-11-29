@@ -1,0 +1,767 @@
+using System.Diagnostics;
+using System.IO;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using HortonSSH.Services;
+using HortonSSH.Terminal;
+using Renci.SshNet;
+using Renci.SshNet.Sftp;
+
+namespace HortonSSH.Views;
+
+/// <summary>One row of the remote file list.</summary>
+public sealed class RemoteItem
+{
+    public string Name { get; init; } = "";
+    public string FullName { get; init; } = "";
+    public bool IsDir { get; init; }
+    public bool IsLink { get; init; }
+    public long Length { get; init; }
+    public DateTime Modified { get; init; }
+    public string Perms { get; init; } = "";
+
+    public string Display => (IsDir ? "📁 " : IsLink ? "🔗 " : "📄 ") + Name;
+    public string SizeText => IsDir ? "" : SftpPanel.FormatSize(Length);
+    public string ModifiedText => Modified.ToString("yyyy-MM-dd HH:mm");
+
+    static string Rwx(bool r, bool w, bool x) => (r ? "r" : "-") + (w ? "w" : "-") + (x ? "x" : "-");
+
+    public static RemoteItem From(ISftpFile f) => new()
+    {
+        Name = f.Name,
+        FullName = f.FullName,
+        IsDir = f.IsDirectory,
+        IsLink = f.IsSymbolicLink,
+        Length = f.Length,
+        Modified = f.LastWriteTime,
+        Perms = (f.IsDirectory ? "d" : f.IsSymbolicLink ? "l" : "-")
+                + Rwx(f.OwnerCanRead, f.OwnerCanWrite, f.OwnerCanExecute)
+                + Rwx(f.GroupCanRead, f.GroupCanWrite, f.GroupCanExecute)
+                + Rwx(f.OthersCanRead, f.OthersCanWrite, f.OthersCanExecute)
+    };
+}
+
+/// <summary>
+/// SFTP file browser shown next to the terminal in a tab. Opens its own SFTP session
+/// over the same route (jump hosts included) with the credentials the terminal used.
+/// </summary>
+public sealed class SftpPanel : UserControl, IDisposable
+{
+    readonly TerminalView _term;
+    SftpClient? _sftp;
+    SshRoute? _route;
+    string _cwd = "/";
+    string _home = "/";
+    bool _busy, _connecting, _disposed;
+
+    static readonly double[] ColWidths = { 230, 80, 125, 95 };
+
+    readonly TextBox _pathBox = new() { VerticalContentAlignment = VerticalAlignment.Center };
+    readonly ListBox _list = new() { SelectionMode = SelectionMode.Multiple };
+    readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 4, 2, 0) };
+    readonly ProgressBar _progress = new() { Height = 4, Margin = new Thickness(0, 4, 0, 0), Maximum = 100, IsVisible = false };
+    readonly Border _overlay = new() { Padding = new Thickness(16), IsVisible = false };
+    readonly TextBlock _overlayText = new() { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
+    readonly Button _retry = new() { HorizontalAlignment = HorizontalAlignment.Center };
+    readonly List<Button> _needSession = new();
+    readonly List<Button> _needSelection = new();
+    readonly Button _renameBtn;
+    readonly Button _cancelBtn = new() { Margin = new Thickness(6, 4, 0, 0), IsVisible = false };
+
+    public SftpPanel(TerminalView term)
+    {
+        _term = term;
+        var root = new DockPanel { Margin = new Thickness(0, 0, 4, 0) };
+
+        // Row 1: navigation
+        var nav = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+        var close = Btn("✕", null, "Sftp_Close", () => _term.ToggleFiles(), session: false);
+        close.Margin = new Thickness(4, 0, 0, 0);
+        DockPanel.SetDock(close, Dock.Right);
+        nav.Children.Add(close);
+        foreach (var b in new[]
+                 {
+                     Btn("⬆", null, "Sftp_Up", () => _ = Navigate(ParentDir(_cwd))),
+                     Btn("🏠", null, "Sftp_Home", () => _ = Navigate(_home)),
+                     Btn("⟳", null, "Sftp_Refresh", () => _ = Navigate(_cwd)),
+                 })
+        {
+            DockPanel.SetDock(b, Dock.Left);
+            nav.Children.Add(b);
+        }
+        nav.Children.Add(_pathBox);
+        _pathBox.KeyDown += (_, e) =>
+        {
+            var p = (_pathBox.Text ?? "").Trim();
+            if (e.Key == Key.Enter && p.Length > 0 && _sftp != null)
+            {
+                _ = Navigate(p);
+                e.Handled = true;
+            }
+        };
+        DockPanel.SetDock(nav, Dock.Top);
+        root.Children.Add(nav);
+
+        // Row 2: actions
+        var actions = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+        actions.Children.Add(Btn(null, "Sftp_Upload", null, () => _ = UploadFilesDialog()));
+        actions.Children.Add(Btn(null, "Sftp_UploadFolder", null, () => _ = UploadFolderDialog()));
+        actions.Children.Add(Btn(null, "Sftp_Download", null, () => _ = Download(Selected()), selection: true));
+        actions.Children.Add(Btn(null, "Sftp_NewFolder", null, () => _ = NewFolder()));
+        _renameBtn = Btn(null, "Sftp_Rename", null, () => _ = Rename());
+        actions.Children.Add(_renameBtn);
+        actions.Children.Add(Btn(null, "Sftp_Delete", null, () => _ = Delete(), selection: true));
+        DockPanel.SetDock(actions, Dock.Top);
+        root.Children.Add(actions);
+
+        // Bottom: progress and status
+        var bottom = new StackPanel();
+        var progRow = new DockPanel();
+        _cancelBtn.Content = Loc.T("Sftp_Cancel");
+        _cancelBtn.Click += (_, _) =>
+        {
+            _cts?.Cancel();
+            _cancelBtn.IsEnabled = false;
+            SetStatus(Loc.T("Sftp_Cancelling"));
+        };
+        DockPanel.SetDock(_cancelBtn, Dock.Right);
+        progRow.Children.Add(_cancelBtn);
+        _progress.VerticalAlignment = VerticalAlignment.Center;
+        progRow.Children.Add(_progress);
+        bottom.Children.Add(progRow);
+        bottom.Children.Add(_status);
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        root.Children.Add(bottom);
+
+        // Column headers
+        var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 2) };
+        string[] heads = { "Sftp_ColName", "Sftp_ColSize", "Sftp_ColModified", "Sftp_ColPerms" };
+        for (int i = 0; i < heads.Length; i++)
+            head.Children.Add(new TextBlock { Text = Loc.T(heads[i]), Width = ColWidths[i], FontWeight = FontWeight.SemiBold, FontSize = 12 });
+        DockPanel.SetDock(head, Dock.Top);
+        root.Children.Add(head);
+
+        // Center: file list + message overlay
+        _list.DoubleTapped += (_, _) => { if (_list.SelectedItem is ListBoxItem { Tag: RemoteItem i } && _sftp != null) _ = Open(i); };
+        _list.SelectionChanged += (_, _) => UpdateButtons();
+        _list.KeyDown += List_KeyDown;
+        _list.ContextMenu = BuildMenu();
+
+        var overlayContent = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        overlayContent.Children.Add(_overlayText);
+        _retry.Content = Loc.T("Sftp_Retry");
+        _retry.Click += (_, _) => Activate();
+        overlayContent.Children.Add(_retry);
+        _overlay.Child = overlayContent;
+
+        var center = new Grid();
+        center.Children.Add(_list);
+        center.Children.Add(_overlay);
+        root.Children.Add(center);
+
+        Content = root;
+        UpdateButtons();
+    }
+
+    // ---------- UI helpers ----------
+
+    Button Btn(string? text, string? textKey, string? tipKey, Action click, bool session = true, bool selection = false)
+    {
+        var b = new Button { Content = text ?? Loc.T(textKey!), Margin = new Thickness(0, 0, 4, 4), MinWidth = 32, HorizontalContentAlignment = HorizontalAlignment.Center };
+        if (tipKey != null) ToolTip.SetTip(b, Loc.T(tipKey));
+        b.Click += (_, _) => click();
+        if (selection) _needSelection.Add(b);
+        else if (session) _needSession.Add(b);
+        return b;
+    }
+
+    static ListBoxItem Row(RemoteItem i)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        string[] cells = { i.Display, i.SizeText, i.ModifiedText, i.Perms };
+        for (int c = 0; c < cells.Length; c++)
+            sp.Children.Add(new TextBlock
+            {
+                Text = cells[c], Width = ColWidths[c], TextTrimming = TextTrimming.CharacterEllipsis,
+                FontFamily = c == 3 ? new FontFamily("Cascadia Mono, Consolas, DejaVu Sans Mono, Menlo, monospace") : FontFamily.Default
+            });
+        return new ListBoxItem { Content = sp, Tag = i, Padding = new Thickness(8, 3) };
+    }
+
+    ContextMenu BuildMenu()
+    {
+        var items = new List<Control>();
+        MenuItem Item(string key, Action a)
+        {
+            var mi = new MenuItem { Header = Loc.T(key) };
+            mi.Click += (_, _) => a();
+            items.Add(mi);
+            return mi;
+        }
+        var dl = Item("Sftp_Download", () => _ = Download(Selected()));
+        var rn = Item("Sftp_Rename", () => _ = Rename());
+        var del = Item("Sftp_Delete", () => _ = Delete());
+        items.Add(new Separator());
+        var nf = Item("Sftp_NewFolder", () => _ = NewFolder());
+        var rf = Item("Sftp_Refresh", () => _ = Navigate(_cwd));
+        var m = new ContextMenu { ItemsSource = items };
+        m.Opening += (_, _) =>
+        {
+            bool ok = _sftp != null && !_busy;
+            int n = _list.SelectedItems?.Count ?? 0;
+            dl.IsEnabled = del.IsEnabled = ok && n > 0;
+            rn.IsEnabled = ok && n == 1;
+            nf.IsEnabled = rf.IsEnabled = ok;
+        };
+        return m;
+    }
+
+    void List_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_sftp == null || _busy) return;
+        switch (e.Key)
+        {
+            case Key.Enter when _list.SelectedItem is ListBoxItem { Tag: RemoteItem i }: _ = Open(i); break;
+            case Key.Delete: _ = Delete(); break;
+            case Key.F2: _ = Rename(); break;
+            case Key.F5: _ = Navigate(_cwd); break;
+            case Key.Back: _ = Navigate(ParentDir(_cwd)); break;
+            default: return;
+        }
+        e.Handled = true;
+    }
+
+    void UpdateButtons()
+    {
+        bool ok = _sftp != null && !_busy;
+        int n = _list.SelectedItems?.Count ?? 0;
+        foreach (var b in _needSession) b.IsEnabled = ok;
+        foreach (var b in _needSelection) b.IsEnabled = ok && n > 0;
+        _renameBtn.IsEnabled = ok && n == 1;
+        _pathBox.IsEnabled = ok;
+    }
+
+    List<RemoteItem> Selected() =>
+        (_list.SelectedItems?.OfType<ListBoxItem>() ?? Enumerable.Empty<ListBoxItem>()).Select(i => i.Tag).OfType<RemoteItem>().ToList();
+
+    void SetStatus(string text, bool error = false)
+    {
+        _status.Text = text;
+        _status.Foreground = error ? Brushes.IndianRed : Brushes.Gray;
+    }
+
+    void ShowMessage(string text, bool retry)
+    {
+        _overlayText.Text = text;
+        _retry.IsVisible = retry;
+        _overlay.IsVisible = true;
+        _list.Items.Clear();
+        UpdateButtons();
+    }
+
+    Window? Owner => TopLevel.GetTopLevel(this) as Window;
+
+    static string Names(IEnumerable<string> names)
+    {
+        var list = names.ToList();
+        var s = string.Join("\n", list.Take(10).Select(n => "• " + n));
+        if (list.Count > 10) s += "\n" + Loc.T("Sftp_AndMore", list.Count - 10);
+        return s;
+    }
+
+    public static string FormatSize(long bytes)
+    {
+        string[] units = { "B", "KB", "MB", "GB", "TB" };
+        double v = bytes;
+        int i = 0;
+        while (v >= 1024 && i < units.Length - 1) { v /= 1024; i++; }
+        return i == 0 ? $"{bytes} B" : $"{v:0.#} {units[i]}";
+    }
+
+    static string Join(string dir, string name) => dir.EndsWith('/') ? dir + name : dir + "/" + name;
+
+    static string ParentDir(string path)
+    {
+        if (path == "/" || path.Length == 0) return "/";
+        var p = path.TrimEnd('/');
+        var i = p.LastIndexOf('/');
+        return i <= 0 ? "/" : p[..i];
+    }
+
+    static bool ValidName(string n) => n.Length > 0 && !n.Contains('/') && n != "." && n != "..";
+
+    static string LocalSafe(string name)
+    {
+        foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+        return name;
+    }
+
+    // ---------- background work ----------
+
+    CancellationTokenSource? _cts;
+    bool _cancelled;   // the last RunAsync was stopped with the Cancel button
+
+    Task<bool> RunAsync(string status, Action work, bool quiet = false) =>
+        RunAsync(status, _ => work(), quiet, cancellable: false);
+
+    async Task<bool> RunAsync(string status, Action<CancellationToken> work, bool quiet = false, bool cancellable = false)
+    {
+        if (_busy || _sftp == null) return false;
+        _busy = true;
+        _cancelled = false;
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
+        _cancelBtn.IsEnabled = true;
+        _cancelBtn.IsVisible = cancellable;
+        UpdateButtons();
+        SetStatus(status);
+        _progress.IsIndeterminate = true;
+        _progress.IsVisible = true;
+        try
+        {
+            await Task.Run(() => work(cts.Token));
+            SetStatus("");
+            return true;
+        }
+        catch (Exception) when (cts.IsCancellationRequested)
+        {
+            _cancelled = true;
+            SetStatus(Loc.T("Sftp_Cancelled"));
+            return false;
+        }
+        catch (Exception ex)
+        {
+            if (!quiet) SetStatus(ex.Message, error: true);
+            else SetStatus("");
+            if (_sftp?.IsConnected != true) ShowDisconnected(ex.Message);
+            return false;
+        }
+        finally
+        {
+            _cts = null;
+            _cancelBtn.IsVisible = false;
+            _busy = false;
+            _progress.IsVisible = false;
+            UpdateButtons();
+        }
+    }
+
+    /// <summary>Progress callback for SSH.NET (background thread); updates the UI at most 10x per second.</summary>
+    Action<ulong> Progress(string name, long total)
+    {
+        var sw = Stopwatch.StartNew();
+        long last = -1000;
+        var transferText = Loc.T("Sftp_Transfer");
+        return done =>
+        {
+            var ms = sw.ElapsedMilliseconds;
+            if (ms - last < 100 && (long)done < total) return;
+            last = ms;
+            Dispatcher.UIThread.Post(() =>
+            {
+                _progress.IsIndeterminate = total <= 0;
+                if (total > 0) _progress.Value = Math.Min(100, 100.0 * done / total);
+                _status.Foreground = Brushes.Gray;
+                _status.Text = string.Format(transferText, name, FormatSize((long)done), FormatSize(total));
+            });
+        };
+    }
+
+    // ---------- connection ----------
+
+    /// <summary>Connects if not connected yet. Called when the panel is shown.</summary>
+    public async void Activate()
+    {
+        if (_disposed || _connecting || _sftp?.IsConnected == true) return;
+        if (!_term.CanOpenSftp)
+        {
+            ShowMessage(Loc.T("Sftp_NotConnected"), retry: true);
+            return;
+        }
+
+        _connecting = true;
+        ShowMessage(Loc.T("Sftp_Connecting"), retry: false);
+        try
+        {
+            var (client, route) = await Task.Run(() => _term.ConnectSftp());
+            if (_disposed) { client.Dispose(); route.Dispose(); return; }
+            CloseSession();
+            _sftp = client;
+            _route = route;
+            route.Error += msg => Dispatcher.UIThread.Post(() => { if (ReferenceEquals(_route, route)) ShowDisconnected(msg); });
+
+            _home = await Task.Run(() => client.WorkingDirectory);
+            _overlay.IsVisible = false;
+            await Navigate(_home);
+        }
+        catch (Exception ex)
+        {
+            ShowMessage(Loc.T("Sftp_ConnectFailed", ex.Message), retry: true);
+        }
+        finally
+        {
+            _connecting = false;
+            UpdateButtons();
+        }
+    }
+
+    void ShowDisconnected(string? reason)
+    {
+        if (_disposed) return;
+        CloseSession();
+        ShowMessage(Loc.T("Sftp_Disconnected", reason ?? ""), retry: true);
+    }
+
+    void CloseSession()
+    {
+        var c = _sftp;
+        var r = _route;
+        _sftp = null;
+        _route = null;
+        try { c?.Dispose(); } catch { }
+        try { r?.Dispose(); } catch { }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        CloseSession();
+    }
+
+    // ---------- operations ----------
+
+    async Task<bool> Navigate(string path, bool quiet = false)
+    {
+        var sftp = _sftp;
+        if (sftp == null) return false;
+        List<RemoteItem> items = new();
+        var ok = await RunAsync(Loc.T("Sftp_Loading"), () =>
+        {
+            items = sftp.ListDirectory(path)
+                .Where(f => f.Name != "." && f.Name != "..")
+                .Select(RemoteItem.From)
+                .OrderByDescending(i => i.IsDir)
+                .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }, quiet);
+        if (!ok) return false;
+
+        _cwd = path.Length > 1 ? path.TrimEnd('/') : path;
+        _pathBox.Text = _cwd;
+        _list.Items.Clear();
+        foreach (var i in items) _list.Items.Add(Row(i));
+        if (_list.ItemCount > 0) _list.ScrollIntoView(0);
+        return true;
+    }
+
+    async Task Open(RemoteItem i)
+    {
+        if (i.IsDir) { await Navigate(i.FullName); return; }
+        // A link may point to a folder: try to open it, otherwise download it.
+        if (i.IsLink && await Navigate(i.FullName, quiet: true)) return;
+        await Download(new List<RemoteItem> { i });
+    }
+
+    async Task UploadFilesDialog()
+    {
+        if (Owner is not { } w) return;
+        var files = await w.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { AllowMultiple = true, Title = Loc.T("Sftp_UploadTitle", _cwd) });
+        var paths = files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+        if (paths.Count > 0) await Upload(paths);
+    }
+
+    async Task UploadFolderDialog()
+    {
+        if (Owner is not { } w) return;
+        var folders = await w.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = true, Title = Loc.T("Sftp_UploadTitle", _cwd) });
+        var paths = folders.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+        if (paths.Count > 0) await Upload(paths);
+    }
+
+    /// <summary>Uploads files and whole folders (recursively) into the current remote folder.</summary>
+    async Task Upload(IReadOnlyList<string> localPaths)
+    {
+        var sftp = _sftp;
+        if (sftp == null) return;
+        var tops = localPaths.Select(p => p.TrimEnd('\\', '/'))
+                             .Where(p => File.Exists(p) || Directory.Exists(p))
+                             .ToList();
+        if (tops.Count == 0) return;
+        var cwd = _cwd;
+
+        var existing = new List<string>();
+        if (!await RunAsync(Loc.T("Sftp_Checking"), () =>
+                existing = tops.Select(p => Path.GetFileName(p)).Where(n => sftp.Exists(Join(cwd, n))).ToList()))
+            return;
+
+        bool overwrite = true;
+        if (existing.Count > 0)
+        {
+            var r = await Dialogs.YesNoCancel("SFTP", Loc.T("Sftp_OverwriteQ", existing.Count, Names(existing)), Owner);
+            if (r == null) return;
+            overwrite = r.Value;
+        }
+
+        int done = 0, skipped = 0;
+        var ok = await RunAsync(Loc.T("Sftp_Uploading"), ct =>
+        {
+            // 1. Plan: folders to create (parents first) and files to send.
+            var dirs = new List<string>();
+            var plan = new List<(string Local, string Remote, long Size)>();
+            foreach (var top in tops)
+            {
+                var name = Path.GetFileName(top);
+                if (File.Exists(top)) plan.Add((top, Join(cwd, name), new FileInfo(top).Length));
+                else PlanLocalDir(new DirectoryInfo(top), Join(cwd, name), dirs, plan, ct);
+            }
+
+            // 2. Folders (existing ones are merged into).
+            foreach (var d in dirs)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!sftp.Exists(d)) sftp.CreateDirectory(d);
+            }
+
+            // 3. Files.
+            for (int k = 0; k < plan.Count; k++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var (local, remote, size) = plan[k];
+                if (!overwrite && sftp.Exists(remote)) { skipped++; continue; }
+                var label = $"{Path.GetFileName(local)} ({k + 1}/{plan.Count})";
+                using var s = new CancelStream(File.OpenRead(local), ct);
+                try
+                {
+                    sftp.UploadFile(s, remote, true, Progress(label, size));
+                }
+                catch (Exception) when (ct.IsCancellationRequested)
+                {
+                    try { sftp.DeleteFile(remote); } catch { } // no half file left on the server
+                    throw;
+                }
+                done++;
+            }
+        }, cancellable: true);
+
+        bool cancelled = _cancelled;
+        var err = ok || cancelled ? null : _status.Text;   // keep the message visible after the refresh
+        await Navigate(cwd);
+        if (ok) SetStatus(Loc.T("Sftp_UploadDone", done) + (skipped > 0 ? " " + Loc.T("Sftp_Skipped", skipped) : ""));
+        else if (cancelled) SetStatus(Loc.T("Sftp_CancelledDone", done));
+        else if (err != null) SetStatus(err, error: true);
+    }
+
+    static void PlanLocalDir(DirectoryInfo dir, string remote, List<string> dirs,
+                             List<(string Local, string Remote, long Size)> plan, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        dirs.Add(remote);
+        foreach (var f in dir.EnumerateFiles())
+            plan.Add((f.FullName, Join(remote, f.Name), f.Length));
+        foreach (var d in dir.EnumerateDirectories())
+            if (!d.Attributes.HasFlag(FileAttributes.ReparsePoint)) // skip junctions/links: no endless loops
+                PlanLocalDir(d, Join(remote, d.Name), dirs, plan, ct);
+    }
+
+    /// <summary>Downloads files and whole folders (recursively).</summary>
+    async Task Download(List<RemoteItem> items)
+    {
+        var sftp = _sftp;
+        if (sftp == null || items.Count == 0 || Owner is not { } owner) return;
+
+        string? singleTarget = null, folder = null;
+        bool overwrite = true;
+        if (items.Count == 1 && !items[0].IsDir)
+        {
+            var f = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                SuggestedFileName = LocalSafe(items[0].Name),
+                Title = Loc.T("Sftp_DownloadTitle"),
+                ShowOverwritePrompt = true
+            });
+            singleTarget = f?.TryGetLocalPath();
+            if (singleTarget == null) return;
+        }
+        else
+        {
+            var picked = await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Loc.T("Sftp_DownloadTitle") });
+            folder = picked.Count > 0 ? picked[0].TryGetLocalPath() : null;
+            if (folder == null) return;
+            var target = folder;
+            var exists = items.Select(i => LocalSafe(i.Name))
+                              .Where(n => File.Exists(Path.Combine(target, n)) || Directory.Exists(Path.Combine(target, n)))
+                              .ToList();
+            if (exists.Count > 0)
+            {
+                var r = await Dialogs.YesNoCancel("SFTP", Loc.T("Sftp_LocalOverwriteQ", exists.Count, Names(exists)), owner);
+                if (r == null) return;
+                overwrite = r.Value;
+            }
+        }
+
+        int done = 0, skipped = 0, links = 0;
+        var ok = await RunAsync(Loc.T("Sftp_Downloading"), ct =>
+        {
+            // 1. Plan (lists the remote folders).
+            var dirs = new List<string>();
+            var plan = new List<(string Remote, string Local, long Size)>();
+            if (singleTarget != null) plan.Add((items[0].FullName, singleTarget, items[0].Length));
+            else
+            {
+                foreach (var i in items)
+                {
+                    var local = Path.Combine(folder!, LocalSafe(i.Name));
+                    if (i.IsDir) PlanRemoteDir(sftp, i.FullName, local, dirs, plan, ref links, ct);
+                    else plan.Add((i.FullName, local, i.Length));
+                }
+            }
+
+            // 2. Local folders.
+            foreach (var d in dirs) Directory.CreateDirectory(d);
+
+            // 3. Files, each into a temporary .part file first.
+            for (int k = 0; k < plan.Count; k++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var (remote, local, size) = plan[k];
+                if (!overwrite && File.Exists(local)) { skipped++; continue; }
+                var label = $"{Path.GetFileName(local)} ({k + 1}/{plan.Count})";
+                var tmp = local + ".part";
+                try
+                {
+                    using (var fs = new CancelStream(File.Create(tmp), ct))
+                        sftp.DownloadFile(remote, fs, Progress(label, size));
+                    File.Move(tmp, local, overwrite: true);
+                    done++;
+                }
+                catch
+                {
+                    try { File.Delete(tmp); } catch { }
+                    throw;
+                }
+            }
+        }, cancellable: true);
+
+        var targetDir = singleTarget != null ? Path.GetDirectoryName(singleTarget) : folder;
+        if (ok)
+            SetStatus(Loc.T("Sftp_DownloadDone", done, targetDir ?? "")
+                      + (skipped > 0 ? " " + Loc.T("Sftp_Skipped", skipped) : "")
+                      + (links > 0 ? " " + Loc.T("Sftp_LinksSkipped", links) : ""));
+        else if (_cancelled) SetStatus(Loc.T("Sftp_CancelledDone", done));
+    }
+
+    static void PlanRemoteDir(SftpClient sftp, string remote, string local, List<string> dirs,
+                              List<(string Remote, string Local, long Size)> plan, ref int links, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        dirs.Add(local);
+        foreach (var f in sftp.ListDirectory(remote))
+        {
+            if (f.Name is "." or "..") continue;
+            // Symbolic links are skipped: they can point outside the folder or loop back into it.
+            if (f.IsSymbolicLink) { links++; continue; }
+            var lp = Path.Combine(local, LocalSafe(f.Name));
+            if (f.IsDirectory) PlanRemoteDir(sftp, f.FullName, lp, dirs, plan, ref links, ct);
+            else if (f.IsRegularFile) plan.Add((f.FullName, lp, f.Length));
+        }
+    }
+
+    async Task NewFolder()
+    {
+        var sftp = _sftp;
+        if (sftp == null) return;
+        var r = await Dialogs.Prompt("SFTP", Loc.T("Sftp_NewFolderName"), owner: Owner);
+        if (r == null) return;
+        var name = r.Trim();
+        if (!ValidName(name)) { await Dialogs.Message("SFTP", Loc.T("Sftp_BadName"), Owner); return; }
+        var cwd = _cwd;
+        if (await RunAsync(Loc.T("Sftp_Working"), () => sftp.CreateDirectory(Join(cwd, name))))
+            await Navigate(cwd);
+    }
+
+    async Task Rename()
+    {
+        var sftp = _sftp;
+        var sel = Selected();
+        if (sftp == null || sel.Count != 1) return;
+        var item = sel[0];
+        var r = await Dialogs.Prompt("SFTP", Loc.T("Sftp_RenameTo"), initial: item.Name, owner: Owner);
+        if (r == null) return;
+        var name = r.Trim();
+        if (name == item.Name) return;
+        if (!ValidName(name)) { await Dialogs.Message("SFTP", Loc.T("Sftp_BadName"), Owner); return; }
+        var cwd = _cwd;
+        if (await RunAsync(Loc.T("Sftp_Working"), () => sftp.RenameFile(item.FullName, Join(cwd, name))))
+            await Navigate(cwd);
+    }
+
+    async Task Delete()
+    {
+        var sftp = _sftp;
+        var items = Selected();
+        if (sftp == null || items.Count == 0) return;
+        if (!await Dialogs.Confirm("SFTP", Loc.T("Sftp_DeleteQ", Names(items.Select(i => i.Display))), warning: true, owner: Owner))
+            return;
+
+        var notEmpty = Loc.T("Sftp_DirNotEmpty"); // read on the UI thread
+        var cwd = _cwd;
+        var ok = await RunAsync(Loc.T("Sftp_Deleting"), () =>
+        {
+            foreach (var i in items)
+            {
+                if (i.IsDir)
+                {
+                    // Only empty folders: a recursive delete over SFTP is too easy to get wrong.
+                    if (sftp.ListDirectory(i.FullName).Any(f => f.Name != "." && f.Name != ".."))
+                        throw new InvalidOperationException(string.Format(notEmpty, i.Name));
+                    sftp.DeleteDirectory(i.FullName);
+                }
+                else sftp.DeleteFile(i.FullName);
+            }
+        });
+        var err = ok ? null : _status.Text;   // keep the error visible after the refresh
+        await Navigate(cwd);
+        if (err != null) SetStatus(err, error: true);
+    }
+}
+
+/// <summary>Stream wrapper: throws when cancelled, which stops an SSH.NET upload/download in the middle of a file.</summary>
+sealed class CancelStream : Stream
+{
+    readonly Stream _s;
+    readonly CancellationToken _ct;
+
+    public CancelStream(Stream s, CancellationToken ct) { _s = s; _ct = ct; }
+
+    public override int Read(byte[] buffer, int offset, int count)
+    {
+        _ct.ThrowIfCancellationRequested();
+        return _s.Read(buffer, offset, count);
+    }
+
+    public override void Write(byte[] buffer, int offset, int count)
+    {
+        _ct.ThrowIfCancellationRequested();
+        _s.Write(buffer, offset, count);
+    }
+
+    public override bool CanRead => _s.CanRead;
+    public override bool CanSeek => _s.CanSeek;
+    public override bool CanWrite => _s.CanWrite;
+    public override long Length => _s.Length;
+    public override long Position { get => _s.Position; set => _s.Position = value; }
+    public override void Flush() => _s.Flush();
+    public override long Seek(long offset, SeekOrigin origin) => _s.Seek(offset, origin);
+    public override void SetLength(long value) => _s.SetLength(value);
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _s.Dispose();
+        base.Dispose(disposing);
+    }
+}

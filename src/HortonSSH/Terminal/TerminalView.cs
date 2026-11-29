@@ -55,11 +55,23 @@ public sealed class TerminalView : Grid, IDisposable
     // Credentials of the last successful login (auto reconnect, file panel). Memory only, while the tab is open.
     (List<JumpHop> Jumps, string User, string? Password, PrivateKeyFile? Key)? _creds;
 
+    // File panel on the right side of the tab
+    SftpPanel? _files;
+    readonly ColumnDefinition _splitCol = new(0, GridUnitType.Pixel);
+    readonly ColumnDefinition _filesCol = new(0, GridUnitType.Pixel);
+    readonly GridSplitter _splitter = new() { Background = Brushes.Transparent, IsVisible = false, ResizeDirection = GridResizeDirection.Columns };
+    double _filesWidth = 480;
+
     public TerminalView(SessionEntry session)
     {
         Session = session;
+        ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 200 });
+        ColumnDefinitions.Add(_splitCol);
+        ColumnDefinitions.Add(_filesCol);
         _area.Children.Add(_web);       // the terminal (and the split pane, if any) live in _area
         Children.Add(_area);
+        SetColumn(_splitter, 1);
+        Children.Add(_splitter);
         _focusedPane = this;
         Focused += () => SetFocusedPane(this);
 
@@ -618,6 +630,74 @@ public sealed class TerminalView : Grid, IDisposable
     {
         State = s;
         StateChanged?.Invoke();
+        if (s == TabState.Connected && FilesVisible) _files!.Activate();
+    }
+
+    // ---------- file panel (SFTP) ----------
+
+    public bool FilesVisible => _files?.IsVisible == true;
+
+    /// <summary>True once the terminal has logged in (the file panel reuses those credentials).</summary>
+    public bool CanOpenSftp => _creds != null && !_disposed;
+
+    public void ToggleFiles()
+    {
+        if (Session.IsSerial)
+        {
+            _ = Dialogs.Message(Session.Name, Loc.T("Serial_NoFiles"), Owner);
+            return;
+        }
+        if (FilesVisible)
+        {
+            _filesWidth = _filesCol.ActualWidth;
+            _files!.IsVisible = false;
+            _splitter.IsVisible = false;
+            _splitCol.Width = new GridLength(0);
+            _filesCol.MinWidth = 0;
+            _filesCol.Width = new GridLength(0);
+            FocusTerminal();
+            return;
+        }
+
+        if (_files == null)
+        {
+            _files = new SftpPanel(this);
+            SetColumn(_files, 2);
+            Children.Add(_files);
+        }
+        _files.IsVisible = true;
+        _splitter.IsVisible = true;
+        _splitCol.Width = new GridLength(5);
+        _filesCol.MinWidth = 260;
+        _filesCol.Width = new GridLength(Math.Max(260, _filesWidth));
+        _files.Activate();
+    }
+
+    /// <summary>
+    /// Opens a separate SFTP session to this tab's server, over the same jump hosts, with the
+    /// credentials the terminal used (2FA codes are asked again). Blocking – call from a background thread.
+    /// </summary>
+    public (SftpClient Client, SshRoute Route) ConnectSftp()
+    {
+        var c = _creds ?? throw new InvalidOperationException("not logged in");
+        var owner = Dialogs.MainWindow;
+        var route = new SshRoute
+        {
+            VerifyHostKey = HostKeyVerifier.Verify,
+            AskPrompt = (hop, prompt, echo) => Dialogs.OnUi(() => Dialogs.Prompt(hop, prompt, secret: !echo, owner: owner))
+        };
+        route.Jumps.AddRange(c.Jumps);
+        route.KeepAlive = KeepAliveOf(Session);
+        try
+        {
+            var sftp = route.Connect(Session, c.User, c.Password, c.Key, info => new SftpClient(info));
+            return (sftp, route);
+        }
+        catch
+        {
+            route.Dispose();
+            throw;
+        }
     }
 
     // ---------- output to the terminal page ----------
@@ -870,6 +950,7 @@ public sealed class TerminalView : Grid, IDisposable
         StopLog();
         _disposed = true;
         AppTheme.Changed -= OnThemeChanged;
+        _files?.Dispose();
         _pane?.Dispose();
         _creds = null;
         _conn?.Dispose();
