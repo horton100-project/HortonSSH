@@ -17,6 +17,8 @@
     <Description>SSH session manager with tabbed terminals and a pinned command panel</Description>
     <Copyright>MIT License</Copyright>
     <ApplicationIcon>..\SshDeck\Assets\HortonSSH.ico</ApplicationIcon>
+    <!-- Windows: supportedOS is required for the embedded web view (native child window) -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- DPAPI (saved passwords) only exists on Windows; elsewhere it returns null and the password is asked -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
