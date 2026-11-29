@@ -35,7 +35,7 @@
     <sys:String x:Key="Session_Password" xml:space="preserve">Jelszó:</sys:String>
     <sys:String x:Key="Session_Passphrase" xml:space="preserve">Kulcs jelmondata:</sys:String>
     <sys:String x:Key="Session_KeyFile" xml:space="preserve">Kulcsfájl:</sys:String>
-    <sys:String x:Key="Session_PasswordHint" xml:space="preserve">Hagyd üresen, ha csatlakozáskor kérdezze meg (vagy maradjon a már mentett). A mentett jelszót a Windows titkosítja, csak a te fiókoddal olvasható.</sys:String>
+    <sys:String x:Key="Session_PasswordHint" xml:space="preserve">Hagyd üresen, ha csatlakozáskor kérdezze meg (vagy maradjon a már mentett). A mentett jelszót a rendszer jelszótárolója őrzi (Windows: a Windows titkosítása, Linux: Kulcstartó / KWallet, macOS: Kulcskarika), csak a te fiókoddal olvasható.</sys:String>
     <sys:String x:Key="Session_ForgetPassword" xml:space="preserve">Mentett jelszó / jelmondat törlése</sys:String>
     <sys:String x:Key="Session_Notes" xml:space="preserve">Megjegyzés:</sys:String>
     <sys:String x:Key="Session_KeyFilter" xml:space="preserve">Privát kulcsok</sys:String>
@@ -55,7 +55,7 @@
     <sys:String x:Key="Conn_LoginAs" xml:space="preserve">Felhasználónév:</sys:String>
     <sys:String x:Key="Conn_Cancelled" xml:space="preserve">Megszakítva</sys:String>
     <sys:String x:Key="Conn_PasswordFor" xml:space="preserve">Jelszó ehhez: {0}</sys:String>
-    <sys:String x:Key="Conn_RememberPassword" xml:space="preserve">Megjegyzés (titkosítva, csak az én Windows-fiókomnak)</sys:String>
+    <sys:String x:Key="Conn_RememberPassword" xml:space="preserve">Megjegyzés (a rendszer jelszótárolójában, csak az én fiókomnak)</sys:String>
     <sys:String x:Key="Conn_Connecting" xml:space="preserve">Csatlakozás: {0} …</sys:String>
     <sys:String x:Key="Conn_AuthFailed" xml:space="preserve">Sikertelen belépés.</sys:String>
     <sys:String x:Key="Conn_HostKeyRejected" xml:space="preserve">A szerver kulcsa nincs elfogadva – a kapcsolat megszakítva.</sys:String>
@@ -389,4 +389,5 @@
     <sys:String x:Key="Import_ConfirmSsh" xml:space="preserve">{0} új kapcsolat kerül az „ssh config” mappába ({1} már létezik, azokat kihagyom).&#x0a;A config fájl nem változik.</sys:String>
     <sys:String x:Key="Key_Invalid" xml:space="preserve">Ez nem használható privát kulcs:&#x0a;{0}&#x0a;&#x0a;{1}&#x0a;&#x0a;Lehet, hogy rossz fájl lett kiválasztva (például a .pub végű nyilvános kulcs), vagy a fájl sérült. A fájlhoz nem nyúlok.&#x0a;&#x0a;Kiválasztod a helyes kulcsfájlt?</sys:String>
     <sys:String x:Key="Key_WrongPassphrase" xml:space="preserve">A jelmondat nem jó.</sys:String>
+    <sys:String x:Key="Session_NoStore" xml:space="preserve">Ezen a gépen nincs elérhető jelszótároló (GNOME Kulcstartó / KWallet), ezért a jelszót minden belépéskor megkérdezem.</sys:String>
 </ResourceDictionary>

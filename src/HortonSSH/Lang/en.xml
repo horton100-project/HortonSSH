@@ -35,7 +35,7 @@
     <sys:String x:Key="Session_Password" xml:space="preserve">Password:</sys:String>
     <sys:String x:Key="Session_Passphrase" xml:space="preserve">Key passphrase:</sys:String>
     <sys:String x:Key="Session_KeyFile" xml:space="preserve">Key file:</sys:String>
-    <sys:String x:Key="Session_PasswordHint" xml:space="preserve">Leave empty to be asked when connecting (or to keep the already saved one). Saved passwords are encrypted by Windows for your user account only.</sys:String>
+    <sys:String x:Key="Session_PasswordHint" xml:space="preserve">Leave empty to be asked when connecting (or to keep the already saved one). Saved passwords are kept by the system password store (Windows encryption, Keyring / KWallet on Linux, Keychain on macOS), readable only by your user account.</sys:String>
     <sys:String x:Key="Session_ForgetPassword" xml:space="preserve">Forget the saved password / passphrase</sys:String>
     <sys:String x:Key="Session_Notes" xml:space="preserve">Notes:</sys:String>
     <sys:String x:Key="Session_KeyFilter" xml:space="preserve">Private keys</sys:String>
@@ -55,7 +55,7 @@
     <sys:String x:Key="Conn_LoginAs" xml:space="preserve">Login as:</sys:String>
     <sys:String x:Key="Conn_Cancelled" xml:space="preserve">Cancelled</sys:String>
     <sys:String x:Key="Conn_PasswordFor" xml:space="preserve">Password for {0}:</sys:String>
-    <sys:String x:Key="Conn_RememberPassword" xml:space="preserve">Remember (encrypted, for my Windows user only)</sys:String>
+    <sys:String x:Key="Conn_RememberPassword" xml:space="preserve">Remember (in the system password store, for my user only)</sys:String>
     <sys:String x:Key="Conn_Connecting" xml:space="preserve">Connecting to {0} …</sys:String>
     <sys:String x:Key="Conn_AuthFailed" xml:space="preserve">Login failed.</sys:String>
     <sys:String x:Key="Conn_HostKeyRejected" xml:space="preserve">Host key not accepted – connection aborted.</sys:String>
@@ -389,4 +389,5 @@
     <sys:String x:Key="Import_ConfirmSsh" xml:space="preserve">{0} new sessions go into the “ssh config” folder ({1} already exist, they are skipped).&#x0a;The config file is not changed.</sys:String>
     <sys:String x:Key="Key_Invalid" xml:space="preserve">This is not a usable private key:&#x0a;{0}&#x0a;&#x0a;{1}&#x0a;&#x0a;Maybe the wrong file was chosen (for example the .pub public key), or the file is damaged. The file itself is not changed.&#x0a;&#x0a;Do you want to choose the right key file?</sys:String>
     <sys:String x:Key="Key_WrongPassphrase" xml:space="preserve">The passphrase is wrong.</sys:String>
+    <sys:String x:Key="Session_NoStore" xml:space="preserve">There is no password store on this computer (GNOME Keyring / KWallet), so the password is asked at every login.</sys:String>
 </ResourceDictionary>

@@ -47,6 +47,12 @@ public partial class SessionDialog : Window
         AuthKey.IsChecked = entry.Auth == AuthKind.PrivateKey;
 
         ForgetPassword.IsVisible = entry.ProtectedPassword != null || entry.ProtectedKeyPassphrase != null;
+        if (!Secrets.CanSave)
+        {
+            // No password store on this computer: passwords are asked at every login.
+            PasswordBox.IsEnabled = ProxyPassBox.IsEnabled = false;
+            PasswordHint.Text = Loc.T("Session_NoStore");
+        }
 
         var jumps = new List<JumpChoice> { new(null, Loc.T("Jump_None")) };
         jumps.AddRange(AppData.Sessions
@@ -118,7 +124,8 @@ public partial class SessionDialog : Window
     {
         if (!_ready) return;
         bool on = Value(ProxyTypeBox, ProxyKind.None) != ProxyKind.None;
-        ProxyHostBox.IsEnabled = ProxyPortBox.IsEnabled = ProxyUserBox.IsEnabled = ProxyPassBox.IsEnabled = on;
+        ProxyHostBox.IsEnabled = ProxyPortBox.IsEnabled = ProxyUserBox.IsEnabled = on;
+        ProxyPassBox.IsEnabled = on && Secrets.CanSave;
     }
 
     // ---------- protocol (SSH / serial) ----------
