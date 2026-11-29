@@ -1,0 +1,770 @@
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using HortonSSH.Models;
+using HortonSSH.Services;
+using HortonSSH.Terminal;
+
+namespace HortonSSH.Views;
+
+public partial class MainWindow : Window
+{
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        var st = AppData.Settings;
+        Width = st.WindowWidth;
+        Height = st.WindowHeight;
+        if (st.WindowMaximized) WindowState = WindowState.Maximized;
+        MainGrid.ColumnDefinitions[0].Width = new GridLength(Math.Clamp(st.LeftPanelWidth, 120, 800));
+
+        UpdateTitle();
+        BuildThemeMenu();
+        BuildLangMenu();
+        QuickBox.ItemsSource = st.QuickHistory.ToList();
+        RefreshSessions();
+
+        Loc.Changed += () =>
+        {
+            UpdateTitle();
+            BuildThemeMenu();
+            BuildLangMenu();
+            RefreshSessions(); // Favorites / Recent are texts too
+            UpdateBroadcastUi();
+        };
+        AppTheme.Changed += BuildThemeMenu;
+
+        SessionFilter.TextChanged += (_, _) => RefreshSessions();
+        SessionTree.DoubleTapped += SessionTree_DoubleTapped;
+        SessionTree.KeyDown += SessionTree_KeyDown;
+        // Right click selects the item under the mouse, so the menu acts on it.
+        SessionTree.AddHandler(PointerPressedEvent, SessionTree_PointerPressed, RoutingStrategies.Tunnel);
+        SessionMenu.Opening += (_, _) => UpdateSessionMenu();
+        QuickBox.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.Enter) { e.Handled = true; DoQuickConnect(); }
+        }, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, Window_KeyDown, RoutingStrategies.Tunnel);
+        MiTerminal.SubmenuOpened += (_, _) => UpdateTerminalMenu();
+        Tabs.SelectionChanged += Tabs_SelectionChanged;
+
+        Closing += MainWindow_Closing;
+        // The native web view can come back blank after switching windows: repaint the visible terminal.
+        Activated += (_, _) => Dispatcher.UIThread.Post(() => ActiveTab?.Refresh(), DispatcherPriority.Background);
+    }
+
+    void UpdateTitle()
+    {
+        var v = Updater.Current;
+        Title = $"{AppInfo.Name} {v.Major}.{v.Minor}.{v.Build} – {Loc.T("Pv_Suffix")}";
+    }
+
+    // ================= Sessions (left) =================
+
+    void RefreshSessions()
+    {
+        var filter = (SessionFilter.Text ?? "").Trim();
+        var collapsed = SessionTree.Items.OfType<TreeViewItem>()
+            .Where(i => !i.IsExpanded).Select(i => i.Tag as string).ToHashSet();
+        SessionTree.Items.Clear();
+
+        TreeViewItem MakeItem(SessionEntry s)
+        {
+            var item = new TreeViewItem { Header = SessionHeader(s), Tag = s };
+            ToolTip.SetTip(item, s.Address + JumpTip(s)
+                                 + string.Concat(s.Tunnels.Select(t => "\n⇄ " + t))
+                                 + (s.Notes != null ? "\n" + s.Notes : ""));
+            return item;
+        }
+
+        TreeViewItem MakeGroup(string tag, string title, bool expanded) => new()
+        {
+            Header = new TextBlock { Text = title, FontWeight = FontWeight.SemiBold },
+            Tag = tag,
+            IsExpanded = expanded
+        };
+
+        // Shortcut groups on top (not while filtering, to avoid double hits)
+        void AddShortcutGroup(string tag, string title, IEnumerable<SessionEntry> items)
+        {
+            var l = items.ToList();
+            if (l.Count == 0) return;
+            var gi = MakeGroup(tag, title, !collapsed.Contains(tag));
+            foreach (var s in l) gi.Items.Add(MakeItem(s));
+            SessionTree.Items.Add(gi);
+        }
+        if (filter.Length == 0)
+        {
+            AddShortcutGroup("\u0001fav", "⭐ " + Loc.T("Pane_Favorites"),
+                AppData.Sessions.Where(s => s.Favorite).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase));
+            AddShortcutGroup("\u0001recent", "🕘 " + Loc.T("Pane_Recent"),
+                AppData.Sessions.Where(s => s.LastUsed != null).OrderByDescending(s => s.LastUsed).Take(5));
+        }
+
+        var list = AppData.Sessions
+            .Where(s => filter.Length == 0
+                        || s.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+                        || s.Host.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+                        || s.ComPort.Contains(filter, StringComparison.CurrentCultureIgnoreCase))
+            .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase);
+
+        foreach (var g in list.GroupBy(s => s.Group).OrderBy(g => g.Key.Length == 0).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
+        {
+            if (g.Key.Length > 0)
+            {
+                var gi = MakeGroup(g.Key, "📁 " + g.Key, filter.Length > 0 || !collapsed.Contains(g.Key));
+                foreach (var s in g) gi.Items.Add(MakeItem(s));
+                SessionTree.Items.Add(gi);
+            }
+            else
+                foreach (var s in g) SessionTree.Items.Add(MakeItem(s));
+        }
+    }
+
+    static Border ColorBar(double height) => new()
+    {
+        Width = 4, Height = height, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 6, 0),
+        VerticalAlignment = VerticalAlignment.Center
+    };
+
+    static Control SessionHeader(SessionEntry s)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        if (TabColors.Brush(s.TabColor) is { } b)
+        {
+            var bar = ColorBar(14);
+            bar.Background = b;
+            sp.Children.Add(bar);
+        }
+        sp.Children.Add(new TextBlock { Text = (s.IsSerial ? "🔌 " : "🖥 ") + s.Name });
+        return sp;
+    }
+
+    static string JumpTip(SessionEntry s)
+    {
+        if (s.JumpSessionId is not Guid id) return "";
+        var j = AppData.Sessions.FirstOrDefault(x => x.Id == id);
+        return "\n" + Loc.T("Jump_Tip", j?.Name ?? "?");
+    }
+
+    SessionEntry? SelectedSession => (SessionTree.SelectedItem as TreeViewItem)?.Tag as SessionEntry;
+
+    static TreeViewItem? ItemOf(object? source) =>
+        (source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);
+
+    void SessionTree_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(SessionTree).Properties.IsRightButtonPressed && ItemOf(e.Source) is { } item)
+            SessionTree.SelectedItem = item;
+    }
+
+    void SessionTree_DoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (ItemOf(e.Source)?.Tag is SessionEntry s)
+        {
+            e.Handled = true;
+            OpenTab(s);
+        }
+    }
+
+    void SessionTree_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (SelectedSession is not { } s) return;
+        if (e.Key == Key.Enter) { e.Handled = true; OpenTab(s); }
+        else if (e.Key == Key.Delete) { e.Handled = true; _ = DeleteSession(s); }
+        else if (e.Key == Key.F2) { e.Handled = true; _ = EditSession(s); }
+    }
+
+    void UpdateSessionMenu()
+    {
+        bool has = SelectedSession != null;
+        MiConnect.IsEnabled = MiFavorite.IsEnabled = MiEdit.IsEnabled = MiDuplicate.IsEnabled = MiDelete.IsEnabled = has;
+        MiFavorite.IsChecked = SelectedSession?.Favorite == true;
+    }
+
+    void SessionConnect_Click(object? sender, RoutedEventArgs e) { if (SelectedSession is { } s) OpenTab(s); }
+
+    void SessionFavorite_Click(object? sender, RoutedEventArgs e)
+    {
+        if (SelectedSession is not { } s) return;
+        s.Favorite = !s.Favorite;
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    async void NewSession_Click(object? sender, RoutedEventArgs e)
+    {
+        var entry = new SessionEntry();
+        if (SessionTree.SelectedItem is TreeViewItem { Tag: string g } && !g.StartsWith('\u0001')) entry.Group = g;
+        else if (SelectedSession is { } cur) entry.Group = cur.Group;
+
+        var r = await SessionDialog.Ask(this, entry);
+        if (r == null) return;
+        AppData.Sessions.Add(r);
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    void SessionEdit_Click(object? sender, RoutedEventArgs e) { if (SelectedSession is { } s) _ = EditSession(s); }
+
+    async Task EditSession(SessionEntry s)
+    {
+        var r = await SessionDialog.Ask(this, s);
+        if (r == null) return;
+        var i = AppData.Sessions.FindIndex(x => x.Id == s.Id);
+        if (i >= 0) AppData.Sessions[i] = r;
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    async void SessionDuplicate_Click(object? sender, RoutedEventArgs e)
+    {
+        if (SelectedSession is not { } s) return;
+        var copy = s.Clone();
+        copy.Id = Guid.NewGuid();
+        copy.LastUsed = null;
+        copy.Favorite = false;
+        copy.Name = s.Name + " " + Loc.T("Copy_Suffix");
+        var r = await SessionDialog.Ask(this, copy);
+        if (r == null) return;
+        AppData.Sessions.Add(r);
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    void SessionDelete_Click(object? sender, RoutedEventArgs e) { if (SelectedSession is { } s) _ = DeleteSession(s); }
+
+    async Task DeleteSession(SessionEntry s)
+    {
+        if (!await Dialogs.Confirm(AppInfo.Name, Loc.T("Confirm_DeleteSession", s.Name), warning: true, owner: this)) return;
+        AppData.Sessions.RemoveAll(x => x.Id == s.Id);
+        AppData.SaveSessions();
+        RefreshSessions();
+    }
+
+    // ================= Quick connect =================
+
+    void QuickFocus_Click(object? sender, RoutedEventArgs e) => QuickBox.Focus();
+
+    void QuickConnect_Click(object? sender, RoutedEventArgs e) => DoQuickConnect();
+
+    void DoQuickConnect()
+    {
+        var text = (QuickBox.Text ?? "").Trim();
+        if (text.Length == 0) { QuickBox.Focus(); return; }
+        var s = QuickConnect.Parse(text);
+        if (s == null)
+        {
+            _ = Dialogs.Message(AppInfo.Name, Loc.T("Quick_Bad", text), this);
+            return;
+        }
+
+        var hist = AppData.Settings.QuickHistory;
+        hist.RemoveAll(h => h.Equals(text, StringComparison.OrdinalIgnoreCase));
+        hist.Insert(0, text);
+        if (hist.Count > 10) hist.RemoveRange(10, hist.Count - 10);
+        AppData.SaveSettings();
+        QuickBox.ItemsSource = hist.ToList();
+        QuickBox.Text = "";
+
+        OpenTab(s); // temporary session: not in the saved list until "Save to sessions…"
+    }
+
+    // ================= Tabs =================
+
+    void OpenTab(SessionEntry s)
+    {
+        if (AppData.Sessions.Any(x => x.Id == s.Id))
+        {
+            s.LastUsed = DateTime.Now;
+            AppData.SaveSessions();
+            RefreshSessions();
+        }
+
+        var view = new TerminalView(s);
+
+        // Header: [color] [broadcast checkbox] [state dot] name [✕]
+        var header = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent };
+        var dot = new Avalonia.Controls.Shapes.Ellipse { Width = 8, Height = 8, Fill = Brushes.Orange, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+        var close = new Button
+        {
+            Content = "✕", Padding = new Thickness(5, 0), Margin = new Thickness(8, 0, 0, 0), FontSize = 11,
+            Background = Brushes.Transparent, BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center
+        };
+        var bc = new CheckBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0), IsVisible = _broadcast, MinWidth = 0 };
+        ToolTip.SetTip(bc, Loc.T("Bc_TabTip"));
+        bc.IsCheckedChanged += (_, _) => { view.InBroadcast = bc.IsChecked == true; UpdateBroadcastUi(); };
+        var colorBar = ColorBar(16);
+        void ApplyColor()
+        {
+            var b = TabColors.Brush(view.Session.TabColor);
+            colorBar.IsVisible = b != null;
+            colorBar.Background = b;
+        }
+        ApplyColor();
+        var title = new TextBlock { Text = s.Name, VerticalAlignment = VerticalAlignment.Center };
+        header.Children.Add(colorBar);
+        header.Children.Add(bc);
+        header.Children.Add(dot);
+        header.Children.Add(title);
+        header.Children.Add(close);
+
+        var tab = new TabItem { Header = header, Tag = bc };
+        _views[tab] = view;
+        view.IsVisible = false;
+        TermHost.Children.Add(view);
+        ToolTip.SetTip(tab, s.Address);
+        _tabColorRefresh[tab] = ApplyColor;
+
+        // Rename (double click on the tab, or the menu): only this tab, the saved session keeps its name.
+        async void RenameTab()
+        {
+            var r = await Dialogs.Prompt(Loc.T("Tab_Rename"), Loc.T("Tab_RenamePrompt"), initial: title.Text ?? "", owner: this);
+            if (r == null) return;
+            var newName = r.Trim();
+            title.Text = newName.Length > 0 ? newName : view.Session.Name;
+        }
+        header.DoubleTapped += (_, e) => { RenameTab(); e.Handled = true; };
+        // Middle click closes the tab
+        header.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Middle) _ = CloseTab(tab); };
+
+        view.UserInput += MirrorInput;
+        view.Shortcut += HandleShortcut;
+        view.PaneCreated += pane => pane.Shortcut += HandleShortcut;
+        view.BroadcastToggleRequested += () => SetBroadcast(!_broadcast);
+        close.Click += (_, _) => _ = CloseTab(tab);
+
+        header.ContextMenu = BuildTabMenu(tab, view, RenameTab);
+
+        view.StateChanged += () =>
+        {
+            dot.Fill = view.State switch
+            {
+                TabState.Connected => Brushes.LimeGreen,
+                TabState.Connecting => Brushes.Orange,
+                _ => Brushes.IndianRed
+            };
+            UpdateBroadcastUi();
+        };
+
+        Tabs.Items.Add(tab);
+        Tabs.SelectedItem = tab;
+        UpdateEmpty();
+    }
+
+    ContextMenu BuildTabMenu(TabItem tab, TerminalView view, Action rename)
+    {
+        var s = view.Session;
+        var ctx = new ContextMenu();
+        MenuItem Item(string header, Action click, string? gesture = null)
+        {
+            var mi = new MenuItem { Header = header };
+            if (gesture != null) mi.InputGesture = KeyGesture.Parse(gesture);
+            mi.Click += (_, _) => click();
+            return mi;
+        }
+
+        var miRename = Item(Loc.T("Tab_Rename") + "…", rename);
+        var miColor = new MenuItem { Header = Loc.T("Tab_Color") };
+        var colorItems = new List<MenuItem>();
+        foreach (var (hex, key) in TabColors.All)
+        {
+            var h = hex;
+            var item = new MenuItem { Header = Loc.T(key), ToggleType = MenuItemToggleType.CheckBox };
+            if (TabColors.Brush(hex) is { } swatch)
+                item.Icon = new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(2), Background = swatch };
+            item.Click += (_, _) => SetSessionColor(view.Session, h);
+            colorItems.Add(item);
+        }
+        miColor.ItemsSource = colorItems;
+        var miLeft = Item(Loc.T("Tab_MoveLeft"), () => MoveTab(tab, Tabs.Items.IndexOf(tab) - 1), "Ctrl+Shift+PageUp");
+        var miRight = Item(Loc.T("Tab_MoveRight"), () => MoveTab(tab, Tabs.Items.IndexOf(tab) + 1), "Ctrl+Shift+PageDown");
+        var miSplitR = Item(Loc.T("Split_Right"), () => view.Split(view.Session, vertical: false), "Ctrl+Shift+S");
+        var miSplitD = Item(Loc.T("Split_Down"), () => view.Split(view.Session, vertical: true));
+        var miSplitOther = new MenuItem { Header = Loc.T("Split_Other") };
+        var miSplitClose = Item(Loc.T("Split_Close"), () => _ = view.CloseSplit(ask: true));
+        var miRe = Item(Loc.T("Menu_Reconnect"), view.Reconnect, "Ctrl+Shift+R");
+        var miDup = Item(Loc.T("Menu_DuplicateTab"), () => OpenTab(view.Session), "Ctrl+Shift+D");
+        var miSearch = Item(Loc.T("Menu_Search"), () => { Tabs.SelectedItem = tab; view.OpenSearch(); }, "Ctrl+Shift+F");
+        var miSave = Item(Loc.T("Menu_SaveSession"), async () =>
+        {
+            var r = await SessionDialog.Ask(this, view.Session.Clone()); // same Id: the menu item hides afterwards
+            if (r == null) return;
+            AppData.Sessions.Add(r);
+            AppData.SaveSessions();
+            RefreshSessions();
+        });
+        var miBreak = Item(Loc.T("Menu_Break"), view.SendBreak);
+        miBreak.IsVisible = s.IsSerial;
+        var miLog = new MenuItem { Header = Loc.T("Menu_Log"), ToggleType = MenuItemToggleType.CheckBox };
+        miLog.Click += (_, _) => { if (view.IsLogging) view.StopLog(); else view.StartLog(); };
+        var miLogDir = Item(Loc.T("Menu_LogFolder"), OpenLogFolder);
+        var miClose = Item(Loc.T("Menu_CloseTab"), () => _ = CloseTab(tab), "Ctrl+Shift+W");
+
+        ctx.ItemsSource = new Control[]
+        {
+            miRename, miColor, miLeft, miRight, new Separator(),
+            miSplitR, miSplitD, miSplitOther, miSplitClose, new Separator(),
+            miRe, miDup, miSearch, miSave, miBreak, new Separator(),
+            miLog, miLogDir, new Separator(), miClose
+        };
+
+        ctx.Opening += (_, _) =>
+        {
+            bool split = view.Pane != null;
+            miSplitR.IsEnabled = miSplitD.IsEnabled = miSplitOther.IsEnabled = !split;
+            miSplitClose.IsVisible = split;
+            miRe.IsEnabled = view.State == TabState.Disconnected;
+            miBreak.IsEnabled = view.State == TabState.Connected;
+            miSave.IsVisible = !AppData.Sessions.Any(x => x.Id == view.Session.Id);
+            miLog.IsChecked = view.IsLogging;
+            for (int i = 0; i < colorItems.Count; i++)
+                colorItems[i].IsChecked = string.Equals(TabColors.All[i].Hex, view.Session.TabColor, StringComparison.OrdinalIgnoreCase);
+            miSplitOther.ItemsSource = AppData.Sessions
+                .OrderBy(x => x.Group, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(o =>
+                {
+                    var mi = new MenuItem { Header = (o.IsSerial ? "🔌 " : "🖥 ") + o.Name + (o.Group.Length > 0 ? $"   ({o.Group})" : "") };
+                    mi.Click += (_, _) => view.Split(o, vertical: false);
+                    return mi;
+                }).ToList();
+        };
+        return ctx;
+    }
+
+    async Task CloseTab(TabItem tab)
+    {
+        if (_views.TryGetValue(tab, out var v))
+        {
+            if (v.State == TabState.Connected &&
+                !await Dialogs.Confirm(AppInfo.Name, Loc.T("Confirm_CloseTab", v.Session.Name), owner: this))
+                return;
+            v.Dispose();
+            TermHost.Children.Remove(v);
+            _views.Remove(tab);
+        }
+        Tabs.Items.Remove(tab);
+        _tabColorRefresh.Remove(tab);
+        UpdateEmpty();
+        UpdateBroadcastUi();
+    }
+
+    void UpdateEmpty()
+    {
+        bool any = Tabs.Items.Count > 0;
+        Tabs.IsVisible = any;
+        EmptyHint.IsVisible = !any;
+    }
+
+    /// <summary>Terminal of each tab (kept in TermHost, not in TabItem.Content).</summary>
+    readonly Dictionary<TabItem, TerminalView> _views = new();
+
+    /// <summary>The tab's main terminal.</summary>
+    TerminalView? ActiveTab => Tabs.SelectedItem is TabItem t && _views.TryGetValue(t, out var v) ? v : null;
+
+    /// <summary>The terminal that gets commands: in a split tab, the half that has the focus.</summary>
+    TerminalView? ActiveTerminal => ActiveTab?.FocusedPane;
+
+    void Tabs_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.Source, Tabs)) return;
+        foreach (var (tab, view) in _views) view.IsVisible = ReferenceEquals(tab, Tabs.SelectedItem);
+        var v = ActiveTerminal;
+        if (v == null) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            ActiveTab?.Refresh();
+            v.FocusTerminal();
+        }, DispatcherPriority.Background);
+    }
+
+    // ================= Tab order and colors =================
+
+    readonly Dictionary<TabItem, Action> _tabColorRefresh = new();
+
+    void MoveTab(TabItem tab, int to)
+    {
+        int from = Tabs.Items.IndexOf(tab);
+        if (from < 0 || to < 0 || to >= Tabs.Items.Count || from == to) return;
+        Tabs.Items.RemoveAt(from);
+        Tabs.Items.Insert(to, tab);
+        Tabs.SelectedItem = tab;
+    }
+
+    /// <summary>The color belongs to the session: every tab of it and the list entry change; saved if the session is saved.</summary>
+    void SetSessionColor(SessionEntry session, string? hex)
+    {
+        session.TabColor = hex;
+        var stored = AppData.Sessions.FirstOrDefault(x => x.Id == session.Id);
+        if (stored != null)
+        {
+            stored.TabColor = hex;
+            AppData.SaveSessions();
+        }
+        foreach (var (tab, view, _) in TabParts())
+            if (view.Session.Id == session.Id)
+            {
+                view.Session.TabColor = hex;
+                if (_tabColorRefresh.TryGetValue(tab, out var refresh)) refresh();
+            }
+        RefreshSessions();
+    }
+
+    // ================= Broadcast (typing into several tabs) =================
+
+    bool _broadcast;
+    static readonly IBrush BroadcastTabBrush = new ImmutableSolidColorBrush(Color.FromArgb(0x60, 0xD3, 0x54, 0x00));
+
+    IEnumerable<(TabItem Tab, TerminalView View, CheckBox Box)> TabParts() =>
+        Tabs.Items.OfType<TabItem>()
+            .Where(t => _views.ContainsKey(t) && t.Tag is CheckBox)
+            .Select(t => (t, _views[t], (CheckBox)t.Tag!));
+
+    void BcToggle_Click(object? sender, RoutedEventArgs e) => SetBroadcast(BcToggle.IsChecked == true);
+    void BcOff_Click(object? sender, RoutedEventArgs e) => SetBroadcast(false);
+    void MiBroadcast_Click(object? sender, RoutedEventArgs e) => SetBroadcast(!_broadcast);
+
+    void SetBroadcast(bool on)
+    {
+        _broadcast = on;
+        BcToggle.IsChecked = on;
+        MiBroadcast.IsChecked = on;
+        foreach (var (_, view, box) in TabParts())
+        {
+            box.IsVisible = on;
+            // Switching on: every connected tab takes part (untick the ones you do not want).
+            // Switching off: nobody takes part, so nothing is left armed for next time.
+            box.IsChecked = on && view.State == TabState.Connected;
+            view.InBroadcast = box.IsChecked == true;
+        }
+        UpdateBroadcastUi();
+        ActiveTerminal?.FocusTerminal();
+    }
+
+    void UpdateBroadcastUi()
+    {
+        int n = 0;
+        foreach (var (tab, view, _) in TabParts())
+        {
+            bool active = _broadcast && view.InBroadcast;
+            if (active && view.State == TabState.Connected) n++;
+            if (tab.Header is Panel p) p.Background = active ? BroadcastTabBrush : Brushes.Transparent;
+        }
+        BcBanner.IsVisible = _broadcast;
+        BcBannerText.Text = Loc.T("Bc_Banner", n);
+    }
+
+    /// <summary>What is typed into a ticked tab goes to every other ticked, connected tab too.</summary>
+    void MirrorInput(TerminalView source, string text)
+    {
+        if (!_broadcast || !source.InBroadcast) return;
+        foreach (var (_, view, _) in TabParts())
+            if (!ReferenceEquals(view, source) && view.InBroadcast)
+                view.SendMirrored(text);
+    }
+
+    // ================= Terminal menu and toolbar =================
+
+    void UpdateTerminalMenu()
+    {
+        var t = ActiveTerminal;
+        MiSearch.IsEnabled = t != null;
+        MiLog.IsEnabled = t != null;
+        MiLog.IsChecked = t?.IsLogging == true;
+        MiReconnect.IsEnabled = t?.State == TabState.Disconnected;
+        MiBroadcast.IsChecked = _broadcast;
+        bool split = ActiveTab?.Pane != null;
+        MiSplitRight.IsEnabled = MiSplitDown.IsEnabled = ActiveTab != null && !split;
+        MiSplitClose.IsEnabled = split;
+    }
+
+    void MiSearch_Click(object? sender, RoutedEventArgs e) => ActiveTerminal?.OpenSearch();
+    void MiReconnect_Click(object? sender, RoutedEventArgs e) => ActiveTerminal?.Reconnect();
+    void MiSplitRight_Click(object? sender, RoutedEventArgs e) { if (ActiveTab is { } m) m.Split(m.Session, vertical: false); }
+    void MiSplitDown_Click(object? sender, RoutedEventArgs e) { if (ActiveTab is { } m) m.Split(m.Session, vertical: true); }
+    void MiSplitClose_Click(object? sender, RoutedEventArgs e) { if (ActiveTab is { } m) _ = m.CloseSplit(ask: true); }
+
+    void MiLog_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ActiveTerminal is not { } t) return;
+        if (t.IsLogging) t.StopLog(); else t.StartLog();
+    }
+
+    static void OpenLogFolder()
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(TerminalView.LogFolder);
+            Process.Start(new ProcessStartInfo(TerminalView.LogFolder) { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    void FontMinus_Click(object? sender, RoutedEventArgs e) => ChangeFont(-1);
+    void FontPlus_Click(object? sender, RoutedEventArgs e) => ChangeFont(+1);
+
+    void ChangeFont(int delta)
+    {
+        var s = AppData.Settings;
+        s.FontSize = Math.Clamp(s.FontSize + delta, 8, 32);
+        foreach (var (_, view, _) in TabParts()) view.SetFontSize(s.FontSize);
+        AppData.SaveSettings();
+    }
+
+    async void Appearance_Click(object? sender, RoutedEventArgs e) =>
+        await AppearanceDialog.Show(this, () =>
+        {
+            foreach (var (_, view, _) in TabParts()) view.ApplyAppearance();
+        });
+
+    // ================= Keyboard shortcuts =================
+
+    /// <summary>Shortcuts while an app control has the focus (the terminal sends its own via HandleShortcut).</summary>
+    void Window_KeyDown(object? sender, KeyEventArgs e)
+    {
+        var mods = e.KeyModifiers;
+        bool ctrl = mods.HasFlag(KeyModifiers.Control), shift = mods.HasFlag(KeyModifiers.Shift), alt = mods.HasFlag(KeyModifiers.Alt);
+        var key = e.Key;
+        string? k = null;
+        if (ctrl && !alt && key == Key.Tab) k = shift ? "prevtab" : "nexttab";
+        else if (ctrl && !shift && !alt && key == Key.PageDown) k = "nexttab";
+        else if (ctrl && !shift && !alt && key == Key.PageUp) k = "prevtab";
+        else if (ctrl && shift && !alt)
+        {
+            k = key switch
+            {
+                Key.W => "close", Key.T => "quick", Key.N => "new", Key.D => "dup",
+                Key.R => "reconnect", Key.F => "search", Key.B => "bcast", Key.S => "split",
+                Key.PageUp => "moveleft", Key.PageDown => "moveright",
+                >= Key.D1 and <= Key.D9 => "tab" + (key - Key.D0),
+                _ => null
+            };
+        }
+        if (k == null) return;
+        HandleShortcut(k);
+        e.Handled = true;
+    }
+
+    void HandleShortcut(string k)
+    {
+        switch (k)
+        {
+            case "nexttab": SwitchTab(+1); break;
+            case "prevtab": SwitchTab(-1); break;
+            case "close":
+                // In a split tab with the second half active: close only that half.
+                if (ActiveTab is { Pane: { } p } main && ReferenceEquals(main.FocusedPane, p)) _ = main.CloseSplit(ask: true);
+                else if (Tabs.SelectedItem is TabItem t) _ = CloseTab(t);
+                break;
+            case "split": if (ActiveTab is { } st) st.Split(st.Session, vertical: false); break;
+            case "quick": QuickBox.Focus(); break;
+            case "new": NewSession_Click(this, new RoutedEventArgs()); break;
+            case "dup": if (ActiveTerminal is { } v) OpenTab(v.Session); break;
+            case "reconnect": ActiveTerminal?.Reconnect(); break;
+            case "files": _ = Dialogs.Message(AppInfo.Name, Loc.T("Pv_NotYet"), this); break;
+            case "search": ActiveTerminal?.OpenSearch(); break;
+            case "bcast": SetBroadcast(!_broadcast); break;
+            case "moveleft": if (Tabs.SelectedItem is TabItem ml) MoveTab(ml, Tabs.SelectedIndex - 1); break;
+            case "moveright": if (Tabs.SelectedItem is TabItem mr) MoveTab(mr, Tabs.SelectedIndex + 1); break;
+            case "fontup": ChangeFont(+1); break;
+            case "fontdown": ChangeFont(-1); break;
+            default:
+                if (k.StartsWith("tab") && int.TryParse(k[3..], out var n) && n >= 1 && n <= Tabs.Items.Count)
+                    Tabs.SelectedIndex = n - 1;
+                break;
+        }
+    }
+
+    void SwitchTab(int delta)
+    {
+        int c = Tabs.Items.Count;
+        if (c < 2) return;
+        Tabs.SelectedIndex = ((Tabs.SelectedIndex + delta) % c + c) % c;
+    }
+
+    void Shortcuts_Click(object? sender, RoutedEventArgs e) =>
+        _ = Dialogs.Message(Loc.T("Mn_Shortcuts"), Loc.T("Shortcuts_Text"), this);
+
+    // ================= Menus =================
+
+    void BuildThemeMenu()
+    {
+        var items = new List<MenuItem>();
+        foreach (var m in AppTheme.Modes)
+        {
+            var mode = m;
+            var mi = new MenuItem { Header = Loc.T("Theme_" + m), ToggleType = MenuItemToggleType.Radio, IsChecked = m == AppTheme.Current };
+            mi.Click += (_, _) =>
+            {
+                AppTheme.Apply(mode);
+                AppData.Settings.Theme = mode;
+                AppData.SaveSettings();
+            };
+            items.Add(mi);
+        }
+        MiTheme.ItemsSource = items;
+    }
+
+    void BuildLangMenu()
+    {
+        var items = new List<MenuItem>();
+        foreach (var (code, name) in Loc.Languages)
+        {
+            var c = code;
+            var mi = new MenuItem { Header = name, ToggleType = MenuItemToggleType.Radio, IsChecked = code == Loc.Current };
+            mi.Click += (_, _) =>
+            {
+                AppData.Settings.Language = c;
+                AppData.SaveSettings();
+                if (BuiltInCommands.Relocalize(AppData.Commands)) AppData.SaveCommands();
+                Loc.Apply(c);
+            };
+            items.Add(mi);
+        }
+        MiLang.ItemsSource = items;
+    }
+
+    void About_Click(object? sender, RoutedEventArgs e) =>
+        _ = Dialogs.Message(Loc.T("Tb_About"), Title + "\n\n" + Loc.T("About_Text"), this);
+
+    void Exit_Click(object? sender, RoutedEventArgs e) => Close();
+
+    // ================= Window =================
+
+    bool _closeConfirmed;
+
+    async void MainWindow_Closing(object? sender, WindowClosingEventArgs e)
+    {
+        var open = TabParts().Select(p => p.View).ToList();
+        int connected = open.Count(v => v.State == TabState.Connected);
+        if (connected > 0 && !_closeConfirmed)
+        {
+            e.Cancel = true;
+            if (!await Dialogs.Confirm(AppInfo.Name, Loc.T("Confirm_Exit", connected), owner: this)) return;
+            _closeConfirmed = true;
+            Close();
+            return;
+        }
+
+        var st = AppData.Settings;
+        st.WindowMaximized = WindowState == WindowState.Maximized;
+        if (WindowState == WindowState.Normal)
+        {
+            st.WindowWidth = Width;
+            st.WindowHeight = Height;
+        }
+        st.LeftPanelWidth = MainGrid.ColumnDefinitions[0].ActualWidth;
+        try { AppData.SaveSettings(); } catch { }
+
+        foreach (var v in open) v.Dispose();
+    }
+}

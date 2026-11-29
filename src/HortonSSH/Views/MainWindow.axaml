@@ -12,25 +12,50 @@
                 <Separator/>
                 <MenuItem Header="{DynamicResource Mn_Exit}" Click="Exit_Click"/>
             </MenuItem>
+            <MenuItem x:Name="MiTerminal" Header="{DynamicResource Mn_Terminal}">
+                <MenuItem x:Name="MiBroadcast" Header="{DynamicResource Mn_Broadcast}" ToggleType="CheckBox" InputGesture="Ctrl+Shift+B" Click="MiBroadcast_Click"/>
+                <MenuItem x:Name="MiSearch" Header="{DynamicResource Menu_Search}" InputGesture="Ctrl+Shift+F" Click="MiSearch_Click"/>
+                <MenuItem x:Name="MiLog" Header="{DynamicResource Menu_Log}" ToggleType="CheckBox" Click="MiLog_Click"/>
+                <MenuItem x:Name="MiReconnect" Header="{DynamicResource Menu_Reconnect}" InputGesture="Ctrl+Shift+R" Click="MiReconnect_Click"/>
+                <Separator/>
+                <MenuItem x:Name="MiSplitRight" Header="{DynamicResource Split_Right}" InputGesture="Ctrl+Shift+S" Click="MiSplitRight_Click"/>
+                <MenuItem x:Name="MiSplitDown" Header="{DynamicResource Split_Down}" Click="MiSplitDown_Click"/>
+                <MenuItem x:Name="MiSplitClose" Header="{DynamicResource Split_Close}" Click="MiSplitClose_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Mn_FontBigger}" Click="FontPlus_Click"/>
+                <MenuItem Header="{DynamicResource Mn_FontSmaller}" Click="FontMinus_Click"/>
+            </MenuItem>
             <MenuItem Header="{DynamicResource Mn_View}">
+                <MenuItem Header="{DynamicResource Tb_Appearance}" Click="Appearance_Click"/>
                 <MenuItem x:Name="MiTheme" Header="{DynamicResource Tb_Theme}"/>
                 <MenuItem x:Name="MiLang" Header="{DynamicResource Mn_Language}"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource Mn_Help}">
+                <MenuItem Header="{DynamicResource Mn_Shortcuts}" Click="Shortcuts_Click"/>
+                <Separator/>
                 <MenuItem Header="{DynamicResource Tb_About}" Click="About_Click"/>
             </MenuItem>
         </Menu>
 
         <!-- Toolbar -->
         <Border DockPanel.Dock="Top" BorderBrush="#40808080" BorderThickness="0,0,0,1" Padding="6,4">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <Button Content="{DynamicResource Tb_NewSession}" Click="NewSession_Click"/>
-                <TextBlock Text="⚡" VerticalAlignment="Center" Margin="6,0,0,0" ToolTip.Tip="{DynamicResource Quick_Tip}"/>
-                <AutoCompleteBox x:Name="QuickBox" Width="260" FilterMode="Contains" MinimumPrefixLength="0"
-                                 ToolTip.Tip="{DynamicResource Quick_Tip}"/>
-                <Button Content="→" MinWidth="36" HorizontalContentAlignment="Center" Click="QuickConnect_Click"
-                        ToolTip.Tip="{DynamicResource Quick_Go}"/>
-            </StackPanel>
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6">
+                    <Button Content="{DynamicResource Tb_NewSession}" Click="NewSession_Click"/>
+                    <TextBlock Text="⚡" VerticalAlignment="Center" Margin="6,0,0,0" ToolTip.Tip="{DynamicResource Quick_Tip}"/>
+                    <AutoCompleteBox x:Name="QuickBox" Width="260" FilterMode="Contains" MinimumPrefixLength="0"
+                                     ToolTip.Tip="{DynamicResource Quick_Tip}"/>
+                    <Button Content="→" MinWidth="36" HorizontalContentAlignment="Center" Click="QuickConnect_Click"
+                            ToolTip.Tip="{DynamicResource Quick_Go}"/>
+                    <ToggleButton x:Name="BcToggle" Content="{DynamicResource Tb_Broadcast}" Margin="12,0,0,0" Click="BcToggle_Click"
+                                  ToolTip.Tip="{DynamicResource Tb_BroadcastTip}"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+                    <Button Content="A−" MinWidth="38" HorizontalContentAlignment="Center" Click="FontMinus_Click" ToolTip.Tip="{DynamicResource Mn_FontSmaller}"/>
+                    <Button Content="A+" MinWidth="38" HorizontalContentAlignment="Center" Click="FontPlus_Click" ToolTip.Tip="{DynamicResource Mn_FontBigger}"/>
+                    <Button Content="{DynamicResource Tb_Appearance}" Click="Appearance_Click" ToolTip.Tip="{DynamicResource Tb_AppearanceTip}"/>
+                </StackPanel>
+            </DockPanel>
         </Border>
 
         <Grid x:Name="MainGrid" ColumnDefinitions="230,5,*">
@@ -57,11 +82,21 @@
             <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns"/>
 
             <!-- Center: terminal tabs -->
-            <Grid Grid.Column="2" Margin="0,6,6,6">
-                <TextBlock x:Name="EmptyHint" Text="{DynamicResource Empty_Hint}" Foreground="Gray" FontSize="14"
+            <!-- The terminals stay in TermHost all the time (a web view taken out of the window reloads
+                 its page and loses the screen); the tab strip only chooses which one is visible. -->
+            <Grid Grid.Column="2" Margin="0,6,6,6" RowDefinitions="Auto,Auto,*">
+                <!-- Broadcast warning: impossible to miss while it is on -->
+                <Border x:Name="BcBanner" Grid.Row="0" Background="#D35400" CornerRadius="4" Padding="10,5" Margin="0,0,0,4" IsVisible="False">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{DynamicResource Bc_Off}" Click="BcOff_Click" Margin="8,0,0,0"/>
+                        <TextBlock x:Name="BcBannerText" Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    </DockPanel>
+                </Border>
+                <TextBlock Grid.Row="1" Grid.RowSpan="2" x:Name="EmptyHint" Text="{DynamicResource Empty_Hint}" Foreground="Gray" FontSize="14"
                            HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
                            TextWrapping="Wrap" Margin="30"/>
-                <TabControl x:Name="Tabs" IsVisible="False" Padding="0"/>
+                <TabControl Grid.Row="1" x:Name="Tabs" IsVisible="False" Padding="0" VerticalAlignment="Top"/>
+                <Grid Grid.Row="2" x:Name="TermHost"/>
             </Grid>
         </Grid>
     </DockPanel>
