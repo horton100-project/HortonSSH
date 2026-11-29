@@ -10,6 +10,11 @@
                 <MenuItem Header="{DynamicResource Tb_NewSession}" InputGesture="Ctrl+Shift+N" Click="NewSession_Click"/>
                 <MenuItem Header="{DynamicResource Mn_QuickConnect}" InputGesture="Ctrl+Shift+T" Click="QuickFocus_Click"/>
                 <Separator/>
+                <MenuItem x:Name="MiImportPutty" Header="{DynamicResource Tb_ImportPutty}" Click="ImportPutty_Click"/>
+                <MenuItem Header="{DynamicResource Imp_SshConfig}" Click="ImportSshConfig_Click"/>
+                <MenuItem Header="{DynamicResource Tb_ImportFile}" Click="ImportFile_Click"/>
+                <MenuItem Header="{DynamicResource Tb_Export}" Click="Export_Click"/>
+                <Separator/>
                 <MenuItem Header="{DynamicResource Mn_Exit}" Click="Exit_Click"/>
             </MenuItem>
             <MenuItem x:Name="MiTerminal" Header="{DynamicResource Mn_Terminal}">
@@ -33,16 +38,35 @@
             </MenuItem>
             <MenuItem Header="{DynamicResource Mn_Tools}">
                 <MenuItem Header="{DynamicResource Tb_NewCommand}" Click="NewCommand_Click"/>
+                <MenuItem Header="{DynamicResource Tb_KnownHosts}" Click="KnownHosts_Click"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource Tb_DataFolder}" Click="OpenDataFolder_Click"/>
                 <MenuItem Header="{DynamicResource Menu_LogFolder}" Click="OpenLogFolder_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Bk_Menu}" Click="Backup_Click"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource Mn_Help}">
                 <MenuItem Header="{DynamicResource Mn_Shortcuts}" Click="Shortcuts_Click"/>
                 <Separator/>
+                <MenuItem Header="{DynamicResource Upd_MenuCheck}" Click="UpdCheck_Click"/>
+                <MenuItem x:Name="MiUpdAuto" Header="{DynamicResource Upd_MenuAuto}" ToggleType="CheckBox" Click="MiUpdAuto_Click"/>
+                <Separator/>
                 <MenuItem Header="{DynamicResource Tb_About}" Click="About_Click"/>
             </MenuItem>
         </Menu>
+
+        <!-- New version available -->
+        <Border x:Name="UpdBanner" DockPanel.Dock="Top" Background="#4D7992" Padding="10,5" IsVisible="False">
+            <DockPanel>
+                <StackPanel x:Name="UpdButtons" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="UpdInstallBtn" Content="{DynamicResource Upd_Install}" Click="UpdInstall_Click"/>
+                    <Button x:Name="UpdPageBtn" Content="{DynamicResource Upd_WhatsNew}" Click="UpdWhatsNew_Click"/>
+                    <Button Content="{DynamicResource Upd_Later}" Click="UpdLater_Click"/>
+                    <Button Content="{DynamicResource Upd_Skip}" Click="UpdSkip_Click"/>
+                </StackPanel>
+                <TextBlock x:Name="UpdText" Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+        </Border>
 
         <!-- Toolbar -->
         <Border DockPanel.Dock="Top" BorderBrush="#40808080" BorderThickness="0,0,0,1" Padding="6,4">

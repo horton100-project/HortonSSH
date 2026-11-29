@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using HortonSSH.Models;
@@ -76,6 +77,16 @@ public partial class MainWindow : Window
         Tabs.SelectionChanged += Tabs_SelectionChanged;
 
         Closing += MainWindow_Closing;
+        MiImportPutty.IsVisible = OperatingSystem.IsWindows();
+        MiUpdAuto.IsChecked = st.UpdateCheck && st.UpdateCheckAsked;
+        Opened += async (_, _) =>
+        {
+            if (Backup.RestoreMessage is { } restored) await Dialogs.Message(AppInfo.Name, restored, this);
+            if (!AppData.Settings.BackupFolderAsked) await AskBackupFolderFirstTime();
+            if (!AppData.Settings.UpdateCheckAsked) await AskUpdateCheckFirstTime();
+            Backup.Startup();
+            if (Updater.AutoCheckDue) await CheckUpdatesAsync(manual: false);
+        };
         // The native web view can come back blank after switching windows: repaint the visible terminal.
         Activated += (_, _) => Dispatcher.UIThread.Post(() => ActiveTab?.Refresh(), DispatcherPriority.Background);
     }
@@ -955,6 +966,355 @@ public partial class MainWindow : Window
 
     void Exit_Click(object? sender, RoutedEventArgs e) => Close();
 
+    // ================= Import / export =================
+
+    async void Export_Click(object? sender, RoutedEventArgs e)
+    {
+        int ns = AppData.Sessions.Count, nc = AppData.Commands.Count;
+        var pick = await Dialogs.Choices(Loc.T("Exp_Title"), Loc.T("Exp_Text"), this,
+            (Loc.T("Exp_Sessions", ns), ns > 0, true),
+            (Loc.T("Exp_Commands", nc), nc > 0, true),
+            (Loc.T("Exp_Secrets"), Exchange.HasSavedSecrets(), false)); // never ticked by default
+        if (pick == null) return;
+
+        string? secretsPassword = null;
+        if (pick[0] && pick[2])
+        {
+            secretsPassword = await AskNewExportPassword();
+            if (secretsPassword == null) return;
+        }
+
+        var f = await StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+        {
+            Title = Loc.T("Exp_Title"),
+            SuggestedFileName = $"HortonSSH-export-{DateTime.Now:yyyy-MM-dd}.json",
+            DefaultExtension = "json",
+            ShowOverwritePrompt = true,
+            FileTypeChoices = new[] { new Avalonia.Platform.Storage.FilePickerFileType("JSON") { Patterns = new[] { "*.json" } } }
+        });
+        var path = f?.TryGetLocalPath();
+        if (path == null) return;
+
+        try
+        {
+            var n = Exchange.Export(path, pick[0], pick[1], secretsPassword);
+            var done = Loc.T("Exp_Done", n.Sessions, n.Commands, path);
+            if (secretsPassword != null) done += "\n\n" + Loc.T("Exp_DoneSecrets", n.Secrets);
+            await Dialogs.Message(Loc.T("Exp_Title"), done, this);
+        }
+        catch (Exception ex)
+        {
+            await Dialogs.Message(Loc.T("Exp_Title"), ex.Message, this);
+        }
+    }
+
+    /// <summary>Asks the export password twice. Null if cancelled.</summary>
+    async Task<string?> AskNewExportPassword()
+    {
+        while (true)
+        {
+            var a = await Dialogs.Prompt(Loc.T("Exp_Title"), Loc.T("Exp_SecretPw"), secret: true, owner: this);
+            if (a == null) return null;
+            if (a.Length < 8)
+            {
+                await Dialogs.Message(Loc.T("Exp_Title"), Loc.T("Exp_SecretShort"), this);
+                continue;
+            }
+            var b = await Dialogs.Prompt(Loc.T("Exp_Title"), Loc.T("Exp_SecretPw2"), secret: true, owner: this);
+            if (b == null) return null;
+            if (a == b) return a;
+            await Dialogs.Message(Loc.T("Exp_Title"), Loc.T("Exp_SecretMismatch"), this);
+        }
+    }
+
+    async void ImportFile_Click(object? sender, RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+        {
+            Title = Loc.T("Imp_Title"),
+            AllowMultiple = false,
+            FileTypeFilter = new[] { new Avalonia.Platform.Storage.FilePickerFileType("JSON") { Patterns = new[] { "*.json" } },
+                                     new Avalonia.Platform.Storage.FilePickerFileType("*") { Patterns = new[] { "*" } } }
+        });
+        var path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
+        if (path == null) return;
+
+        Exchange.Preview p;
+        try { p = Exchange.Read(path); }
+        catch (Exception ex)
+        {
+            await Dialogs.Message(Loc.T("Imp_Title"), Loc.T("Imp_Bad", ex.Message), this);
+            return;
+        }
+
+        if (p.NewSessions.Count == 0 && p.NewCommands.Count == 0)
+        {
+            await Dialogs.Message(Loc.T("Imp_Title"), Loc.T("Imp_Nothing", p.DupSessions, p.DupCommands), this);
+            return;
+        }
+
+        var pick = await Dialogs.Choices(Loc.T("Imp_Title"), Loc.T("Imp_Text"), this,
+            (Loc.T("Imp_Sessions", p.NewSessions.Count, p.DupSessions), p.NewSessions.Count > 0, true),
+            (Loc.T("Imp_Commands", p.NewCommands.Count, p.DupCommands), p.NewCommands.Count > 0, true));
+        if (pick == null) return;
+
+        int ns = 0, nc = 0, secrets = 0;
+        if (pick[0])
+        {
+            // Saved passwords in the file: ask the export password (empty = import without them).
+            if (p.EncryptedCount > 0 && Secrets.CanSave)
+            {
+                while (true)
+                {
+                    var r = await Dialogs.Prompt(Loc.T("Imp_Title"), Loc.T("Imp_SecretPw", p.EncryptedCount), secret: true, owner: this);
+                    if (string.IsNullOrEmpty(r)) break;
+                    var restored = await Task.Run(() => Exchange.UnlockSecrets(p, r));
+                    if (restored != null) { secrets = restored.Value; break; }
+                    await Dialogs.Message(Loc.T("Imp_Title"), Loc.T("Imp_SecretWrong"), this);
+                }
+            }
+
+            await AskKeyPaths(p.NewSessions);
+            AppData.Sessions.AddRange(p.NewSessions);
+            AppData.SaveSessions();
+            ns = p.NewSessions.Count;
+            SessionFilter.Text = "";
+            RefreshSessions();
+        }
+        if (pick[1])
+        {
+            AppData.Commands.AddRange(p.NewCommands);
+            BuiltInCommands.Relocalize(AppData.Commands);
+            AppData.SaveCommands();
+            nc = p.NewCommands.Count;
+            CommandFilter.Text = "";
+            RefreshCommands();
+        }
+        var doneText = Loc.T("Imp_Done", ns, nc);
+        if (secrets > 0) doneText += "\n\n" + Loc.T("Imp_DoneSecrets", secrets);
+        await Dialogs.Message(Loc.T("Imp_Title"), doneText, this);
+    }
+
+    /// <summary>Key files are on the exporting computer: ask once per key where it is here.</summary>
+    async Task AskKeyPaths(List<SessionEntry> sessions)
+    {
+        foreach (var g in sessions.Where(s => s.Auth == AuthKind.PrivateKey)
+                                  .GroupBy(s => s.KeyPath ?? "", StringComparer.OrdinalIgnoreCase))
+        {
+            if (g.Key.Length > 0 && System.IO.File.Exists(Environment.ExpandEnvironmentVariables(g.Key))) continue; // same path here
+            var names = string.Join("\n", g.Take(8).Select(s => "• " + s.Name));
+            var text = Loc.T("Key_Text", names);
+            if (g.Key.Length > 0) text += "\n\n" + Loc.T("Key_Original", g.Key);
+            if (!await Dialogs.Confirm(Loc.T("Key_Title"), text, owner: this)) continue;
+            var path = await Dialogs.PickFile(Loc.T("Key_Title"), this);
+            if (path != null)
+                foreach (var s in g) s.KeyPath = path;
+        }
+    }
+
+    async void ImportPutty_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        PuttyImporter.Result r;
+        try { r = PuttyImporter.ReadAll(); }
+        catch (Exception ex) { await Dialogs.Message("PuTTY", ex.Message, this); return; }
+        await ImportSessions("PuTTY", r.Imported, r.Skipped);
+    }
+
+    async void ImportSshConfig_Click(object? sender, RoutedEventArgs e)
+    {
+        var path = SshConfigImporter.DefaultPath;
+        if (!System.IO.File.Exists(path))
+        {
+            if (!await Dialogs.Confirm("ssh config", Loc.T("Imp_SshConfigNone", path), owner: this)) return;
+            var picked = await Dialogs.PickFile("ssh config", this);
+            if (picked == null) return;
+            path = picked;
+        }
+        SshConfigImporter.Result r;
+        try { r = SshConfigImporter.Read(path); }
+        catch (Exception ex) { await Dialogs.Message("ssh config", ex.Message, this); return; }
+        await ImportSessions("ssh config", r.Imported, r.Skipped);
+    }
+
+    /// <summary>Adds imported sessions: the ones already saved (same name and host) are skipped; their tunnels are taken over if they have none.</summary>
+    async Task ImportSessions(string title, List<SessionEntry> imported, List<string> skippedNames)
+    {
+        if (imported.Count == 0 && skippedNames.Count == 0)
+        {
+            await Dialogs.Message(title, Loc.T("Import_None"), this);
+            return;
+        }
+
+        SessionEntry? Existing(SessionEntry n) => AppData.Sessions.FirstOrDefault(o =>
+            o.Name.Equals(n.Name, StringComparison.CurrentCultureIgnoreCase) &&
+            o.Host.Equals(n.Host, StringComparison.OrdinalIgnoreCase));
+        var fresh = imported.Where(n => Existing(n) == null).ToList();
+        int dup = imported.Count - fresh.Count;
+
+        // A jump host that is already saved: point to the saved one.
+        foreach (var n in fresh)
+            if (n.JumpSessionId is Guid jid && imported.FirstOrDefault(x => x.Id == jid) is { } jump && Existing(jump) is { } saved)
+                n.JumpSessionId = saved.Id;
+
+        var tunnelUpdates = imported
+            .Select(n => (New: n, Old: Existing(n)))
+            .Where(x => x.Old != null && x.Old.Tunnels.Count == 0 && x.New.Tunnels.Count > 0)
+            .ToList();
+
+        var msg = Loc.T(title == "PuTTY" ? "Import_Confirm" : "Import_ConfirmSsh", fresh.Count, dup);
+        if (tunnelUpdates.Count > 0) msg += "\n\n" + Loc.T("Import_TunnelsAdded", tunnelUpdates.Count);
+        if (skippedNames.Count > 0) msg += "\n\n" + Loc.T("Import_Skipped") + "\n• " + string.Join("\n• ", skippedNames);
+        if (fresh.Count == 0 && tunnelUpdates.Count == 0)
+        {
+            await Dialogs.Message(title, msg, this);
+            return;
+        }
+        if (!await Dialogs.Confirm(title, msg, owner: this)) return;
+
+        foreach (var (n, o) in tunnelUpdates) o!.Tunnels = n.Tunnels;
+        await AskKeyPaths(fresh);
+        AppData.Sessions.AddRange(fresh);
+        AppData.SaveSessions();
+        SessionFilter.Text = "";
+        RefreshSessions();
+    }
+
+    // ================= Tools =================
+
+    async void KnownHosts_Click(object? sender, RoutedEventArgs e) => await KnownHostsDialog.Open(this);
+
+    bool _restartAfterClose;
+
+    async void Backup_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!await BackupDialog.Open(this)) return;
+        // A restore is pending: it is applied at start. Restart now (the exit question still protects open connections).
+        await Dialogs.Message(AppInfo.Name, Loc.T("Bk_Restart"), this);
+        _restartAfterClose = true;
+        _closeConfirmed = false;
+        Close();
+    }
+
+    /// <summary>First start with backups: ask where to save them. No choice = the default folder.</summary>
+    async Task AskBackupFolderFirstTime()
+    {
+        var st = AppData.Settings;
+        if (await Dialogs.Confirm(Loc.T("Bk_Title"), Loc.T("Bk_FirstAsk", Backup.DefaultFolder), warning: true, owner: this))
+        {
+            var f = await Dialogs.PickFolder(Loc.T("Bk_Folder"), this);
+            if (f != null) st.BackupFolder = f;
+        }
+        st.BackupFolderAsked = true;
+        AppData.SaveSettings();
+    }
+
+    // ================= Updates =================
+
+    Updater.Release? _update;
+    bool _updating;
+
+    async void UpdCheck_Click(object? sender, RoutedEventArgs e) => await CheckUpdatesAsync(manual: true);
+
+    void MiUpdAuto_Click(object? sender, RoutedEventArgs e)
+    {
+        AppData.Settings.UpdateCheck = !(AppData.Settings.UpdateCheck && AppData.Settings.UpdateCheckAsked);
+        AppData.Settings.UpdateCheckAsked = true;
+        AppData.SaveSettings();
+        MiUpdAuto.IsChecked = AppData.Settings.UpdateCheck;
+    }
+
+    /// <summary>
+    /// The only time the program contacts anything the user did not choose: ask first (privacy).
+    /// No answer (closing the box) = No.
+    /// </summary>
+    async Task AskUpdateCheckFirstTime()
+    {
+        var yes = await Dialogs.Confirm(AppInfo.Name, Loc.T("Upd_FirstAsk"), warning: true, owner: this);
+        var st = AppData.Settings;
+        st.UpdateCheck = yes;
+        st.UpdateCheckAsked = true;
+        AppData.SaveSettings();
+        MiUpdAuto.IsChecked = yes;
+    }
+
+    /// <summary>Automatic check: silent on errors and when there is nothing new. Manual: always answers.</summary>
+    async Task CheckUpdatesAsync(bool manual)
+    {
+        if (_updating) return;
+        Updater.Release? r;
+        try { r = await Updater.GetLatestAsync(); }
+        catch (Exception ex)
+        {
+            if (manual) await Dialogs.Message(AppInfo.Name, Loc.T("Upd_CheckFailed", ex.Message), this);
+            return;
+        }
+        AppData.Settings.LastUpdateCheck = DateTime.Now;
+        AppData.SaveSettings();
+
+        if (r == null || !Updater.IsNewer(r))
+        {
+            if (manual) await Dialogs.Message(AppInfo.Name, Loc.T("Upd_UpToDate", Updater.Current.ToString(3)), this);
+            return;
+        }
+        if (!manual && AppData.Settings.SkippedVersion == r.Version.ToString(3)) return;
+        ShowUpdate(r);
+    }
+
+    void ShowUpdate(Updater.Release r)
+    {
+        _update = r;
+        UpdText.Text = Loc.T("Upd_Available", r.Version.ToString(3), Updater.Current.ToString(3));
+        // One-click update only on Windows; elsewhere the download page opens.
+        UpdInstallBtn.IsVisible = OperatingSystem.IsWindows();
+        UpdPageBtn.Content = Loc.T(OperatingSystem.IsWindows() ? "Upd_WhatsNew" : "Upd_OpenPage");
+        UpdButtons.IsEnabled = true;
+        UpdBanner.IsVisible = true;
+    }
+
+    void UpdWhatsNew_Click(object? sender, RoutedEventArgs e) => Updater.OpenPage(_update?.PageUrl ?? Updater.ReleasesPage);
+
+    void UpdLater_Click(object? sender, RoutedEventArgs e) => UpdBanner.IsVisible = false;
+
+    void UpdSkip_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_update != null)
+        {
+            AppData.Settings.SkippedVersion = _update.Version.ToString(3);
+            AppData.SaveSettings();
+        }
+        UpdBanner.IsVisible = false;
+    }
+
+    async void UpdInstall_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_update is not { } r || _updating || !OperatingSystem.IsWindows()) return;
+        _updating = true;
+        UpdButtons.IsEnabled = false;
+        try
+        {
+            var progress = new Progress<int>(p => UpdText.Text = Loc.T("Upd_Downloading", r.Version.ToString(3), p));
+            UpdText.Text = Loc.T("Upd_Downloading", r.Version.ToString(3), 0);
+            await Updater.InstallAsync(r, progress);
+        }
+        catch (Exception ex)
+        {
+            _updating = false;
+            UpdButtons.IsEnabled = true;
+            UpdText.Text = Loc.T("Upd_Available", r.Version.ToString(3), Updater.Current.ToString(3));
+            await Dialogs.Message(AppInfo.Name, Loc.T("Upd_Failed", ex.Message), this);
+            Updater.OpenPage(r.PageUrl);
+            return;
+        }
+
+        // The new exe is in place. Restart (the exit question still protects open connections).
+        UpdText.Text = Loc.T("Upd_Ready", r.Version.ToString(3));
+        await Dialogs.Message(AppInfo.Name, Loc.T("Upd_Restart", r.Version.ToString(3)), this);
+        _restartAfterClose = true;
+        _closeConfirmed = false;
+        Close();
+    }
+
     // ================= Window =================
 
     bool _closeConfirmed;
@@ -966,7 +1326,11 @@ public partial class MainWindow : Window
         if (connected > 0 && !_closeConfirmed)
         {
             e.Cancel = true;
-            if (!await Dialogs.Confirm(AppInfo.Name, Loc.T("Confirm_Exit", connected), owner: this)) return;
+            if (!await Dialogs.Confirm(AppInfo.Name, Loc.T("Confirm_Exit", connected), owner: this))
+            {
+                _restartAfterClose = false; // the restore / update waits for the next start
+                return;
+            }
             _closeConfirmed = true;
             Close();
             return;
@@ -982,7 +1346,10 @@ public partial class MainWindow : Window
         st.LeftPanelWidth = MainGrid.ColumnDefinitions[0].ActualWidth;
         st.RightPanelWidth = MainGrid.ColumnDefinitions[4].ActualWidth;
         try { AppData.SaveSettings(); } catch { }
+        try { Backup.OnExit(); } catch { }
 
         foreach (var v in open) v.Dispose();
+        if (_restartAfterClose && Environment.ProcessPath is { } exe)
+            try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true }); } catch { }
     }
 }

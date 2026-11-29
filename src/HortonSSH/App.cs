@@ -45,12 +45,15 @@ public sealed class App : Application
         var loadErrors = new List<string>();
         Storage.LoadFailed += loadErrors.Add;
 
+        if (OperatingSystem.IsWindows()) Updater.CleanupOld(); // the previous exe left by an update
         AppInfo.MigrateFromOldName();   // SshDeck -> Horton SSH, once (Windows)
         AppData.LoadSettings();
         AppTheme.Apply(AppData.Settings.Theme);
         Loc.Apply(string.IsNullOrEmpty(AppData.Settings.Language) ? Loc.DefaultLanguage() : AppData.Settings.Language);
+        Backup.ApplyPendingRestore();   // a restore chosen last time, before anything is loaded
         AppData.LoadData();
         Storage.LoadFailed -= loadErrors.Add;
+        Storage.Saved += Backup.Changed;
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

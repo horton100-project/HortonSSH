@@ -383,4 +383,8 @@
     <sys:String x:Key="Pv_Suffix" xml:space="preserve">preview</sys:String>
     <sys:String x:Key="Pv_NotYet" xml:space="preserve">This feature comes to the new version in a later stage.</sys:String>
     <sys:String x:Key="Pv_JumpNotYet" xml:space="preserve">Jump hosts do not work in the preview yet, connecting directly.</sys:String>
+    <sys:String x:Key="Imp_SshConfig" xml:space="preserve">Import from ~/.ssh/config…</sys:String>
+    <sys:String x:Key="Imp_SshConfigNone" xml:space="preserve">There is no ~/.ssh/config file on this computer:&#x0a;{0}&#x0a;&#x0a;Do you want to choose another file?</sys:String>
+    <sys:String x:Key="Upd_OpenPage" xml:space="preserve">Download page</sys:String>
+    <sys:String x:Key="Import_ConfirmSsh" xml:space="preserve">{0} new sessions go into the “ssh config” folder ({1} already exist, they are skipped).&#x0a;The config file is not changed.</sys:String>
 </ResourceDictionary>

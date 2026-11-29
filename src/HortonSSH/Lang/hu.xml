@@ -383,4 +383,8 @@
     <sys:String x:Key="Pv_Suffix" xml:space="preserve">próbaverzió</sys:String>
     <sys:String x:Key="Pv_NotYet" xml:space="preserve">Ez a funkció a következő szakaszokban érkezik az új változatba.</sys:String>
     <sys:String x:Key="Pv_JumpNotYet" xml:space="preserve">Az ugrógép a próbaverzióban még nem működik, közvetlenül csatlakozom.</sys:String>
+    <sys:String x:Key="Imp_SshConfig" xml:space="preserve">Importálás ~/.ssh/config fájlból…</sys:String>
+    <sys:String x:Key="Imp_SshConfigNone" xml:space="preserve">Nincs ~/.ssh/config fájl ezen a gépen:&#x0a;{0}&#x0a;&#x0a;Kiválasztasz egy másik fájlt?</sys:String>
+    <sys:String x:Key="Upd_OpenPage" xml:space="preserve">Letöltési oldal</sys:String>
+    <sys:String x:Key="Import_ConfirmSsh" xml:space="preserve">{0} új kapcsolat kerül az „ssh config” mappába ({1} már létezik, azokat kihagyom).&#x0a;A config fájl nem változik.</sys:String>
 </ResourceDictionary>

@@ -68,6 +68,39 @@ public static class Dialogs
         return result;
     }
 
+    /// <summary>A message with checkboxes (export / import). Returns which were ticked, or null if cancelled.</summary>
+    public static async Task<bool[]?> Choices(string title, string text, Window? owner, params (string Label, bool Enabled, bool Checked)[] options)
+    {
+        var ok = Btn("Btn_OK", isDefault: true);
+        var cancel = Btn("Btn_Cancel", isCancel: true);
+        var boxes = new List<CheckBox>();
+        var body = new StackPanel { Spacing = 6, Children = { Text(text) } };
+        void Update() => ok.IsEnabled = boxes.Any(b => b.IsChecked == true);
+        foreach (var (label, enabled, isChecked) in options)
+        {
+            var cb = new CheckBox { Content = label, IsEnabled = enabled, IsChecked = enabled && isChecked };
+            cb.IsCheckedChanged += (_, _) => Update();
+            boxes.Add(cb);
+            body.Children.Add(cb);
+        }
+        Update();
+        var w = Make(title, body, ok, cancel);
+        bool[]? result = null;
+        ok.Click += (_, _) => { result = boxes.Select(b => b.IsChecked == true).ToArray(); w.Close(); };
+        cancel.Click += (_, _) => w.Close();
+        await Show(w, owner);
+        return result;
+    }
+
+    /// <summary>Lets the user choose a folder. Null = cancelled.</summary>
+    public static async Task<string?> PickFolder(string title, Window? owner = null)
+    {
+        owner ??= MainWindow;
+        if (owner == null) return null;
+        var f = await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title });
+        return f.Count > 0 ? f[0].TryGetLocalPath() : null;
+    }
+
     /// <summary>Yes / No / Cancel. Null = cancelled.</summary>
     public static async Task<bool?> YesNoCancel(string title, string text, Window? owner = null)
     {
