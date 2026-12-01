@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         UpdateTitle();
         BuildThemeMenu();
         BuildLangMenu();
+        BuildLayoutMenu();
         QuickBox.ItemsSource = st.QuickHistory.ToList();
         RefreshSessions();
         CmdOnlyActive.IsChecked = st.CommandsOnlyActive;
@@ -65,6 +66,7 @@ public partial class MainWindow : Window
             UpdateTitle();
             BuildThemeMenu();
             BuildLangMenu();
+            BuildLayoutMenu();
             RefreshSessions(); // Favorites / Recent are texts too
             RefreshCommands(); // built-in commands are translated
             UpdateBroadcastUi();
@@ -1031,6 +1033,43 @@ public partial class MainWindow : Window
         {
             mi.Header = Loc.T("Theme_" + mode);
             mi.IsChecked = mode == AppTheme.Current;
+        }
+    }
+
+    readonly List<(string Id, MenuItem Item)> _layoutItems = new();
+
+    /// <summary>View > Layout: the choice is saved and applied at the next start (restart offered).</summary>
+    void BuildLayoutMenu()
+    {
+        if (_layoutItems.Count == 0)
+        {
+            foreach (var id in MainLayout.Ids)
+            {
+                var lid = id;
+                var mi = new MenuItem { ToggleType = MenuItemToggleType.Radio };
+                mi.Click += async (_, _) =>
+                {
+                    var st = AppData.Settings;
+                    if (st.Layout == lid) { BuildLayoutMenu(); return; }
+                    st.Layout = lid;
+                    AppData.SaveSettings();
+                    BuildLayoutMenu();
+                    if (lid == _layout.Id) return; // switched back to the one running now
+                    if (await Dialogs.Confirm(Loc.T("Mn_Layout"), Loc.T("Layout_Restart"), owner: this))
+                    {
+                        _restartAfterClose = true;
+                        _closeConfirmed = false;
+                        Close();
+                    }
+                };
+                _layoutItems.Add((lid, mi));
+            }
+            MiLayout.ItemsSource = _layoutItems.Select(t => t.Item).ToList();
+        }
+        foreach (var (id, mi) in _layoutItems)
+        {
+            mi.Header = Loc.T("Layout_" + id);
+            mi.IsChecked = id == AppData.Settings.Layout;
         }
     }
 

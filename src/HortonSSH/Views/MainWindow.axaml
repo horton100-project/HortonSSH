@@ -36,6 +36,7 @@
             <MenuItem Header="{DynamicResource Mn_View}">
                 <MenuItem Header="{DynamicResource Tb_Appearance}" Click="Appearance_Click"/>
                 <MenuItem x:Name="MiTheme" Header="{DynamicResource Tb_Theme}"/>
+                <MenuItem x:Name="MiLayout" Header="{DynamicResource Mn_Layout}"/>
                 <MenuItem x:Name="MiLang" Header="{DynamicResource Mn_Language}"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource Mn_Tools}">
