@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -22,10 +23,11 @@ public sealed record MainParts(
     Control Terminals,
     Control Commands,
     Control Status,
+    Control Chips,
     MainActions Do);
 
 /// <summary>Commands of the main window that a layout may put on its own buttons.</summary>
-public sealed record MainActions(Action OpenFiles, Action KnownHosts);
+public sealed record MainActions(Action OpenFiles, Action KnownHosts, Action Appearance);
 
 /// <summary>
 /// One arrangement of the main window. Chosen in the settings and applied at start only: the terminals
@@ -38,6 +40,9 @@ public abstract class MainLayout
     /// <summary>Builds the window content from the parts. Called once, before the window is shown.</summary>
     public abstract Control Build(MainParts parts);
 
+    /// <summary>The sessions are shown as cards (with filter chips) instead of plain tree rows.</summary>
+    public virtual bool SessionCards => false;
+
     /// <summary>Width of the sessions panel (remembered between starts).</summary>
     public abstract double LeftWidth { get; set; }
 
@@ -47,16 +52,32 @@ public abstract class MainLayout
     public const string Classic = "classic";
     public const string Fluent = "fluent";
     public const string Compact = "compact";
+    public const string Cards = "cards";
 
     /// <summary>The layouts in menu order.</summary>
-    public static readonly string[] Ids = { Fluent, Compact, Classic };
+    public static readonly string[] Ids = { Fluent, Cards, Compact, Classic };
 
     public static MainLayout Create(string? id) => id switch
     {
         Fluent => new FluentLayout(),
         Compact => new CompactLayout(),
+        Cards => new CardsLayout(),
         _ => new ClassicLayout()
     };
+
+    /// <summary>Normal-sized tab headers (the Fluent theme's default is a large, 24 px heading style).</summary>
+    protected static void SmallTabs(Control root, double fontSize = 14)
+    {
+        root.Styles.Add(new Style(x => x.OfType<TabItem>())
+        {
+            Setters =
+            {
+                new Setter(TemplatedControl.FontSizeProperty, fontSize),
+                new Setter(Layoutable.MinHeightProperty, 34.0),
+                new Setter(TemplatedControl.PaddingProperty, new Thickness(12, 4))
+            }
+        });
+    }
 
     /// <summary>Binds a property to a theme resource (follows light / dark mode).</summary>
     protected static void Res(Control c, AvaloniaProperty property, string key) =>
@@ -178,6 +199,7 @@ public sealed class FluentLayout : MainLayout
 
         var root = new DockPanel();
         Res(root, Panel.BackgroundProperty, "Horton.Ground");
+        SmallTabs(root);
 
         // Top bar: menu left, quick connect centered, actions and view buttons right.
         p.Menu.Background = Brushes.Transparent;
@@ -284,6 +306,7 @@ public sealed class CompactLayout : MainLayout
 
         var root = new DockPanel();
         Res(root, Panel.BackgroundProperty, "Horton.Ground");
+        SmallTabs(root, 12.5);
 
         // Top: menu, "+ New", quick connect in the middle, actions right.
         p.Menu.Background = Brushes.Transparent;
@@ -401,5 +424,191 @@ public sealed class CompactLayout : MainLayout
     {
         get => _right;
         set => _right = value;
+    }
+}
+
+/// <summary>
+/// Airy, card based (Termius-like): a dark icon rail on the left, the sessions as cards with filter
+/// chips, the terminals and the pinned commands as large rounded cards.
+/// </summary>
+public sealed class CardsLayout : MainLayout
+{
+    Grid? _grid;
+    Control? _commandsCard;
+    double _leftWidth = 330, _rightWidth = 280;
+
+    public override string Id => Cards;
+    public override bool SessionCards => true;
+
+    public override Control Build(MainParts p)
+    {
+        AddColors(new()
+        {
+            ["Horton.Ground"] = ("#EEF1F4", "#14181D"),
+            ["Horton.Side"] = ("#F7F9FB", "#1A1F25"),
+            ["Horton.Card"] = ("#FFFFFF", "#222830"),
+            ["Horton.CardBorder"] = ("#DCE2E8", "#2E3640"),
+            ["Horton.Line"] = ("#DCE2E8", "#262C34"),
+            ["Horton.Rail"] = ("#17212B", "#0F151B"),
+            ["Horton.RailIcon"] = ("#9FB0C0", "#8796A5"),
+            ["Horton.Avatar"] = ("#E3ECF3", "#2B3A47"),
+            ["Horton.AvatarText"] = ("#2C4A5E", "#B9D3E3"),
+            ["Horton.Muted"] = ("#5B6673", "#93A0AD"),
+        });
+
+        var root = new DockPanel();
+        Res(root, Panel.BackgroundProperty, "Horton.Ground");
+        SmallTabs(root);
+        // The selected session: a ring around its card instead of a colored row behind it.
+        root.Resources["TreeViewItemBackgroundSelected"] = Brushes.Transparent;
+        root.Resources["TreeViewItemBackgroundSelectedPointerOver"] = Brushes.Transparent;
+        // Cards fill the width of the column (no sideways scrolling; long text is cut with "…").
+        root.Styles.Add(new Style(x => x.OfType<TreeView>())
+        {
+            Setters = { new Setter(ScrollViewer.HorizontalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled) }
+        });
+        root.Styles.Add(new Style(x => x.OfType<Border>().Class("hcard").Class("sel"))
+        {
+            Setters = { new Setter(Border.BoxShadowProperty, BoxShadows.Parse("0 0 0 2 #5B8DB0")) }
+        });
+
+        // Left: the dark icon rail.
+        var logo = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 4, 0, 14) };
+        logo.Background = new SolidColorBrush(Color.Parse("#3F6680"));
+        var railTop = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center };
+        railTop.Children.Add(logo);
+        railTop.Children.Add(RailButton("M3,4 H21 V10 H3 Z M3,14 H21 V20 H3 Z", "Pane_Sessions", () => ToggleColumn(0)));
+        railTop.Children.Add(RailButton("M4,6 L10,12 L4,18 L5.5,19.5 L13,12 L5.5,4.5 Z M12,18 H20 V20 H12 Z", "Pane_Commands", ToggleCommands));
+        railTop.Children.Add(RailButton("M3,6 H9 L11,8 H21 V19 H3 Z", "Tb_Files", p.Do.OpenFiles));
+        railTop.Children.Add(RailButton("M12,2 L20,5 V11 C20,16 16.5,20 12,22 C7.5,20 4,16 4,11 V5 Z", "Tb_KnownHosts", p.Do.KnownHosts));
+        var appearance = RailButton("M12,3 A9,9 0 1 0 12,21 C13,21 13.5,20 13,19 C12.5,18 13,17 14,17 H16 A5,5 0 0 0 21,12 C21,7 17,3 12,3 Z", "Tb_Appearance", p.Do.Appearance);
+        var rail = new DockPanel { Width = 64, Margin = new Thickness(0, 12) };
+        DockTo(appearance, Avalonia.Controls.Dock.Bottom);
+        rail.Children.Add(appearance);
+        rail.Children.Add(railTop);
+        var railBox = new Border { Child = rail };
+        Res(railBox, Border.BackgroundProperty, "Horton.Rail");
+        DockTo(railBox, Avalonia.Controls.Dock.Left);
+        root.Children.Add(railBox);
+
+        // Top of the work area: menu, quick connect, actions.
+        p.Menu.Background = Brushes.Transparent;
+        p.Menu.VerticalAlignment = VerticalAlignment.Center;
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        p.Actions.Margin = new Thickness(0);
+        right.Children.Add(p.Actions);
+        right.Children.Add(p.View);
+        p.Quick.HorizontalAlignment = HorizontalAlignment.Center;
+        p.Quick.VerticalAlignment = VerticalAlignment.Center;
+        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(8, 6, 12, 6) };
+        Cell(p.Menu, 0);
+        Cell(p.Quick, 1);
+        Cell(right, 2);
+        top.Children.Add(p.Menu);
+        top.Children.Add(p.Quick);
+        top.Children.Add(right);
+        DockTo(top, Avalonia.Controls.Dock.Top);
+        root.Children.Add(top);
+
+        p.UpdBanner.Margin = new Thickness(12, 0, 12, 6);
+        DockTo(p.UpdBanner, Avalonia.Controls.Dock.Top);
+        root.Children.Add(p.UpdBanner);
+
+        // Sessions column: "+ New" in accent, then the part (title, search), the chips, the cards.
+        p.NewButton.Classes.Add("accent");
+        p.NewButton.HorizontalAlignment = HorizontalAlignment.Stretch;
+        p.NewButton.Margin = new Thickness(0, 0, 0, 12);
+        if (p.NewButton is Button nb) { nb.HorizontalContentAlignment = HorizontalAlignment.Center; nb.CornerRadius = new CornerRadius(10); nb.Padding = new Thickness(12, 8); }
+        if (p.Sessions is DockPanel sp)
+        {
+            DockTo(p.Chips, Avalonia.Controls.Dock.Top);
+            sp.Children.Insert(Math.Min(2, sp.Children.Count), p.Chips);
+        }
+        var sessions = new DockPanel { Margin = new Thickness(16, 12, 16, 16) };
+        DockTo(p.NewButton, Avalonia.Controls.Dock.Top);
+        sessions.Children.Add(p.NewButton);
+        p.Sessions.Margin = new Thickness(0);
+        sessions.Children.Add(p.Sessions);
+        var sessionsBox = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(16), Margin = new Thickness(12, 0, 0, 12), Child = sessions };
+        Res(sessionsBox, Border.BackgroundProperty, "Horton.Side");
+        Res(sessionsBox, Border.BorderBrushProperty, "Horton.Line");
+
+        // Terminals and commands as large rounded cards.
+        var terms = BigCard(p.Terminals, new Thickness(8));
+        _commandsCard = BigCard(p.Commands, new Thickness(14));
+
+        _grid = new Grid { ColumnDefinitions = new ColumnDefinitions("340,10,*,10,280") };
+        _grid.ColumnDefinitions[0].MinWidth = 280;
+        var split1 = new GridSplitter { Background = Brushes.Transparent, ResizeDirection = GridResizeDirection.Columns };
+        var split2 = new GridSplitter { Background = Brushes.Transparent, ResizeDirection = GridResizeDirection.Columns };
+        terms.Margin = new Thickness(0, 0, 0, 12);
+        _commandsCard.Margin = new Thickness(0, 0, 12, 12);
+        Cell(sessionsBox, 0);
+        Cell(split1, 1);
+        Cell(terms, 2);
+        Cell(split2, 3);
+        Cell(_commandsCard, 4);
+        _grid.Children.Add(sessionsBox);
+        _grid.Children.Add(split1);
+        _grid.Children.Add(terms);
+        _grid.Children.Add(split2);
+        _grid.Children.Add(_commandsCard);
+        root.Children.Add(_grid);
+        return root;
+    }
+
+    static Border BigCard(Control content, Thickness padding)
+    {
+        content.Margin = new Thickness(0);
+        var b = new Border { CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(1), Padding = padding, Child = content };
+        Res(b, Border.BackgroundProperty, "Horton.Card");
+        Res(b, Border.BorderBrushProperty, "Horton.CardBorder");
+        return b;
+    }
+
+    static Button RailButton(string path, string tipKey, Action click)
+    {
+        var icon = new PathIcon { Data = Geometry.Parse(path), Width = 20, Height = 20 };
+        Res(icon, PathIcon.ForegroundProperty, "Horton.RailIcon");
+        var b = new Button
+        {
+            Width = 46, Height = 46, Padding = new Thickness(0), Background = Brushes.Transparent, CornerRadius = new CornerRadius(12),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
+            Content = icon
+        };
+        Res(b, ToolTip.TipProperty, tipKey);
+        b.Click += (_, _) => click();
+        return b;
+    }
+
+    /// <summary>Shows / hides the sessions column (0).</summary>
+    void ToggleColumn(int col)
+    {
+        if (_grid == null) return;
+        var cd = _grid.ColumnDefinitions[col];
+        if (cd.ActualWidth >= 1) { _leftWidth = cd.ActualWidth; cd.MinWidth = 0; cd.Width = new GridLength(0); }
+        else { cd.Width = new GridLength(_leftWidth); cd.MinWidth = 280; }
+        foreach (var c in _grid.Children.Where(c => Grid.GetColumn(c) == col)) c.IsVisible = cd.Width.Value > 0;
+    }
+
+    void ToggleCommands()
+    {
+        if (_grid == null || _commandsCard == null) return;
+        var cd = _grid.ColumnDefinitions[4];
+        if (_commandsCard.IsVisible) { _rightWidth = cd.ActualWidth; cd.Width = new GridLength(0); _commandsCard.IsVisible = false; }
+        else { cd.Width = new GridLength(_rightWidth); _commandsCard.IsVisible = true; }
+    }
+
+    public override double LeftWidth
+    {
+        get => _grid != null && _grid.ColumnDefinitions[0].ActualWidth >= 1 ? _grid.ColumnDefinitions[0].ActualWidth : _leftWidth;
+        set { _leftWidth = Math.Max(value, 320); if (_grid != null) _grid.ColumnDefinitions[0].Width = new GridLength(_leftWidth); }
+    }
+
+    public override double RightWidth
+    {
+        get => _grid != null && _grid.ColumnDefinitions[4].ActualWidth >= 1 ? _grid.ColumnDefinitions[4].ActualWidth : _rightWidth;
+        set { _rightWidth = value; if (_grid != null) _grid.ColumnDefinitions[4].Width = new GridLength(value); }
     }
 }

@@ -29,7 +29,9 @@ public partial class MainWindow : Window
         // The chosen layout takes the parts out of PartsHost and arranges them (once, before anything runs in them).
         _layout = MainLayout.Create(st.Layout);
         var parts = new MainParts(MainMenu, UpdBanner, TbNewBtn, TbQuick, TbActions, TbView, SessionsPart, TermPart, CommandsPart,
-            StatusPart, new MainActions(() => Files_Click(this, new RoutedEventArgs()), () => KnownHosts_Click(this, new RoutedEventArgs())));
+            StatusPart, SessionChips,
+            new MainActions(() => Files_Click(this, new RoutedEventArgs()), () => KnownHosts_Click(this, new RoutedEventArgs()),
+                            () => Appearance_Click(this, new RoutedEventArgs())));
         PartsHost.Children.Clear();
         Content = _layout.Build(parts);
 
@@ -81,6 +83,8 @@ public partial class MainWindow : Window
 
         SessionFilter.TextChanged += (_, _) => RefreshSessions();
         SessionTree.DoubleTapped += SessionTree_DoubleTapped;
+        SessionTree.SelectionChanged += (_, _) => MarkSelectedCard();
+        SessionTree.LayoutUpdated += (_, _) => FitCards();
         SessionTree.KeyDown += SessionTree_KeyDown;
         // Right click selects the item under the mouse, so the menu acts on it.
         SessionTree.AddHandler(PointerPressedEvent, SessionTree_PointerPressed, RoutingStrategies.Tunnel);
@@ -118,17 +122,43 @@ public partial class MainWindow : Window
 
     // ================= Sessions (left) =================
 
+    /// <summary>Session filter chips (Cards layout): all | fav | ssh | serial.</summary>
+    string _kindFilter = "all";
+
+    void Chip_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: string kind }) _kindFilter = kind;
+        foreach (var chip in new[] { ChipAll, ChipFav, ChipSsh, ChipSerial })
+            chip.IsChecked = (string?)chip.Tag == _kindFilter;
+        RefreshSessions();
+    }
+
+    bool KindMatches(SessionEntry s) => _kindFilter switch
+    {
+        "fav" => s.Favorite,
+        "ssh" => !s.IsSerial,
+        "serial" => s.IsSerial,
+        _ => true
+    };
+
+    /// <summary>A tab of this session is open and logged in (shown on the session cards).</summary>
+    bool IsConnected(SessionEntry s) =>
+        _views.Values.Any(v => v.Session.Id == s.Id && v.State == TabState.Connected);
+
     void RefreshSessions()
     {
         var filter = (SessionFilter.Text ?? "").Trim();
         var collapsed = SessionTree.Items.OfType<TreeViewItem>()
             .Where(i => !i.IsExpanded).Select(i => i.Tag as string).ToHashSet();
+        var selectedId = SelectedSession?.Id;
         SessionTree.Items.Clear();
         SessionsEmpty.IsVisible = AppData.Sessions.Count == 0;
+        TreeViewItem? reselect = null;
 
         TreeViewItem MakeItem(SessionEntry s)
         {
-            var item = new TreeViewItem { Header = SessionHeader(s), Tag = s };
+            var item = new TreeViewItem { Header = _layout.SessionCards ? SessionCard(s) : SessionHeader(s), Tag = s };
+            if (s.Id == selectedId && reselect == null) reselect = item;
             ToolTip.SetTip(item, s.Address + JumpTip(s)
                                  + string.Concat(s.Tunnels.Select(t => "\n⇄ " + t))
                                  + (s.Notes != null ? "\n" + s.Notes : ""));
@@ -151,7 +181,7 @@ public partial class MainWindow : Window
             foreach (var s in l) gi.Items.Add(MakeItem(s));
             SessionTree.Items.Add(gi);
         }
-        if (filter.Length == 0)
+        if (filter.Length == 0 && _kindFilter == "all")
         {
             AddShortcutGroup("\u0001fav", "⭐ " + Loc.T("Pane_Favorites"),
                 AppData.Sessions.Where(s => s.Favorite).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase));
@@ -160,6 +190,7 @@ public partial class MainWindow : Window
         }
 
         var list = AppData.Sessions
+            .Where(KindMatches)
             .Where(s => filter.Length == 0
                         || s.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
                         || s.Host.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
@@ -177,6 +208,95 @@ public partial class MainWindow : Window
             else
                 foreach (var s in g) SessionTree.Items.Add(MakeItem(s));
         }
+        if (reselect != null) SessionTree.SelectedItem = reselect;
+        MarkSelectedCard();
+    }
+
+    /// <summary>Cards layout: the selected session's card gets the "sel" class (a ring around it).</summary>
+    void MarkSelectedCard()
+    {
+        if (!_layout.SessionCards) return;
+        foreach (var item in AllItems(SessionTree.Items))
+            if (item.Header is Border b && b.Classes.Contains("hcard"))
+                b.Classes.Set("sel", ReferenceEquals(item, SessionTree.SelectedItem));
+    }
+
+    /// <summary>
+    /// Cards layout: each card exactly as wide as the room left of it in the list, so long text is cut
+    /// with "…" (the tree itself would give its rows unlimited width).
+    /// </summary>
+    void FitCards()
+    {
+        if (!_layout.SessionCards) return;
+        var w = SessionTree.Bounds.Width;
+        if (w < 1) return;
+        foreach (var item in AllItems(SessionTree.Items))
+        {
+            if (item.Header is not Border b || !b.Classes.Contains("hcard") || !b.IsEffectivelyVisible) continue;
+            if (b.TranslatePoint(new Point(0, 0), SessionTree) is not { } pt) continue;
+            var target = Math.Max(120, w - pt.X - 18);
+            if (double.IsNaN(b.Width) || Math.Abs(b.Width - target) > 0.5) b.Width = target;
+        }
+    }
+
+    static IEnumerable<TreeViewItem> AllItems(System.Collections.IEnumerable items)
+    {
+        foreach (var i in items.OfType<TreeViewItem>())
+        {
+            yield return i;
+            foreach (var c in AllItems(i.Items)) yield return c;
+        }
+    }
+
+    static void Res(Control c, AvaloniaProperty property, string key) => c.Bind(property, c.GetResourceObservable(key));
+
+    /// <summary>Session as a card (Cards layout): initial, name, address / jump host / tunnels, "connected" badge.</summary>
+    Control SessionCard(SessionEntry s)
+    {
+        var initial = new TextBlock
+        {
+            Text = s.Name.Length > 0 ? s.Name[..1].ToUpperInvariant() : "?",
+            FontWeight = FontWeight.Bold, FontSize = 15,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+        };
+        var avatar = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(9), Child = initial };
+        if (TabColors.Brush(s.TabColor) is { } tc) { avatar.Background = tc; initial.Foreground = Brushes.White; }
+        else { Res(avatar, Border.BackgroundProperty, "Horton.Avatar"); Res(initial, TextBlock.ForegroundProperty, "Horton.AvatarText"); }
+
+        var sub = new List<string> { s.IsSerial ? s.Address : (s.User.Length > 0 ? s.User + " · " : "") + $"{s.Host}:{s.Port}" };
+        if (s.JumpSessionId is Guid jid && AppData.Sessions.FirstOrDefault(x => x.Id == jid) is { } j) sub.Add("↳ " + j.Name);
+        if (!s.IsSerial && s.Tunnels.Count > 0) sub.Add("⇄ " + s.Tunnels.Count);
+        var texts = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 8, 0) };
+        texts.Children.Add(new TextBlock { Text = (s.Favorite ? "★ " : "") + s.Name, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+        var subText = new TextBlock { Text = string.Join("  ·  ", sub), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis };
+        Res(subText, TextBlock.ForegroundProperty, "Horton.Muted");
+        texts.Children.Add(subText);
+
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        Grid.SetColumn(texts, 1);
+        grid.Children.Add(avatar);
+        grid.Children.Add(texts);
+        if (IsConnected(s))
+        {
+            // A small green dot (fits a narrow column); the word is in its tooltip.
+            var dot = new Border
+            {
+                Width = 10, Height = 10, CornerRadius = new CornerRadius(5), VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 4, 0), Background = new SolidColorBrush(Color.Parse("#2DA44E"))
+            };
+            ToolTip.SetTip(dot, Loc.T("St_Connected"));
+            Grid.SetColumn(dot, 2);
+            grid.Children.Add(dot);
+        }
+        var card = new Border
+        {
+            CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Padding = new Thickness(10, 8),
+            Margin = new Thickness(0, 3, 4, 3), HorizontalAlignment = HorizontalAlignment.Stretch, Child = grid
+        };
+        card.Classes.Add("hcard");
+        Res(card, Border.BackgroundProperty, "Horton.Card");
+        Res(card, Border.BorderBrushProperty, "Horton.CardBorder");
+        return card;
     }
 
     static Border ColorBar(double height) => new()
@@ -424,6 +544,7 @@ public partial class MainWindow : Window
             };
             UpdateBroadcastUi();
             UpdateStatus();
+            if (_layout.SessionCards) RefreshSessions(); // the cards show who is connected
         };
 
         Tabs.Items.Add(tab);
@@ -537,6 +658,7 @@ public partial class MainWindow : Window
         Tabs.IsVisible = any;
         EmptyHint.IsVisible = !any;
         UpdateStatus();
+        if (_layout.SessionCards) RefreshSessions(); // a closed tab: its card is no longer "connected"
     }
 
     /// <summary>The status line: what the active tab is connected to (shown by the layouts that have one).</summary>

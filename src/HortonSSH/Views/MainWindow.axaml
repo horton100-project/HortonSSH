@@ -161,6 +161,13 @@
                 </TreeView.ContextMenu>
             </TreeView>
         </DockPanel>
+        <!-- Session filter chips (used by the layouts that show them): all / favorites / SSH / serial -->
+        <WrapPanel x:Name="SessionChips" Orientation="Horizontal" Margin="0,0,0,4">
+            <ToggleButton x:Name="ChipAll" Content="{DynamicResource Chip_All}" IsChecked="True" Padding="10,3" Margin="0,0,6,6" CornerRadius="12" Click="Chip_Click" Tag="all"/>
+            <ToggleButton x:Name="ChipFav" Content="{DynamicResource Pane_Favorites}" Padding="10,3" Margin="0,0,6,6" CornerRadius="12" Click="Chip_Click" Tag="fav"/>
+            <ToggleButton x:Name="ChipSsh" Content="SSH" Padding="10,3" Margin="0,0,6,6" CornerRadius="12" Click="Chip_Click" Tag="ssh"/>
+            <ToggleButton x:Name="ChipSerial" Content="{DynamicResource Chip_Serial}" Padding="10,3" Margin="0,0,6,6" CornerRadius="12" Click="Chip_Click" Tag="serial"/>
+        </WrapPanel>
         <!-- Status line (used by the layouts that show one): the active connection -->
         <Border x:Name="StatusPart" Padding="10,0" Height="24">
             <DockPanel>

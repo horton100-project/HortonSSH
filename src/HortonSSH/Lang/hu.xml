@@ -309,6 +309,9 @@
     <sys:String x:Key="Mn_Broadcast" xml:space="preserve">Több fülre gépelés</sys:String>
     <sys:String x:Key="Mn_FontBigger" xml:space="preserve">Nagyobb betű</sys:String>
     <sys:String x:Key="Mn_FontSmaller" xml:space="preserve">Kisebb betű</sys:String>
+    <sys:String x:Key="Layout_cards" xml:space="preserve">Kártyás (levegős, Termius-szerű)</sys:String>
+    <sys:String x:Key="Chip_All" xml:space="preserve">Mind</sys:String>
+    <sys:String x:Key="Chip_Serial" xml:space="preserve">Soros</sys:String>
     <sys:String x:Key="Layout_compact" xml:space="preserve">Kompakt (IDE-szerű, sűrű)</sys:String>
     <sys:String x:Key="St_NoTab" xml:space="preserve">Nincs nyitott kapcsolat</sys:String>
     <sys:String x:Key="St_Connected" xml:space="preserve">Csatlakozva</sys:String>

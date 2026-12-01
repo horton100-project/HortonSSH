@@ -309,6 +309,9 @@
     <sys:String x:Key="Mn_Broadcast" xml:space="preserve">Type into several tabs</sys:String>
     <sys:String x:Key="Mn_FontBigger" xml:space="preserve">Larger font</sys:String>
     <sys:String x:Key="Mn_FontSmaller" xml:space="preserve">Smaller font</sys:String>
+    <sys:String x:Key="Layout_cards" xml:space="preserve">Cards (airy, Termius-like)</sys:String>
+    <sys:String x:Key="Chip_All" xml:space="preserve">All</sys:String>
+    <sys:String x:Key="Chip_Serial" xml:space="preserve">Serial</sys:String>
     <sys:String x:Key="Layout_compact" xml:space="preserve">Compact (IDE-like, dense)</sys:String>
     <sys:String x:Key="St_NoTab" xml:space="preserve">No open connection</sys:String>
     <sys:String x:Key="St_Connected" xml:space="preserve">Connected</sys:String>
