@@ -59,22 +59,31 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4   # for docs/releases/<tag>.md
       - uses: actions/download-artifact@v4
         with:
           pattern: dist-*
           merge-multiple: true
           path: dist
 
+      # What's new: docs/releases/<tag>.md (if there is one), then the downloads.
+      - name: Release notes
+        shell: bash
+        run: |
+          notes="docs/releases/${GITHUB_REF_NAME}.md"
+          { if [ -f "$notes" ]; then cat "$notes"; echo; echo; fi
+            echo '**Downloads / Letöltés**'
+            echo '- **Windows:** `HortonSSH.exe`'
+            echo '- **Linux (x64):** `HortonSSH-*-linux-x64.tar.gz` – needs / kell hozzá: `libwebkit2gtk-4.1-0`'
+            echo '- **macOS:** `HortonSSH-*-osx-arm64.tar.gz` (Apple Silicon) or / vagy `osx-x64` (Intel) – **not tested yet / még nincs kipróbálva**'
+            echo
+            echo 'How to start: see the README. / Indítás: lásd a README-t.'
+          } > release_body.md
+
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           name: Horton SSH ${{ github.ref_name }}
           generate_release_notes: true
-          body: |
-            **Downloads / Letöltés**
-            - **Windows:** `HortonSSH.exe`
-            - **Linux (x64):** `HortonSSH-*-linux-x64.tar.gz` – needs / kell hozzá: `libwebkit2gtk-4.1-0`
-            - **macOS:** `HortonSSH-*-osx-arm64.tar.gz` (Apple Silicon) or / vagy `osx-x64` (Intel) – **not tested yet / még nincs kipróbálva**
-
-            How to start: see the README. / Indítás: lásd a README-t.
+          body_path: release_body.md
           files: dist/*
