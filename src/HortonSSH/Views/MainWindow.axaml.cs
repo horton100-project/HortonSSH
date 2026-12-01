@@ -104,6 +104,7 @@ public partial class MainWindow : Window
         Opened += async (_, _) =>
         {
             if (Backup.RestoreMessage is { } restored) await Dialogs.Message(AppInfo.Name, restored, this);
+            if (!AppData.Settings.LayoutAsked && await AskLayoutFirstTime()) return; // restarting with the chosen layout
             if (!AppData.Settings.BackupFolderAsked) await AskBackupFolderFirstTime();
             if (!AppData.Settings.UpdateCheckAsked) await AskUpdateCheckFirstTime();
             if (!AppData.Settings.ImportOfferAsked) await OfferImportFirstTime();
@@ -1517,6 +1518,25 @@ public partial class MainWindow : Window
         _restartAfterClose = true;
         _closeConfirmed = false;
         Close();
+    }
+
+    /// <summary>
+    /// First start (once): choose a layout. A different one than the running one needs a restart,
+    /// done right away (nothing is open yet). Returns true when restarting.
+    /// </summary>
+    async Task<bool> AskLayoutFirstTime()
+    {
+        var id = await LayoutPicker.Ask(this);
+        var st = AppData.Settings;
+        st.LayoutAsked = true;
+        if (id != null) st.Layout = id;
+        AppData.SaveSettings();
+        BuildLayoutMenu();
+        if (id == null || id == _layout.Id) return false;
+        _restartAfterClose = true;
+        _closeConfirmed = true;
+        Close();
+        return true;
     }
 
     /// <summary>First start with backups: ask where to save them. No choice = the default folder.</summary>

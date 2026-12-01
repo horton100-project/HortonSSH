@@ -309,6 +309,12 @@
     <sys:String x:Key="Mn_Broadcast" xml:space="preserve">Type into several tabs</sys:String>
     <sys:String x:Key="Mn_FontBigger" xml:space="preserve">Larger font</sys:String>
     <sys:String x:Key="Mn_FontSmaller" xml:space="preserve">Smaller font</sys:String>
+    <sys:String x:Key="Lp_Title" xml:space="preserve">Choose a layout</sys:String>
+    <sys:String x:Key="Lp_Text" xml:space="preserve">Which look would you like for Horton SSH? Click the one you like. You can change it any time: View → Layout.</sys:String>
+    <sys:String x:Key="Lp_fluent" xml:space="preserve">Modern rounded panels with one top bar. A good default.</sys:String>
+    <sys:String x:Key="Lp_cards" xml:space="preserve">Airy: sessions on cards with filter chips, an icon rail on the left.</sys:String>
+    <sys:String x:Key="Lp_compact" xml:space="preserve">Dense like a code editor: icon bar, split side panel, status line.</sys:String>
+    <sys:String x:Key="Lp_classic" xml:space="preserve">The look of version 0.3: menu, toolbar, three panels.</sys:String>
     <sys:String x:Key="Layout_cards" xml:space="preserve">Cards (airy, Termius-like)</sys:String>
     <sys:String x:Key="Chip_All" xml:space="preserve">All</sys:String>
     <sys:String x:Key="Chip_Serial" xml:space="preserve">Serial</sys:String>

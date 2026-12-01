@@ -309,6 +309,12 @@
     <sys:String x:Key="Mn_Broadcast" xml:space="preserve">Több fülre gépelés</sys:String>
     <sys:String x:Key="Mn_FontBigger" xml:space="preserve">Nagyobb betű</sys:String>
     <sys:String x:Key="Mn_FontSmaller" xml:space="preserve">Kisebb betű</sys:String>
+    <sys:String x:Key="Lp_Title" xml:space="preserve">Válassz elrendezést</sys:String>
+    <sys:String x:Key="Lp_Text" xml:space="preserve">Melyik kinézetben szeretnéd használni a Horton SSH-t? Kattints arra, amelyik tetszik. Bármikor megváltoztathatod: Nézet → Elrendezés.</sys:String>
+    <sys:String x:Key="Lp_fluent" xml:space="preserve">Modern, lekerekített panelek egy felső sávval. Jó alapértelmezés.</sys:String>
+    <sys:String x:Key="Lp_cards" xml:space="preserve">Levegős, kapcsolatok kártyákon szűrőcímkékkel, ikonsáv bal oldalt.</sys:String>
+    <sys:String x:Key="Lp_compact" xml:space="preserve">Sűrű, mint egy fejlesztői környezet: ikonsáv, osztott oldalpanel, állapotsor.</sys:String>
+    <sys:String x:Key="Lp_classic" xml:space="preserve">A 0.3-as verzió kinézete: menü, eszköztár, három panel.</sys:String>
     <sys:String x:Key="Layout_cards" xml:space="preserve">Kártyás (levegős, Termius-szerű)</sys:String>
     <sys:String x:Key="Chip_All" xml:space="preserve">Mind</sys:String>
     <sys:String x:Key="Chip_Serial" xml:space="preserve">Soros</sys:String>

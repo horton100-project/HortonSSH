@@ -212,6 +212,8 @@ public sealed class AppSettings
     public string Theme { get; set; } = "System";
     /// <summary>Arrangement of the main window (Views/Layouts); applied at the next start.</summary>
     public string Layout { get; set; } = "classic";
+    /// <summary>The layout picker was shown once (first start, or the first start after the update that added it).</summary>
+    public bool LayoutAsked { get; set; }
     /// <summary>Folder of the session logs. Empty = Documents\\HortonSSH\\Logs.</summary>
     public string LogFolder { get; set; } = "";
     /// <summary>Command panel shows only the commands meant for the active tab's session.</summary>
