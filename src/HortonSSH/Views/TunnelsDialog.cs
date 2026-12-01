@@ -54,6 +54,7 @@ public sealed class TunnelsDialog : Window
         var tools = new WrapPanel();
         tools.Children.Add(ToolBtn(Loc.T("Tun_AddVnc"), () => AddPreset("VNC", 5901, 5900)));
         tools.Children.Add(ToolBtn(Loc.T("Tun_AddRdp"), () => AddPreset("RDP", 13389, 3389)));
+        tools.Children.Add(ToolBtn(Loc.T("Tun_AddWeb"), () => AddPreset("Web", 8443, 443)));
         tools.Children.Add(ToolBtn(Loc.T("Tun_AddSocks"), () => AddPreset("SOCKS", 7000, 0, dynamic: true)));
         tools.Children.Add(ToolBtn(Loc.T("Tun_AddEmpty"), () => AddRow("", TunnelKind.Local, "", "localhost", "")));
         sp.Children.Add(tools);

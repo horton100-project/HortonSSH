@@ -182,13 +182,14 @@
     <sys:String x:Key="Session_TunnelsEdit" xml:space="preserve">Szerkesztés…</sys:String>
     <sys:String x:Key="Session_TunnelsNone" xml:space="preserve">nincs</sys:String>
     <sys:String x:Key="Tun_Title" xml:space="preserve">Tunnelek – {0}</sys:String>
-    <sys:String x:Key="Tun_Help" xml:space="preserve">Porttovábbítás, mint a PuTTY Tunnels részén. Amikor a terminál belépett, a tunnelek elindulnak.&#x0a;• Fix cél (-L, PuTTY: Local): ezen a gépen megnyílik a helyi port, és mindig ugyanarra a célgépre visz (például VNC Viewer → localhost::5901). A célgépet a szerver felől nézve kell megadni, a „localhost” magát az SSH-szervert jelenti.&#x0a;• SOCKS (-D, PuTTY: Dynamic): proxy a szerver hálózatába. A programban (VNC Viewer, böngésző) SOCKS 5 proxyként add meg: localhost, és a helyi port.&#x0a;• Távoli (-R, PuTTY: Remote): fordított irány. A „Helyi port” itt a szerveren megnyíló port (csak a szerver saját localhostján), a célgép pedig erről a gépről nézve értendő (például localhost:80 = ez a gép).&#x0a;A helyi portok csak ezen a gépen érhetők el (127.0.0.1).</sys:String>
+    <sys:String x:Key="Tun_Help" xml:space="preserve">Porttovábbítás, mint a PuTTY Tunnels részén. Amikor a terminál belépett, a tunnelek elindulnak.&#x0a;• Fix cél (-L, PuTTY: Local): ezen a gépen megnyílik a helyi port, és mindig ugyanarra a célgépre visz (például VNC Viewer → localhost::5901, vagy böngésző → https://localhost:8443). A célgépet a szerver felől nézve kell megadni, a „localhost” magát az SSH-szervert jelenti.&#x0a;• SOCKS (-D, PuTTY: Dynamic): proxy a szerver hálózatába. A programban (VNC Viewer, böngésző) SOCKS 5 proxyként add meg: localhost, és a helyi port.&#x0a;• Távoli (-R, PuTTY: Remote): fordított irány. A „Helyi port” itt a szerveren megnyíló port (csak a szerver saját localhostján), a célgép pedig erről a gépről nézve értendő (például localhost:80 = ez a gép).&#x0a;A helyi portok csak ezen a gépen érhetők el (127.0.0.1).</sys:String>
     <sys:String x:Key="Tun_ColName" xml:space="preserve">Megnevezés</sys:String>
     <sys:String x:Key="Tun_ColLocal" xml:space="preserve">Helyi port</sys:String>
     <sys:String x:Key="Tun_ColHost" xml:space="preserve">Célgép (a szerver felől)</sys:String>
     <sys:String x:Key="Tun_ColRemote" xml:space="preserve">Célport</sys:String>
     <sys:String x:Key="Tun_AddVnc" xml:space="preserve">+ VNC</sys:String>
     <sys:String x:Key="Tun_AddRdp" xml:space="preserve">+ RDP</sys:String>
+    <sys:String x:Key="Tun_AddWeb" xml:space="preserve">+ Web</sys:String>
     <sys:String x:Key="Tun_AddEmpty" xml:space="preserve">+ Üres sor</sys:String>
     <sys:String x:Key="Tun_Remove" xml:space="preserve">Kijelölt törlése</sys:String>
     <sys:String x:Key="Tun_ErrRow" xml:space="preserve">Hibás sor: „{0}”. A portok 1 és 65535 közötti számok legyenek. Fix célnál a célgép és a célport is kell, SOCKS-nál csak a helyi port.</sys:String>
