@@ -161,5 +161,12 @@
                 </TreeView.ContextMenu>
             </TreeView>
         </DockPanel>
+        <!-- Status line (used by the layouts that show one): the active connection -->
+        <Border x:Name="StatusPart" Padding="10,0" Height="24">
+            <DockPanel>
+                <TextBlock x:Name="StatusRight" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="11.5"/>
+                <TextBlock x:Name="StatusLeft" VerticalAlignment="Center" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Border>
     </Panel>
 </Window>

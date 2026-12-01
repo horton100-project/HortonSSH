@@ -309,6 +309,15 @@
     <sys:String x:Key="Mn_Broadcast" xml:space="preserve">Több fülre gépelés</sys:String>
     <sys:String x:Key="Mn_FontBigger" xml:space="preserve">Nagyobb betű</sys:String>
     <sys:String x:Key="Mn_FontSmaller" xml:space="preserve">Kisebb betű</sys:String>
+    <sys:String x:Key="Layout_compact" xml:space="preserve">Kompakt (IDE-szerű, sűrű)</sys:String>
+    <sys:String x:Key="St_NoTab" xml:space="preserve">Nincs nyitott kapcsolat</sys:String>
+    <sys:String x:Key="St_Connected" xml:space="preserve">Csatlakozva</sys:String>
+    <sys:String x:Key="St_Connecting" xml:space="preserve">Kapcsolódás…</sys:String>
+    <sys:String x:Key="St_Disconnected" xml:space="preserve">Bontva</sys:String>
+    <sys:String x:Key="St_Tunnels" xml:space="preserve">{0} tunnel</sys:String>
+    <sys:String x:Key="St_Split" xml:space="preserve">osztott nézet</sys:String>
+    <sys:String x:Key="St_Broadcast" xml:space="preserve">közös bevitel BE</sys:String>
+    <sys:String x:Key="St_Log" xml:space="preserve">naplózás</sys:String>
     <sys:String x:Key="Mn_Layout" xml:space="preserve">Elrendezés</sys:String>
     <sys:String x:Key="Layout_fluent" xml:space="preserve">Fluent (Windows 11 stílus)</sys:String>
     <sys:String x:Key="Layout_classic" xml:space="preserve">Klasszikus (0.3)</sys:String>

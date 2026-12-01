@@ -28,7 +28,8 @@ public partial class MainWindow : Window
         var st = AppData.Settings;
         // The chosen layout takes the parts out of PartsHost and arranges them (once, before anything runs in them).
         _layout = MainLayout.Create(st.Layout);
-        var parts = new MainParts(MainMenu, UpdBanner, TbNewBtn, TbQuick, TbActions, TbView, SessionsPart, TermPart, CommandsPart);
+        var parts = new MainParts(MainMenu, UpdBanner, TbNewBtn, TbQuick, TbActions, TbView, SessionsPart, TermPart, CommandsPart,
+            StatusPart, new MainActions(() => Files_Click(this, new RoutedEventArgs()), () => KnownHosts_Click(this, new RoutedEventArgs())));
         PartsHost.Children.Clear();
         Content = _layout.Build(parts);
 
@@ -37,6 +38,11 @@ public partial class MainWindow : Window
         if (st.WindowMaximized) WindowState = WindowState.Maximized;
         _layout.LeftWidth = Math.Clamp(st.LeftPanelWidth, 120, 800);
         _layout.RightWidth = Math.Clamp(st.RightPanelWidth, 120, 900);
+        // The status line also shows things that change without an event (split, log): refresh it now and then.
+        new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) =>
+        {
+            if (StatusPart.Parent != null) UpdateStatus();
+        }).Start();
 
         UpdateTitle();
         BuildThemeMenu();
@@ -402,6 +408,7 @@ public partial class MainWindow : Window
         view.FocusedPaneChanged += () =>
         {
             if (ReferenceEquals(Tabs.SelectedItem, tab) && CmdOnlyActive.IsChecked == true) RefreshCommands();
+            UpdateStatus();
         };
         close.Click += (_, _) => _ = CloseTab(tab);
 
@@ -416,6 +423,7 @@ public partial class MainWindow : Window
                 _ => Brushes.IndianRed
             };
             UpdateBroadcastUi();
+            UpdateStatus();
         };
 
         Tabs.Items.Add(tab);
@@ -528,6 +536,26 @@ public partial class MainWindow : Window
         bool any = Tabs.Items.Count > 0;
         Tabs.IsVisible = any;
         EmptyHint.IsVisible = !any;
+        UpdateStatus();
+    }
+
+    /// <summary>The status line: what the active tab is connected to (shown by the layouts that have one).</summary>
+    void UpdateStatus()
+    {
+        var v = Updater.Current;
+        StatusRight.Text = $"{AppInfo.Name} {v.Major}.{v.Minor}.{v.Build}";
+        var t = ActiveTerminal;
+        if (t == null) { StatusLeft.Text = Loc.T("St_NoTab"); return; }
+        var s = t.Session;
+        var state = Loc.T(t.State switch { TabState.Connected => "St_Connected", TabState.Connecting => "St_Connecting", _ => "St_Disconnected" });
+        var user = t.LoginUser ?? s.User;
+        var where = s.IsSerial ? s.Address : "SSH " + (string.IsNullOrEmpty(user) ? "" : user + "@") + $"{s.Host}:{s.Port}";
+        var parts = new List<string> { "● " + state, where };
+        if (!s.IsSerial && s.Tunnels.Count > 0) parts.Add("⇄ " + Loc.T("St_Tunnels", s.Tunnels.Count));
+        if (ActiveTab?.IsSplit == true) parts.Add(Loc.T("St_Split"));
+        if (_broadcast) parts.Add(Loc.T("St_Broadcast"));
+        if (t.IsLogging) parts.Add(Loc.T("St_Log"));
+        StatusLeft.Text = string.Join("   ·   ", parts);
     }
 
     /// <summary>Terminal of each tab (kept in TermHost, not in TabItem.Content).</summary>
@@ -544,6 +572,7 @@ public partial class MainWindow : Window
         if (!ReferenceEquals(e.Source, Tabs)) return;
         foreach (var (tab, view) in _views) view.IsVisible = ReferenceEquals(tab, Tabs.SelectedItem);
         if (CmdOnlyActive.IsChecked == true) RefreshCommands(); // the list follows the active machine
+        UpdateStatus();
         if (ActiveTerminal == null) return;
         // While a tab header is held down (maybe a drag starts), the terminal does not take the focus yet:
         // on Linux the web view would take the mouse away and the drag would stop. Done on release instead.

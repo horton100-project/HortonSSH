@@ -832,6 +832,12 @@ public sealed class TerminalView : Grid, IDisposable
     /// <summary>The terminal of this tab that has (last had) the focus: this one or the split pane.</summary>
     public TerminalView FocusedPane => _pane != null ? _focusedPane : this;
 
+    /// <summary>The tab is split into two terminals.</summary>
+    public bool IsSplit => _pane != null;
+
+    /// <summary>User name of the last successful login (may differ from the session's, if it was asked).</summary>
+    public string? LoginUser => _creds?.User;
+
     /// <summary>The terminal page got the keyboard focus.</summary>
     public event Action? Focused;
 

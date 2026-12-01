@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
 
 namespace HortonSSH.Views.Layouts;
 
@@ -19,7 +20,12 @@ public sealed record MainParts(
     Control View,
     Control Sessions,
     Control Terminals,
-    Control Commands);
+    Control Commands,
+    Control Status,
+    MainActions Do);
+
+/// <summary>Commands of the main window that a layout may put on its own buttons.</summary>
+public sealed record MainActions(Action OpenFiles, Action KnownHosts);
 
 /// <summary>
 /// One arrangement of the main window. Chosen in the settings and applied at start only: the terminals
@@ -40,13 +46,15 @@ public abstract class MainLayout
 
     public const string Classic = "classic";
     public const string Fluent = "fluent";
+    public const string Compact = "compact";
 
     /// <summary>The layouts in menu order.</summary>
-    public static readonly string[] Ids = { Fluent, Classic };
+    public static readonly string[] Ids = { Fluent, Compact, Classic };
 
     public static MainLayout Create(string? id) => id switch
     {
         Fluent => new FluentLayout(),
+        Compact => new CompactLayout(),
         _ => new ClassicLayout()
     };
 
@@ -243,5 +251,155 @@ public sealed class FluentLayout : MainLayout
     {
         get => _grid?.ColumnDefinitions[4].ActualWidth ?? 300;
         set { if (_grid != null) _grid.ColumnDefinitions[4].Width = new GridLength(value); }
+    }
+}
+
+/// <summary>
+/// IDE style (VS Code-like), dense: an icon bar on the left, sessions above the pinned commands in
+/// one side panel, the terminals taking the rest, and a status line in the accent color.
+/// </summary>
+public sealed class CompactLayout : MainLayout
+{
+    Grid? _grid;
+    Grid? _side;
+    double _right = 300;
+    double _sideWidth = 250;
+
+    public override string Id => Compact;
+
+    public override Control Build(MainParts p)
+    {
+        AddColors(new()
+        {
+            ["Horton.Ground"] = ("#F3F4F6", "#181A1F"),
+            ["Horton.Bar"] = ("#E4E7EB", "#121418"),
+            ["Horton.Side"] = ("#ECEEF1", "#1B1E23"),
+            ["Horton.Line"] = ("#D3D8DE", "#262A31"),
+            ["Horton.Icon"] = ("#5A626C", "#8A909A"),
+            ["Horton.Status"] = ("#3F6680", "#3F6680"),
+        });
+        // Dense controls everywhere (smaller paddings and row heights).
+        if (Application.Current?.Styles.OfType<FluentTheme>().FirstOrDefault() is { } fluent)
+            fluent.DensityStyle = DensityStyle.Compact;
+
+        var root = new DockPanel();
+        Res(root, Panel.BackgroundProperty, "Horton.Ground");
+
+        // Top: menu, "+ New", quick connect in the middle, actions right.
+        p.Menu.Background = Brushes.Transparent;
+        p.Menu.VerticalAlignment = VerticalAlignment.Center;
+        var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        left.Children.Add(p.Menu);
+        left.Children.Add(p.NewButton);
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        p.Actions.Margin = new Thickness(0);
+        right.Children.Add(p.Actions);
+        right.Children.Add(p.View);
+        p.Quick.HorizontalAlignment = HorizontalAlignment.Center;
+        p.Quick.VerticalAlignment = VerticalAlignment.Center;
+        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        Cell(left, 0);
+        Cell(p.Quick, 1);
+        Cell(right, 2);
+        top.Children.Add(left);
+        top.Children.Add(p.Quick);
+        top.Children.Add(right);
+        var topBar = new Border { Padding = new Thickness(4, 2, 6, 2), BorderThickness = new Thickness(0, 0, 0, 1), Child = top };
+        Res(topBar, Border.BackgroundProperty, "Horton.Bar");
+        Res(topBar, Border.BorderBrushProperty, "Horton.Line");
+        DockTo(topBar, Avalonia.Controls.Dock.Top);
+        root.Children.Add(topBar);
+
+        DockTo(p.UpdBanner, Avalonia.Controls.Dock.Top);
+        root.Children.Add(p.UpdBanner);
+
+        // Bottom: the status line in the accent color.
+        Res(p.Status, Border.BackgroundProperty, "Horton.Status");
+        if (p.Status is Border sb && sb.Child is DockPanel sd)
+            foreach (var tb in sd.Children.OfType<TextBlock>()) tb.Foreground = Brushes.White;
+        DockTo(p.Status, Avalonia.Controls.Dock.Bottom);
+        root.Children.Add(p.Status);
+
+        // Side: sessions above the pinned commands, with a splitter between them.
+        _side = new Grid { RowDefinitions = new RowDefinitions("3*,5,2*") };
+        p.Sessions.Margin = new Thickness(6, 6, 6, 2);
+        p.Commands.Margin = new Thickness(6, 2, 6, 6);
+        var hsplit = new GridSplitter { Background = Brushes.Transparent, ResizeDirection = GridResizeDirection.Rows };
+        Cell(p.Sessions, 0, 0);
+        Cell(hsplit, 0, 1);
+        Cell(p.Commands, 0, 2);
+        _side.Children.Add(p.Sessions);
+        _side.Children.Add(hsplit);
+        _side.Children.Add(p.Commands);
+        var sideBox = new Border { BorderThickness = new Thickness(0, 0, 1, 0), Child = _side };
+        Res(sideBox, Border.BackgroundProperty, "Horton.Side");
+        Res(sideBox, Border.BorderBrushProperty, "Horton.Line");
+
+        // Icon bar: show / hide the side panel parts, files, known hosts.
+        var bar = new StackPanel { Width = 44, Spacing = 2, Margin = new Thickness(0, 6, 0, 0) };
+        bar.Children.Add(IconButton("M3,4 H21 V10 H3 Z M3,14 H21 V20 H3 Z", "Pane_Sessions", () => ToggleRow(0)));
+        bar.Children.Add(IconButton("M4,6 L10,12 L4,18 L5.5,19.5 L13,12 L5.5,4.5 Z M12,18 H20 V20 H12 Z", "Pane_Commands", () => ToggleRow(2)));
+        bar.Children.Add(IconButton("M3,6 H9 L11,8 H21 V19 H3 Z", "Tb_Files", p.Do.OpenFiles));
+        bar.Children.Add(IconButton("M12,2 L20,5 V11 C20,16 16.5,20 12,22 C7.5,20 4,16 4,11 V5 Z", "Tb_KnownHosts", p.Do.KnownHosts));
+        var barBox = new Border { BorderThickness = new Thickness(0, 0, 1, 0), Child = bar };
+        Res(barBox, Border.BackgroundProperty, "Horton.Bar");
+        Res(barBox, Border.BorderBrushProperty, "Horton.Line");
+        DockTo(barBox, Avalonia.Controls.Dock.Left);
+        root.Children.Add(barBox);
+
+        _grid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,4,*") };
+        p.Terminals.Margin = new Thickness(0, 4, 4, 0);
+        var vsplit = new GridSplitter { Background = Brushes.Transparent, ResizeDirection = GridResizeDirection.Columns };
+        Cell(sideBox, 0);
+        Cell(vsplit, 1);
+        Cell(p.Terminals, 2);
+        _grid.Children.Add(sideBox);
+        _grid.Children.Add(vsplit);
+        _grid.Children.Add(p.Terminals);
+        root.Children.Add(_grid);
+        return root;
+    }
+
+    Button IconButton(string path, string tipKey, Action click)
+    {
+        var icon = new PathIcon { Data = Geometry.Parse(path), Width = 18, Height = 18 };
+        Res(icon, PathIcon.ForegroundProperty, "Horton.Icon");
+        var b = new Button
+        {
+            Width = 40, Height = 40, Padding = new Thickness(0), Background = Brushes.Transparent,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
+            Content = icon
+        };
+        Res(b, ToolTip.TipProperty, tipKey);
+        b.Click += (_, _) => click();
+        return b;
+    }
+
+    /// <summary>Hides or shows the sessions (row 0) or the commands (row 2); both hidden = no side panel.</summary>
+    void ToggleRow(int row)
+    {
+        if (_side == null || _grid == null) return;
+        var child = _side.Children.FirstOrDefault(c => Grid.GetRow(c) == row);
+        if (child == null) return;
+        child.IsVisible = !child.IsVisible;
+        _side.RowDefinitions[row].Height = child.IsVisible ? new GridLength(row == 0 ? 3 : 2, GridUnitType.Star) : new GridLength(0);
+        bool any = _side.Children.Any(c => Grid.GetRow(c) != 1 && c.IsVisible);
+        var col = _grid.ColumnDefinitions[0];
+        if (!any) { _sideWidth = col.ActualWidth; col.Width = new GridLength(0); }
+        else if (col.ActualWidth < 1) col.Width = new GridLength(_sideWidth);
+    }
+
+    public override double LeftWidth
+    {
+        get => _grid != null && _grid.ColumnDefinitions[0].ActualWidth >= 1 ? _grid.ColumnDefinitions[0].ActualWidth : _sideWidth;
+        set { _sideWidth = value; if (_grid != null) _grid.ColumnDefinitions[0].Width = new GridLength(value); }
+    }
+
+    /// <summary>No right panel here: the value of the other layouts is kept as it is.</summary>
+    public override double RightWidth
+    {
+        get => _right;
+        set => _right = value;
     }
 }
