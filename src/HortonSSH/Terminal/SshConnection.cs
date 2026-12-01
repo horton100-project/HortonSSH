@@ -39,6 +39,16 @@ public sealed class SshConnection : ITerminalConnection
         set => _route.AskPrompt = value;
     }
 
+    /// <summary>Password asked only when a server wants it (after the SSH agent keys). See SshRoute.AskPassword.</summary>
+    public Func<SessionEntry, string, string?>? AskPassword
+    {
+        get => _route.AskPassword;
+        set => _route.AskPassword = value;
+    }
+
+    /// <summary>Passwords typed in during this login, by session id.</summary>
+    public Dictionary<Guid, string> AskedPasswords => _route.AskedPasswords;
+
     public TimeSpan KeepAlive
     {
         get => _route.KeepAlive;

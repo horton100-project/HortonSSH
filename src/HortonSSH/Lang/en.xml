@@ -390,6 +390,8 @@
     <sys:String x:Key="Import_ConfirmSsh" xml:space="preserve">{0} new sessions go into the “ssh config” folder ({1} already exist, they are skipped).&#x0a;The config file is not changed.</sys:String>
     <sys:String x:Key="Key_Invalid" xml:space="preserve">This is not a usable private key:&#x0a;{0}&#x0a;&#x0a;{1}&#x0a;&#x0a;Maybe the wrong file was chosen (for example the .pub public key), or the file is damaged. The file itself is not changed.&#x0a;&#x0a;Do you want to choose the right key file?</sys:String>
     <sys:String x:Key="Key_WrongPassphrase" xml:space="preserve">The passphrase is wrong.</sys:String>
+    <sys:String x:Key="Session_UseAgent" xml:space="preserve">Try the ssh-agent keys first (OpenSSH agent / Pageant), then the password</sys:String>
+    <sys:String x:Key="Session_UseAgentTip" xml:space="preserve">If an ssh-agent is running (Windows OpenSSH agent, PuTTY Pageant, Linux / macOS ssh-agent) and holds keys, they are tried first, like the ssh command does. The password is asked only if the server still wants it. With a key file set, the key file is used.</sys:String>
     <sys:String x:Key="Store_Windows" xml:space="preserve">Windows encryption (DPAPI)</sys:String>
     <sys:String x:Key="Store_Linux" xml:space="preserve">Keyring (GNOME Keyring / KWallet)</sys:String>
     <sys:String x:Key="Store_Mac" xml:space="preserve">macOS Keychain</sys:String>

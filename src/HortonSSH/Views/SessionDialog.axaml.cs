@@ -42,6 +42,7 @@ public partial class SessionDialog : Window
         StartupBox.Text = entry.StartupCommand ?? "";
         LogBox.IsChecked = entry.LogToFile;
         AutoReconnectBox.IsChecked = entry.AutoReconnect;
+        UseAgentBox.IsChecked = entry.UseAgent;
         KeepAliveBox.Text = entry.KeepAliveSeconds.ToString();
         AuthPassword.IsChecked = entry.Auth == AuthKind.Password;
         AuthKey.IsChecked = entry.Auth == AuthKind.PrivateKey;
@@ -117,6 +118,7 @@ public partial class SessionDialog : Window
         bool key = AuthKey.IsChecked == true;
         KeyBox.IsEnabled = key;
         KeyBrowse.IsEnabled = key;
+        UseAgentBox.IsEnabled = !key; // with a key file the file is used
         PasswordLabel.Text = Loc.T(key ? "Session_Passphrase" : "Session_Password");
     }
 
@@ -269,6 +271,7 @@ public partial class SessionDialog : Window
         Result.StartupCommand = string.IsNullOrWhiteSpace(startup) ? null : startup.TrimEnd();
         Result.LogToFile = LogBox.IsChecked == true;
         Result.AutoReconnect = AutoReconnectBox.IsChecked == true;
+        Result.UseAgent = UseAgentBox.IsChecked == true;
         Result.KeepAliveSeconds = keepAlive;
         Result.ProxyType = proxyKind;
         if (proxyKind != ProxyKind.None)

@@ -90,6 +90,9 @@ public sealed class SessionEntry
     /// <summary>Reconnect by itself when the connection drops (not after a normal logout).</summary>
     public bool AutoReconnect { get; set; } = true;
 
+    /// <summary>No key file: try the keys of the SSH agent (OpenSSH agent / Pageant) before the password.</summary>
+    public bool UseAgent { get; set; } = true;
+
     /// <summary>Keepalive interval in seconds, 0 = off.</summary>
     public int KeepAliveSeconds { get; set; } = 30;
 

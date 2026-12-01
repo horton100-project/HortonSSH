@@ -65,6 +65,8 @@ The imported sessions go into their own folder (“ssh config” / “PuTTY”);
 | Linux | GNOME Keyring / KWallet (Secret Service) |
 | macOS | Keychain |
 
+**SSH agent.** If an ssh-agent is running – the Windows OpenSSH agent, PuTTY Pageant, or the ssh-agent on Linux / macOS (which can take its keys from the Keychain) – and the session has no key file, its keys are tried first and the password is asked only if the server still wants it. This can be turned off per session.
+
 If a Linux desktop has no keyring, nothing is saved and the password is asked at every login. A saved secret can be removed in the session editor (*Forget the saved password / passphrase*).
 
 ## Features

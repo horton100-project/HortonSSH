@@ -81,6 +81,9 @@
             <TextBlock x:Name="PasswordHint" Foreground="Gray" TextWrapping="Wrap" FontSize="11"
                        Text="{DynamicResource Session_PasswordHint}"/>
             <CheckBox x:Name="ForgetPassword" Content="{DynamicResource Session_ForgetPassword}" Margin="0,4,0,0" IsVisible="False"/>
+            <CheckBox x:Name="UseAgentBox" Margin="0,4,0,0" ToolTip.Tip="{DynamicResource Session_UseAgentTip}">
+                <TextBlock Text="{DynamicResource Session_UseAgent}" TextWrapping="Wrap"/>
+            </CheckBox>
         </StackPanel>
 
         <TextBlock Grid.Row="9" Classes="lbl" Text="{DynamicResource Session_Jump}"/>

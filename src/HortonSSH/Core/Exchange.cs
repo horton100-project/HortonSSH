@@ -45,6 +45,7 @@ public sealed class ExportSession
     public string? StartupCommand { get; set; }
     public bool? LogToFile { get; set; }        // only written when true
     public bool? AutoReconnect { get; set; }    // only written when false
+    public bool? UseAgent { get; set; }         // only written when false
     public int? KeepAliveSeconds { get; set; }  // only written when not 30
 
     public string? TabColor { get; set; }
@@ -215,6 +216,7 @@ public static class Exchange
                 StartupCommand = string.IsNullOrWhiteSpace(s.StartupCommand) ? null : s.StartupCommand,
                 LogToFile = s.LogToFile ?? false,
                 AutoReconnect = s.AutoReconnect ?? true,
+                UseAgent = s.UseAgent ?? true,
                 KeepAliveSeconds = s.KeepAliveSeconds is >= 0 and <= 3600 ? s.KeepAliveSeconds.Value : 30
             };
 
@@ -278,6 +280,7 @@ public static class Exchange
         StartupCommand = NullIfEmpty(s.StartupCommand),
         LogToFile = s.LogToFile ? true : null,
         AutoReconnect = s.AutoReconnect ? null : false,
+        UseAgent = s.UseAgent ? null : false,
         KeepAliveSeconds = s.KeepAliveSeconds == 30 || s.IsSerial ? null : s.KeepAliveSeconds,
         TabColor = NullIfEmpty(s.TabColor),
         Favorite = s.Favorite ? true : null,

@@ -23,6 +23,15 @@ public sealed class SshRoute : IDisposable
     /// <summary>Asked for keyboard-interactive prompts (e.g. OTP / 2FA codes). (hop name, prompt, echo) -> answer or null.</summary>
     public Func<string, string, bool, string?>? AskPrompt { get; set; }
 
+    /// <summary>
+    /// Asked (background thread) when a server wants a password that was not given up front – this
+    /// happens when the SSH agent keys were tried first. (hop, user) -> password or null (cancel).
+    /// </summary>
+    public Func<SessionEntry, string, string?>? AskPassword { get; set; }
+
+    /// <summary>Passwords typed in through AskPassword, by session id (kept for reconnect / SFTP).</summary>
+    public Dictionary<Guid, string> AskedPasswords { get; } = new();
+
     /// <summary>Keepalive for every connection on the route. Timeout.InfiniteTimeSpan = off.</summary>
     public TimeSpan KeepAlive { get; set; } = TimeSpan.FromSeconds(30);
 
@@ -91,9 +100,31 @@ public sealed class SshRoute : IDisposable
 
         if (key != null)
             methods.Add(new PrivateKeyAuthenticationMethod(user, key));
+        else if (hop.UseAgent)
+        {
+            // No key file: the keys of the SSH agent (OpenSSH agent / Pageant) first, like the ssh command.
+            var agentKeys = SshAgent.GetKeys().Take(SshAgent.MaxKeys).Select(SshAgent.KeySource).ToArray();
+            if (agentKeys.Length > 0)
+                methods.Add(new PrivateKeyAuthenticationMethod(user, agentKeys));
+        }
+
+        // The password: given up front, or asked only when the server gets to it (after the agent keys).
+        string? Password()
+        {
+            if (!string.IsNullOrEmpty(password)) return password;
+            if (key != null || AskPassword == null) return null;
+            lock (AskedPasswords)
+                if (AskedPasswords.TryGetValue(hop.Id, out var asked)) return asked;
+            var typed = AskPassword(hop, user);
+            if (!string.IsNullOrEmpty(typed))
+                lock (AskedPasswords) AskedPasswords[hop.Id] = typed;
+            return typed;
+        }
 
         if (!string.IsNullOrEmpty(password))
             methods.Add(new PasswordAuthenticationMethod(user, password));
+        else if (key == null && AskPassword != null)
+            methods.Add(new LazyPasswordAuthenticationMethod(user, Password));
 
         // Keyboard-interactive: used by PAM / 2FA (e.g. privacyIDEA OTP prompts).
         var kbd = new KeyboardInteractiveAuthenticationMethod(user);
@@ -102,10 +133,10 @@ public sealed class SshRoute : IDisposable
         {
             foreach (var p in e.Prompts)
             {
-                if (!passwordUsed && !string.IsNullOrEmpty(password) &&
-                    p.Request.Contains("password", StringComparison.OrdinalIgnoreCase))
+                if (!passwordUsed && p.Request.Contains("password", StringComparison.OrdinalIgnoreCase) &&
+                    Password() is { Length: > 0 } pw)
                 {
-                    p.Response = password;
+                    p.Response = pw;
                     passwordUsed = true;
                 }
                 else

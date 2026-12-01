@@ -269,7 +269,8 @@ public sealed class TerminalView : Grid, IDisposable
         var conn = new SshConnection(Session, user)
         {
             VerifyHostKey = HostKeyVerifier.Verify,
-            AskPrompt = (hop, prompt, echo) => Dialogs.OnUi(() => Dialogs.Prompt(hop, prompt, secret: !echo, owner: Owner))
+            AskPrompt = (hop, prompt, echo) => Dialogs.OnUi(() => Dialogs.Prompt(hop, prompt, secret: !echo, owner: Owner)),
+            AskPassword = AskPasswordLater
         };
         conn.Jumps.AddRange(jumps);
         conn.KeepAlive = KeepAliveOf(Session);
@@ -286,6 +287,12 @@ public sealed class TerminalView : Grid, IDisposable
             await Task.Run(() => conn.Connect(password, key, cols, rows));
             if (_disposed) { conn.Dispose(); return; }
             _forcePasswordPrompt.Clear();
+            // Passwords asked during the login (after the agent keys) are kept for reconnect and SFTP.
+            if (conn.AskedPasswords.Count > 0)
+            {
+                jumps = jumps.Select(j => j.Password == null && conn.AskedPasswords.TryGetValue(j.Session.Id, out var p) ? j with { Password = p } : j).ToList();
+                if (password == null && conn.AskedPasswords.TryGetValue(Session.Id, out var tp)) password = tp;
+            }
             _creds = (jumps, user, password, key);
             SetState(TabState.Connected);
             conn.Resize(_cols, _rows); // in case the tab was resized while connecting
@@ -436,6 +443,9 @@ public sealed class TerminalView : Grid, IDisposable
         if (s.Auth == AuthKind.Password)
         {
             var password = _forcePasswordPrompt.Contains(s.Id) ? null : Secrets.Unprotect(s.ProtectedPassword);
+            // The SSH agent has keys: try them first, the password is asked only if the server still wants it.
+            if (password == null && s.UseAgent && await Task.Run(() => SshAgent.GetKeys().Count > 0))
+                return (user, null, null);
             if (password == null)
             {
                 var r = await Dialogs.PromptEx(s.Name, Loc.T("Conn_PasswordFor", $"{user}@{s.Host}"),
@@ -501,6 +511,17 @@ public sealed class TerminalView : Grid, IDisposable
     }
 
     /// <summary>Updates a session and its saved copy (found by Id) and writes sessions.json.</summary>
+    /// <summary>SshRoute.AskPassword: the password question, from the login's background thread.</summary>
+    string? AskPasswordLater(SessionEntry hop, string user) => Dialogs.OnUi(async () =>
+    {
+        var r = await Dialogs.PromptEx(hop.Name, Loc.T("Conn_PasswordFor", $"{user}@{hop.Host}"),
+            secret: true, rememberLabel: Secrets.CanSave ? Loc.T("Conn_RememberPassword", Secrets.StoreName) : null, owner: Owner);
+        if (r == null) return null;
+        var pw = r.Value.Value;
+        if (r.Value.Remember) SaveSecret(hop, x => x.ProtectedPassword = Secrets.Protect(pw));
+        return (string?)pw;
+    });
+
     static void SaveSecret(SessionEntry session, Action<SessionEntry> apply)
     {
         apply(session);
@@ -690,7 +711,8 @@ public sealed class TerminalView : Grid, IDisposable
         var route = new SshRoute
         {
             VerifyHostKey = HostKeyVerifier.Verify,
-            AskPrompt = (hop, prompt, echo) => Dialogs.OnUi(() => Dialogs.Prompt(hop, prompt, secret: !echo, owner: owner))
+            AskPrompt = (hop, prompt, echo) => Dialogs.OnUi(() => Dialogs.Prompt(hop, prompt, secret: !echo, owner: owner)),
+            AskPassword = AskPasswordLater
         };
         route.Jumps.AddRange(c.Jumps);
         route.KeepAlive = KeepAliveOf(Session);
