@@ -78,12 +78,14 @@ public partial class MainWindow : Window
 
         Closing += MainWindow_Closing;
         MiImportPutty.IsVisible = OperatingSystem.IsWindows();
+        BtnEmptyPutty.IsVisible = MiImportPutty.IsVisible;
         MiUpdAuto.IsChecked = st.UpdateCheck && st.UpdateCheckAsked;
         Opened += async (_, _) =>
         {
             if (Backup.RestoreMessage is { } restored) await Dialogs.Message(AppInfo.Name, restored, this);
             if (!AppData.Settings.BackupFolderAsked) await AskBackupFolderFirstTime();
             if (!AppData.Settings.UpdateCheckAsked) await AskUpdateCheckFirstTime();
+            if (!AppData.Settings.ImportOfferAsked) await OfferImportFirstTime();
             Backup.Startup();
             if (Updater.AutoCheckDue) await CheckUpdatesAsync(manual: false);
         };
@@ -105,6 +107,7 @@ public partial class MainWindow : Window
         var collapsed = SessionTree.Items.OfType<TreeViewItem>()
             .Where(i => !i.IsExpanded).Select(i => i.Tag as string).ToHashSet();
         SessionTree.Items.Clear();
+        SessionsEmpty.IsVisible = AppData.Sessions.Count == 0;
 
         TreeViewItem MakeItem(SessionEntry s)
         {
@@ -1214,6 +1217,33 @@ public partial class MainWindow : Window
         await ImportSessions("PuTTY", r.Imported, r.Skipped);
     }
 
+    /// <summary>
+    /// First start (once): if the computer already has sessions in ~/.ssh/config or PuTTY, offer them.
+    /// Silent when there is nothing to offer, or when the user already has saved sessions (an update).
+    /// </summary>
+    async Task OfferImportFirstTime()
+    {
+        AppData.Settings.ImportOfferAsked = true;
+        AppData.SaveSettings();
+        if (AppData.Sessions.Count > 0) return;
+
+        try
+        {
+            var path = SshConfigImporter.DefaultPath;
+            if (System.IO.File.Exists(path) && SshConfigImporter.Read(path) is { } ssh && ssh.Imported.Count > 0)
+                await ImportSessions("ssh config", ssh.Imported, ssh.Skipped, Loc.T("Import_FirstFound", "~/.ssh/config"));
+        }
+        catch (Exception ex) { App.Log(ex); }
+
+        if (!OperatingSystem.IsWindows()) return;
+        try
+        {
+            if (PuttyImporter.ReadAll() is { } putty && putty.Imported.Count > 0)
+                await ImportSessions("PuTTY", putty.Imported, putty.Skipped, Loc.T("Import_FirstFound", "PuTTY"));
+        }
+        catch (Exception ex) { App.Log(ex); }
+    }
+
     async void ImportSshConfig_Click(object? sender, RoutedEventArgs e)
     {
         var path = SshConfigImporter.DefaultPath;
@@ -1231,7 +1261,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Adds imported sessions: the ones already saved (same name and host) are skipped; their tunnels are taken over if they have none.</summary>
-    async Task ImportSessions(string title, List<SessionEntry> imported, List<string> skippedNames)
+    async Task ImportSessions(string title, List<SessionEntry> imported, List<string> skippedNames, string? intro = null)
     {
         if (imported.Count == 0 && skippedNames.Count == 0)
         {
@@ -1258,6 +1288,7 @@ public partial class MainWindow : Window
         var msg = Loc.T(title == "PuTTY" ? "Import_Confirm" : "Import_ConfirmSsh", fresh.Count, dup);
         if (tunnelUpdates.Count > 0) msg += "\n\n" + Loc.T("Import_TunnelsAdded", tunnelUpdates.Count);
         if (skippedNames.Count > 0) msg += "\n\n" + Loc.T("Import_Skipped") + "\n• " + string.Join("\n• ", skippedNames);
+        if (intro != null) msg = intro + "\n\n" + msg;
         if (fresh.Count == 0 && tunnelUpdates.Count == 0)
         {
             await Dialogs.Message(title, msg, this);

@@ -48,6 +48,25 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 The program checks GitHub for new versions only if you allow it on the first start; it sends no telemetry.
 Details: [Privacy policy](CODE_SIGNING.md#privacy-policy).
 
+## First steps
+
+**Bring your existing sessions.** On the first start Horton SSH looks for sessions you already have and offers to import them:
+
+- OpenSSH `~/.ssh/config` (all platforms): *Connection → Import from ~/.ssh/config…* – a different config file can be chosen too
+- PuTTY (Windows): *Connection → Import from PuTTY*
+
+The imported sessions go into their own folder (“ssh config” / “PuTTY”); the original files are not changed. While the session list is empty, the same buttons are shown right in the list.
+
+**Passwords and key passphrases.** When you connect, tick *Remember* in the password or passphrase prompt. The secret is kept by the operating system's own password store, not in Horton SSH's files:
+
+| System | Password store |
+| --- | --- |
+| Windows | Windows encryption (DPAPI), for your Windows user only |
+| Linux | GNOME Keyring / KWallet (Secret Service) |
+| macOS | Keychain |
+
+If a Linux desktop has no keyring, nothing is saved and the password is asked at every login. A saved secret can be removed in the session editor (*Forget the saved password / passphrase*).
+
 ## Features
 
 **Sessions**

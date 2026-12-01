@@ -23,6 +23,10 @@ public static class Secrets
     static bool? _canSave;
 
     /// <summary>Passwords can be saved on this computer (checked once).</summary>
+    /// <summary>Name of the password store, as the user knows it (shown next to "Remember").</summary>
+    public static string StoreName =>
+        Loc.T(OperatingSystem.IsWindows() ? "Store_Windows" : OperatingSystem.IsMacOS() ? "Store_Mac" : "Store_Linux");
+
     public static bool CanSave => _canSave ??=
         OperatingSystem.IsWindows() || (OperatingSystem.IsLinux() && LinuxKeyring.Available()) || (OperatingSystem.IsMacOS() && MacKeychain.Available());
 

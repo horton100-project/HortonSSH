@@ -222,6 +222,8 @@ public sealed class AppSettings
     /// <summary>Empty = data folder\Backups.</summary>
     public string BackupFolder { get; set; } = "";
     public bool BackupFolderAsked { get; set; }
+    /// <summary>First start: existing ssh config / PuTTY sessions were offered for import (once).</summary>
+    public bool ImportOfferAsked { get; set; }
     public DateTime? LastBackupAt { get; set; }
     public bool BackupPending { get; set; }
     public string? BackupLastHash { get; set; }

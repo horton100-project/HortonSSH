@@ -22,7 +22,7 @@
     <sys:String x:Key="Menu_Reconnect" xml:space="preserve">Reconnect</sys:String>
     <sys:String x:Key="Menu_DuplicateTab" xml:space="preserve">Open another tab to this host</sys:String>
     <sys:String x:Key="Menu_CloseTab" xml:space="preserve">Close tab</sys:String>
-    <sys:String x:Key="Empty_Hint" xml:space="preserve">Double-click a saved session on the left to open it in a new tab.&#x0a;&#x0a;No sessions yet? Use "+ New session" or "Import from PuTTY".</sys:String>
+    <sys:String x:Key="Empty_Hint" xml:space="preserve">Double-click a saved session on the left to open it in a new tab.&#x0a;&#x0a;No sessions yet? Use "+ New session", or import from ~/.ssh/config or PuTTY (Windows) in the Connection menu.</sys:String>
     <sys:String x:Key="Session_Title" xml:space="preserve">SSH session</sys:String>
     <sys:String x:Key="Session_Name" xml:space="preserve">Name:</sys:String>
     <sys:String x:Key="Session_Group" xml:space="preserve">Folder:</sys:String>
@@ -55,7 +55,7 @@
     <sys:String x:Key="Conn_LoginAs" xml:space="preserve">Login as:</sys:String>
     <sys:String x:Key="Conn_Cancelled" xml:space="preserve">Cancelled</sys:String>
     <sys:String x:Key="Conn_PasswordFor" xml:space="preserve">Password for {0}:</sys:String>
-    <sys:String x:Key="Conn_RememberPassword" xml:space="preserve">Remember (in the system password store, for my user only)</sys:String>
+    <sys:String x:Key="Conn_RememberPassword" xml:space="preserve">Remember in: {0} (for my user only)</sys:String>
     <sys:String x:Key="Conn_Connecting" xml:space="preserve">Connecting to {0} …</sys:String>
     <sys:String x:Key="Conn_AuthFailed" xml:space="preserve">Login failed.</sys:String>
     <sys:String x:Key="Conn_HostKeyRejected" xml:space="preserve">Host key not accepted – connection aborted.</sys:String>
@@ -390,5 +390,10 @@
     <sys:String x:Key="Import_ConfirmSsh" xml:space="preserve">{0} new sessions go into the “ssh config” folder ({1} already exist, they are skipped).&#x0a;The config file is not changed.</sys:String>
     <sys:String x:Key="Key_Invalid" xml:space="preserve">This is not a usable private key:&#x0a;{0}&#x0a;&#x0a;{1}&#x0a;&#x0a;Maybe the wrong file was chosen (for example the .pub public key), or the file is damaged. The file itself is not changed.&#x0a;&#x0a;Do you want to choose the right key file?</sys:String>
     <sys:String x:Key="Key_WrongPassphrase" xml:space="preserve">The passphrase is wrong.</sys:String>
+    <sys:String x:Key="Store_Windows" xml:space="preserve">Windows encryption (DPAPI)</sys:String>
+    <sys:String x:Key="Store_Linux" xml:space="preserve">Keyring (GNOME Keyring / KWallet)</sys:String>
+    <sys:String x:Key="Store_Mac" xml:space="preserve">macOS Keychain</sys:String>
+    <sys:String x:Key="Sess_EmptyText" xml:space="preserve">No saved sessions yet.</sys:String>
+    <sys:String x:Key="Import_FirstFound" xml:space="preserve">I found existing sessions on this computer ({0}). Do you want to import them?</sys:String>
     <sys:String x:Key="Session_NoStore" xml:space="preserve">There is no password store on this computer (GNOME Keyring / KWallet), so the password is asked at every login.</sys:String>
 </ResourceDictionary>

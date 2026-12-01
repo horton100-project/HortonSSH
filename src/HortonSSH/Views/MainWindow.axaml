@@ -95,6 +95,7 @@
             <DockPanel Grid.Column="0" Margin="6,6,0,6">
                 <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Pane_Sessions}" FontWeight="SemiBold" Margin="2,0,0,4"/>
                 <TextBox DockPanel.Dock="Top" x:Name="SessionFilter" Margin="0,0,0,4" ToolTip.Tip="{DynamicResource Pane_Filter}"/>
+                <Grid>
                 <TreeView x:Name="SessionTree">
                     <TreeView.ContextMenu>
                         <ContextMenu x:Name="SessionMenu">
@@ -109,6 +110,20 @@
                         </ContextMenu>
                     </TreeView.ContextMenu>
                 </TreeView>
+                <!-- No sessions yet: show the ways to get some (new / import) right where they will appear. -->
+                <StackPanel x:Name="SessionsEmpty" IsVisible="False" VerticalAlignment="Top" Margin="2,8,2,0" Spacing="6">
+                    <TextBlock Text="{DynamicResource Sess_EmptyText}" Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,2"/>
+                    <Button HorizontalAlignment="Stretch" Click="NewSession_Click">
+                        <TextBlock Text="{DynamicResource Tb_NewSession}" TextWrapping="Wrap"/>
+                    </Button>
+                    <Button HorizontalAlignment="Stretch" Click="ImportSshConfig_Click">
+                        <TextBlock Text="{DynamicResource Imp_SshConfig}" TextWrapping="Wrap"/>
+                    </Button>
+                    <Button x:Name="BtnEmptyPutty" HorizontalAlignment="Stretch" Click="ImportPutty_Click">
+                        <TextBlock Text="{DynamicResource Tb_ImportPutty}" TextWrapping="Wrap"/>
+                    </Button>
+                </StackPanel>
+                </Grid>
             </DockPanel>
 
             <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns"/>

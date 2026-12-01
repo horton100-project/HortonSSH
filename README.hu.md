@@ -49,6 +49,25 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 A program csak akkor keres frissítést a GitHubon, ha első indításkor engedélyezed; telemetriát nem küld.
 Részletek: [Adatvédelem](CODE_SIGNING.md#privacy-policy).
 
+## Első lépések
+
+**Hozd át a meglévő kapcsolataidat.** Az első indításkor a Horton SSH megkeresi a gépen már meglévő kapcsolatokat, és felajánlja az átvételüket:
+
+- OpenSSH `~/.ssh/config` (minden rendszeren): *Kapcsolat → Importálás ~/.ssh/config fájlból…* – másik config fájl is kiválasztható
+- PuTTY (Windows): *Kapcsolat → Importálás PuTTY-ból*
+
+Az átvett kapcsolatok saját mappába kerülnek („ssh config” / „PuTTY”), az eredeti fájlok nem változnak. Amíg a kapcsolatlista üres, ugyanezek a gombok magában a listában is megjelennek.
+
+**Jelszavak és kulcs-jelmondatok.** Kapcsolódáskor a jelszó- vagy jelmondatkérő ablakban pipáld be a *Megjegyzés* négyzetet. A titkot az operációs rendszer saját jelszótárolója őrzi, nem a Horton SSH fájljai:
+
+| Rendszer | Jelszótároló |
+| --- | --- |
+| Windows | Windows titkosítás (DPAPI), csak a saját Windows-felhasználódnak |
+| Linux | GNOME Kulcstartó / KWallet (Secret Service) |
+| macOS | Kulcskarika (Keychain) |
+
+Ha egy Linuxos asztalon nincs kulcstartó, a program nem ment semmit, és minden belépéskor megkérdezi a jelszót. A mentett titok a kapcsolat szerkesztőjében törölhető (*Mentett jelszó / jelmondat törlése*).
+
 ## Funkciók
 
 **Kapcsolatok kezelése**

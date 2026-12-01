@@ -22,7 +22,7 @@
     <sys:String x:Key="Menu_Reconnect" xml:space="preserve">Újracsatlakozás</sys:String>
     <sys:String x:Key="Menu_DuplicateTab" xml:space="preserve">Új fül ugyanehhez a géphez</sys:String>
     <sys:String x:Key="Menu_CloseTab" xml:space="preserve">Fül bezárása</sys:String>
-    <sys:String x:Key="Empty_Hint" xml:space="preserve">Dupla kattintás egy mentett kapcsolatra a bal oldalon, és új fülön megnyílik.&#x0a;&#x0a;Még nincs kapcsolat? „+ Új kapcsolat” vagy „Importálás PuTTY-ból”.</sys:String>
+    <sys:String x:Key="Empty_Hint" xml:space="preserve">Dupla kattintás egy mentett kapcsolatra a bal oldalon, és új fülön megnyílik.&#x0a;&#x0a;Még nincs kapcsolat? „+ Új kapcsolat”, vagy a Kapcsolat menüben importálás ~/.ssh/config fájlból vagy PuTTY-ból (Windows).</sys:String>
     <sys:String x:Key="Session_Title" xml:space="preserve">SSH kapcsolat</sys:String>
     <sys:String x:Key="Session_Name" xml:space="preserve">Név:</sys:String>
     <sys:String x:Key="Session_Group" xml:space="preserve">Mappa:</sys:String>
@@ -55,7 +55,7 @@
     <sys:String x:Key="Conn_LoginAs" xml:space="preserve">Felhasználónév:</sys:String>
     <sys:String x:Key="Conn_Cancelled" xml:space="preserve">Megszakítva</sys:String>
     <sys:String x:Key="Conn_PasswordFor" xml:space="preserve">Jelszó ehhez: {0}</sys:String>
-    <sys:String x:Key="Conn_RememberPassword" xml:space="preserve">Megjegyzés (a rendszer jelszótárolójában, csak az én fiókomnak)</sys:String>
+    <sys:String x:Key="Conn_RememberPassword" xml:space="preserve">Megjegyzés itt: {0} (csak az én fiókomnak)</sys:String>
     <sys:String x:Key="Conn_Connecting" xml:space="preserve">Csatlakozás: {0} …</sys:String>
     <sys:String x:Key="Conn_AuthFailed" xml:space="preserve">Sikertelen belépés.</sys:String>
     <sys:String x:Key="Conn_HostKeyRejected" xml:space="preserve">A szerver kulcsa nincs elfogadva – a kapcsolat megszakítva.</sys:String>
@@ -390,5 +390,10 @@
     <sys:String x:Key="Import_ConfirmSsh" xml:space="preserve">{0} új kapcsolat kerül az „ssh config” mappába ({1} már létezik, azokat kihagyom).&#x0a;A config fájl nem változik.</sys:String>
     <sys:String x:Key="Key_Invalid" xml:space="preserve">Ez nem használható privát kulcs:&#x0a;{0}&#x0a;&#x0a;{1}&#x0a;&#x0a;Lehet, hogy rossz fájl lett kiválasztva (például a .pub végű nyilvános kulcs), vagy a fájl sérült. A fájlhoz nem nyúlok.&#x0a;&#x0a;Kiválasztod a helyes kulcsfájlt?</sys:String>
     <sys:String x:Key="Key_WrongPassphrase" xml:space="preserve">A jelmondat nem jó.</sys:String>
+    <sys:String x:Key="Store_Windows" xml:space="preserve">Windows titkosítás (DPAPI)</sys:String>
+    <sys:String x:Key="Store_Linux" xml:space="preserve">Kulcstartó (GNOME Keyring / KWallet)</sys:String>
+    <sys:String x:Key="Store_Mac" xml:space="preserve">macOS Kulcskarika</sys:String>
+    <sys:String x:Key="Sess_EmptyText" xml:space="preserve">Még nincs mentett kapcsolat.</sys:String>
+    <sys:String x:Key="Import_FirstFound" xml:space="preserve">Meglévő kapcsolatokat találtam ezen a gépen ({0}). Átveszed őket?</sys:String>
     <sys:String x:Key="Session_NoStore" xml:space="preserve">Ezen a gépen nincs elérhető jelszótároló (GNOME Kulcstartó / KWallet), ezért a jelszót minden belépéskor megkérdezem.</sys:String>
 </ResourceDictionary>

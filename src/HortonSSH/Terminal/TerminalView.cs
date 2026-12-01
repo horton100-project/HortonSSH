@@ -439,7 +439,7 @@ public sealed class TerminalView : Grid, IDisposable
             if (password == null)
             {
                 var r = await Dialogs.PromptEx(s.Name, Loc.T("Conn_PasswordFor", $"{user}@{s.Host}"),
-                    secret: true, rememberLabel: Secrets.CanSave ? Loc.T("Conn_RememberPassword") : null, owner: Owner);
+                    secret: true, rememberLabel: Secrets.CanSave ? Loc.T("Conn_RememberPassword", Secrets.StoreName) : null, owner: Owner);
                 if (r == null) return null;
                 password = r.Value.Value;
                 if (r.Value.Remember) SaveSecret(s, x => x.ProtectedPassword = Secrets.Protect(password));
@@ -485,7 +485,7 @@ public sealed class TerminalView : Grid, IDisposable
             for (int p = 0; p < 3; p++)
             {
                 var r = await Dialogs.PromptEx(session.Name, prompt, secret: true,
-                    rememberLabel: Secrets.CanSave ? Loc.T("Conn_RememberPassword") : null, owner: Owner);
+                    rememberLabel: Secrets.CanSave ? Loc.T("Conn_RememberPassword", Secrets.StoreName) : null, owner: Owner);
                 if (r == null) return null;
                 if (KeyFiles.TryOpen(path, r.Value.Value) is { } k)
                 {
