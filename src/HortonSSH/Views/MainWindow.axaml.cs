@@ -13,21 +13,30 @@ using Avalonia.VisualTree;
 using HortonSSH.Models;
 using HortonSSH.Services;
 using HortonSSH.Terminal;
+using HortonSSH.Views.Layouts;
 
 namespace HortonSSH.Views;
 
 public partial class MainWindow : Window
 {
+    readonly MainLayout _layout;
+
     public MainWindow()
     {
         InitializeComponent();
 
         var st = AppData.Settings;
+        // The chosen layout takes the parts out of PartsHost and arranges them (once, before anything runs in them).
+        _layout = MainLayout.Create(st.Layout);
+        var parts = new MainParts(MainMenu, UpdBanner, TbNewBtn, TbQuick, TbActions, TbView, SessionsPart, TermPart, CommandsPart);
+        PartsHost.Children.Clear();
+        Content = _layout.Build(parts);
+
         Width = st.WindowWidth;
         Height = st.WindowHeight;
         if (st.WindowMaximized) WindowState = WindowState.Maximized;
-        MainGrid.ColumnDefinitions[0].Width = new GridLength(Math.Clamp(st.LeftPanelWidth, 120, 800));
-        MainGrid.ColumnDefinitions[4].Width = new GridLength(Math.Clamp(st.RightPanelWidth, 120, 900));
+        _layout.LeftWidth = Math.Clamp(st.LeftPanelWidth, 120, 800);
+        _layout.RightWidth = Math.Clamp(st.RightPanelWidth, 120, 900);
 
         UpdateTitle();
         BuildThemeMenu();
@@ -1467,8 +1476,8 @@ public partial class MainWindow : Window
             st.WindowWidth = Width;
             st.WindowHeight = Height;
         }
-        st.LeftPanelWidth = MainGrid.ColumnDefinitions[0].ActualWidth;
-        st.RightPanelWidth = MainGrid.ColumnDefinitions[4].ActualWidth;
+        st.LeftPanelWidth = _layout.LeftWidth;
+        st.RightPanelWidth = _layout.RightWidth;
         try { AppData.SaveSettings(); } catch { }
         try { Backup.OnExit(); } catch { }
 

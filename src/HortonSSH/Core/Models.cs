@@ -210,6 +210,8 @@ public sealed class AppSettings
     public bool CursorBlink { get; set; } = true;
     /// <summary>"System", "Dark" or "Light".</summary>
     public string Theme { get; set; } = "System";
+    /// <summary>Arrangement of the main window (Views/Layouts); applied at the next start.</summary>
+    public string Layout { get; set; } = "classic";
     /// <summary>Folder of the session logs. Empty = Documents\\HortonSSH\\Logs.</summary>
     public string LogFolder { get; set; } = "";
     /// <summary>Command panel shows only the commands meant for the active tab's session.</summary>
