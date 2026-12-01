@@ -102,10 +102,10 @@ public sealed class SshRoute : IDisposable
             methods.Add(new PrivateKeyAuthenticationMethod(user, key));
         else if (hop.UseAgent)
         {
-            // No key file: the keys of the SSH agent (OpenSSH agent / Pageant) first, like the ssh command.
-            var agentKeys = SshAgent.GetKeys().Take(SshAgent.MaxKeys).Select(SshAgent.KeySource).ToArray();
-            if (agentKeys.Length > 0)
-                methods.Add(new PrivateKeyAuthenticationMethod(user, agentKeys));
+            // No key file: the SSH agent's keys (OpenSSH agent / Pageant) and ~/.ssh/id_* first, like the ssh command.
+            var autoKeys = SshAgent.AutoKeys();
+            if (autoKeys.Count > 0)
+                methods.Add(new PrivateKeyAuthenticationMethod(user, autoKeys.ToArray()));
         }
 
         // The password: given up front, or asked only when the server gets to it (after the agent keys).

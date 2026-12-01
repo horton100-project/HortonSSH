@@ -390,8 +390,8 @@
     <sys:String x:Key="Import_ConfirmSsh" xml:space="preserve">{0} új kapcsolat kerül az „ssh config” mappába ({1} már létezik, azokat kihagyom).&#x0a;A config fájl nem változik.</sys:String>
     <sys:String x:Key="Key_Invalid" xml:space="preserve">Ez nem használható privát kulcs:&#x0a;{0}&#x0a;&#x0a;{1}&#x0a;&#x0a;Lehet, hogy rossz fájl lett kiválasztva (például a .pub végű nyilvános kulcs), vagy a fájl sérült. A fájlhoz nem nyúlok.&#x0a;&#x0a;Kiválasztod a helyes kulcsfájlt?</sys:String>
     <sys:String x:Key="Key_WrongPassphrase" xml:space="preserve">A jelmondat nem jó.</sys:String>
-    <sys:String x:Key="Session_UseAgent" xml:space="preserve">Először az ssh-agent kulcsai (OpenSSH agent / Pageant), csak utána a jelszó</sys:String>
-    <sys:String x:Key="Session_UseAgentTip" xml:space="preserve">Ha fut ssh-agent (Windows OpenSSH agent, PuTTY Pageant, Linux / macOS ssh-agent) és vannak benne kulcsok, a program először azokkal próbál belépni, mint az ssh parancs. A jelszót csak akkor kérdezi meg, ha a szerver még kéri. Kulcsfájl megadásakor a kulcsfájlt használja.</sys:String>
+    <sys:String x:Key="Session_UseAgent" xml:space="preserve">Először az ssh-agent (OpenSSH agent / Pageant) és a ~/.ssh/id_* kulcsok, csak utána a jelszó</sys:String>
+    <sys:String x:Key="Session_UseAgentTip" xml:space="preserve">Ha fut ssh-agent (Windows OpenSSH agent, PuTTY Pageant, Linux / macOS ssh-agent) és vannak benne kulcsok, a program először azokkal próbál belépni, utána a ~/.ssh mappa szokásos kulcsfájljaival (id_ed25519, id_ecdsa, id_rsa, ha nincs rajtuk jelmondat), mint az ssh parancs. A jelszót csak akkor kérdezi meg, ha a szerver még kéri. Kulcsfájl megadásakor a kulcsfájlt használja.</sys:String>
     <sys:String x:Key="Store_Windows" xml:space="preserve">Windows titkosítás (DPAPI)</sys:String>
     <sys:String x:Key="Store_Linux" xml:space="preserve">Kulcstartó (GNOME Keyring / KWallet)</sys:String>
     <sys:String x:Key="Store_Mac" xml:space="preserve">macOS Kulcskarika</sys:String>

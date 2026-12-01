@@ -132,6 +132,44 @@ public static class SshAgent
         return new NetworkStream(sock, ownsSocket: true);
     }
 
+    /// <summary>The usual key files of the ssh command, tried in this order when nothing else is set.</summary>
+    static readonly string[] DefaultKeyFiles = { "id_ed25519", "id_ecdsa", "id_rsa" };
+
+    /// <summary>
+    /// The keys tried automatically when a session has no key file, like the ssh command: the agent's
+    /// keys, then ~/.ssh/id_ed25519, id_ecdsa, id_rsa if they open without a passphrase and are not in
+    /// the agent already. At most MaxKeys in all.
+    /// </summary>
+    public static List<IPrivateKeySource> AutoKeys()
+    {
+        var agent = GetKeys();
+        var list = agent.Take(MaxKeys).Select(KeySource).ToList();
+        var inAgent = agent.Select(k => Convert.ToBase64String(k.Blob)).ToHashSet();
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh");
+        foreach (var name in DefaultKeyFiles)
+        {
+            if (list.Count >= MaxKeys) break;
+            var path = Path.Combine(dir, name);
+            if (!File.Exists(path)) continue;
+            if (PublicBlob(path + ".pub") is { } blob && inAgent.Contains(Convert.ToBase64String(blob))) continue;
+            try { list.Add(new PrivateKeyFile(path)); }
+            catch { /* needs a passphrase or not a key: skipped, like ssh without a terminal */ }
+        }
+        return list;
+    }
+
+    /// <summary>The key blob from an OpenSSH .pub file ("type base64 comment"), or null.</summary>
+    static byte[]? PublicBlob(string pubPath)
+    {
+        try
+        {
+            if (!File.Exists(pubPath)) return null;
+            var parts = File.ReadAllText(pubPath).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length >= 2 ? Convert.FromBase64String(parts[1]) : null;
+        }
+        catch { return null; }
+    }
+
     /// <summary>The SSH.NET key source for one agent key: the agent signs, SSH.NET sends.</summary>
     public static IPrivateKeySource KeySource(AgentKey key) => new AgentKeySource(key);
 

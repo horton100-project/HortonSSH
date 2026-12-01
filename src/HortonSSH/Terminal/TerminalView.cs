@@ -443,8 +443,8 @@ public sealed class TerminalView : Grid, IDisposable
         if (s.Auth == AuthKind.Password)
         {
             var password = _forcePasswordPrompt.Contains(s.Id) ? null : Secrets.Unprotect(s.ProtectedPassword);
-            // The SSH agent has keys: try them first, the password is asked only if the server still wants it.
-            if (password == null && s.UseAgent && await Task.Run(() => SshAgent.GetKeys().Count > 0))
+            // Automatic keys (SSH agent, ~/.ssh/id_*): try them first, the password is asked only if the server still wants it.
+            if (password == null && s.UseAgent && await Task.Run(() => SshAgent.AutoKeys().Count > 0))
                 return (user, null, null);
             if (password == null)
             {
