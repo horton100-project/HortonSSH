@@ -991,41 +991,57 @@ public partial class MainWindow : Window
 
     // ================= Menus =================
 
+    // The menu items are created once and only updated afterwards. Replacing ItemsSource from inside
+    // a click handler (the theme/language change raises Changed while the submenu is still closing)
+    // left the submenu unable to open again.
+    readonly List<(string Mode, MenuItem Item)> _themeItems = new();
+    readonly List<(string Code, MenuItem Item)> _langItems = new();
+
     void BuildThemeMenu()
     {
-        var items = new List<MenuItem>();
-        foreach (var m in AppTheme.Modes)
+        if (_themeItems.Count == 0)
         {
-            var mode = m;
-            var mi = new MenuItem { Header = Loc.T("Theme_" + m), ToggleType = MenuItemToggleType.Radio, IsChecked = m == AppTheme.Current };
-            mi.Click += (_, _) =>
+            foreach (var m in AppTheme.Modes)
             {
-                AppTheme.Apply(mode);
-                AppData.Settings.Theme = mode;
-                AppData.SaveSettings();
-            };
-            items.Add(mi);
+                var mode = m;
+                var mi = new MenuItem { ToggleType = MenuItemToggleType.Radio };
+                mi.Click += (_, _) =>
+                {
+                    AppTheme.Apply(mode);
+                    AppData.Settings.Theme = mode;
+                    AppData.SaveSettings();
+                };
+                _themeItems.Add((mode, mi));
+            }
+            MiTheme.ItemsSource = _themeItems.Select(t => t.Item).ToList();
         }
-        MiTheme.ItemsSource = items;
+        foreach (var (mode, mi) in _themeItems)
+        {
+            mi.Header = Loc.T("Theme_" + mode);
+            mi.IsChecked = mode == AppTheme.Current;
+        }
     }
 
     void BuildLangMenu()
     {
-        var items = new List<MenuItem>();
-        foreach (var (code, name) in Loc.Languages)
+        if (_langItems.Count == 0)
         {
-            var c = code;
-            var mi = new MenuItem { Header = name, ToggleType = MenuItemToggleType.Radio, IsChecked = code == Loc.Current };
-            mi.Click += (_, _) =>
+            foreach (var (code, name) in Loc.Languages)
             {
-                AppData.Settings.Language = c;
-                AppData.SaveSettings();
-                if (BuiltInCommands.Relocalize(AppData.Commands)) AppData.SaveCommands();
-                Loc.Apply(c);
-            };
-            items.Add(mi);
+                var c = code;
+                var mi = new MenuItem { Header = name, ToggleType = MenuItemToggleType.Radio };
+                mi.Click += (_, _) =>
+                {
+                    AppData.Settings.Language = c;
+                    AppData.SaveSettings();
+                    if (BuiltInCommands.Relocalize(AppData.Commands)) AppData.SaveCommands();
+                    Loc.Apply(c);
+                };
+                _langItems.Add((c, mi));
+            }
+            MiLang.ItemsSource = _langItems.Select(t => t.Item).ToList();
         }
-        MiLang.ItemsSource = items;
+        foreach (var (code, mi) in _langItems) mi.IsChecked = code == Loc.Current;
     }
 
     void About_Click(object? sender, RoutedEventArgs e) =>
