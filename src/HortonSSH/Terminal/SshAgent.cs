@@ -192,7 +192,7 @@ public static class SshAgent
         var owner = pipe.GetAccessControl().GetOwner(typeof(System.Security.Principal.SecurityIdentifier))
                     as System.Security.Principal.SecurityIdentifier;
         var me = System.Security.Principal.WindowsIdentity.GetCurrent().User;
-        bool ok = owner != null && (owner.Equals(me)
+        bool ok = owner != null && ((me != null && owner.Equals(me))
             || owner.IsWellKnown(System.Security.Principal.WellKnownSidType.LocalSystemSid)
             || owner.IsWellKnown(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid));
         if (!ok) throw new UnauthorizedAccessException("The SSH agent pipe belongs to another user: not used.");
