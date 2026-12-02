@@ -102,6 +102,7 @@ public partial class MainWindow : Window
         BtnEmptyPutty.IsVisible = MiImportPutty.IsVisible;
         MiUpdAuto.IsChecked = st.UpdateCheck && st.UpdateCheckAsked;
         MiAutoKeys.IsChecked = st.AutoKeys;
+        UpdateMenuGestures();
         Opened += async (_, _) =>
         {
             if (Backup.RestoreMessage is { } restored) await Dialogs.Message(AppInfo.Name, restored, this);
@@ -261,9 +262,16 @@ public partial class MainWindow : Window
             FontWeight = FontWeight.Bold, FontSize = 15,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
         };
-        var avatar = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(9), Child = initial };
-        if (TabColors.Brush(s.TabColor) is { } tc) { avatar.Background = tc; initial.Foreground = Brushes.White; }
-        else { Res(avatar, Border.BackgroundProperty, "Horton.Avatar"); Res(initial, TextBlock.ForegroundProperty, "Horton.AvatarText"); }
+        // The chosen icon, or the first letter of the name.
+        Control mark = initial;
+        if (SessionIcons.Of(s, 18) is PathIcon pi) { pi.HorizontalAlignment = HorizontalAlignment.Center; mark = pi; }
+        var avatar = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(9), Child = mark };
+        if (TabColors.Brush(s.TabColor) is { } tc) { avatar.Background = tc; initial.Foreground = Brushes.White; if (mark is PathIcon p1) p1.Foreground = Brushes.White; }
+        else
+        {
+            Res(avatar, Border.BackgroundProperty, "Horton.Avatar");
+            Res(mark, mark is PathIcon ? PathIcon.ForegroundProperty : TextBlock.ForegroundProperty, "Horton.AvatarText");
+        }
 
         var sub = new List<string> { s.IsSerial ? s.Address : (s.User.Length > 0 ? s.User + " · " : "") + $"{s.Host}:{s.Port}" };
         if (s.JumpSessionId is Guid jid && AppData.Sessions.FirstOrDefault(x => x.Id == jid) is { } j) sub.Add("↳ " + j.Name);
@@ -316,7 +324,14 @@ public partial class MainWindow : Window
             bar.Background = b;
             sp.Children.Add(bar);
         }
-        sp.Children.Add(new TextBlock { Text = (s.IsSerial ? "🔌 " : "🖥 ") + s.Name });
+        if (SessionIcons.Of(s, 15) is { } icon)
+        {
+            icon.Margin = new Thickness(0, 0, 6, 0);
+            sp.Children.Add(icon);
+            sp.Children.Add(new TextBlock { Text = s.Name, VerticalAlignment = VerticalAlignment.Center });
+        }
+        else
+            sp.Children.Add(new TextBlock { Text = (s.IsSerial ? "🔌 " : "🖥 ") + s.Name });
         return sp;
     }
 
@@ -558,10 +573,11 @@ public partial class MainWindow : Window
     {
         var s = view.Session;
         var ctx = new ContextMenu();
-        MenuItem Item(string header, Action click, string? gesture = null)
+        // command: a Keymap id; the menu shows its current gesture (read when the menu opens)
+        MenuItem Item(string header, Action click, string? command = null)
         {
             var mi = new MenuItem { Header = header };
-            if (gesture != null) mi.InputGesture = KeyGesture.Parse(gesture);
+            if (command != null) mi.AttachedToVisualTree += (_, _) => mi.InputGesture = Keymap.Gesture(command);
             mi.Click += (_, _) => click();
             return mi;
         }
@@ -579,16 +595,16 @@ public partial class MainWindow : Window
             colorItems.Add(item);
         }
         miColor.ItemsSource = colorItems;
-        var miLeft = Item(Loc.T("Tab_MoveLeft"), () => MoveTab(tab, Tabs.Items.IndexOf(tab) - 1), "Ctrl+Shift+PageUp");
-        var miRight = Item(Loc.T("Tab_MoveRight"), () => MoveTab(tab, Tabs.Items.IndexOf(tab) + 1), "Ctrl+Shift+PageDown");
-        var miSplitR = Item(Loc.T("Split_Right"), () => view.Split(view.Session, vertical: false), "Ctrl+Shift+S");
+        var miLeft = Item(Loc.T("Tab_MoveLeft"), () => MoveTab(tab, Tabs.Items.IndexOf(tab) - 1), "moveleft");
+        var miRight = Item(Loc.T("Tab_MoveRight"), () => MoveTab(tab, Tabs.Items.IndexOf(tab) + 1), "moveright");
+        var miSplitR = Item(Loc.T("Split_Right"), () => view.Split(view.Session, vertical: false), "split");
         var miSplitD = Item(Loc.T("Split_Down"), () => view.Split(view.Session, vertical: true));
         var miSplitOther = new MenuItem { Header = Loc.T("Split_Other") };
         var miSplitClose = Item(Loc.T("Split_Close"), () => _ = view.CloseSplit(ask: true));
-        var miRe = Item(Loc.T("Menu_Reconnect"), view.Reconnect, "Ctrl+Shift+R");
-        var miDup = Item(Loc.T("Menu_DuplicateTab"), () => OpenTab(view.Session), "Ctrl+Shift+D");
-        var miSearch = Item(Loc.T("Menu_Search"), () => { Tabs.SelectedItem = tab; view.OpenSearch(); }, "Ctrl+Shift+F");
-        var miFiles = Item(Loc.T("Menu_Files"), () => { Tabs.SelectedItem = tab; view.ToggleFiles(); }, "Ctrl+Shift+E");
+        var miRe = Item(Loc.T("Menu_Reconnect"), view.Reconnect, "reconnect");
+        var miDup = Item(Loc.T("Menu_DuplicateTab"), () => OpenTab(view.Session), "dup");
+        var miSearch = Item(Loc.T("Menu_Search"), () => { Tabs.SelectedItem = tab; view.OpenSearch(); }, "search");
+        var miFiles = Item(Loc.T("Menu_Files"), () => { Tabs.SelectedItem = tab; view.ToggleFiles(); }, "files");
         miFiles.IsEnabled = !s.IsSerial;
         var miSave = Item(Loc.T("Menu_SaveSession"), async () =>
         {
@@ -603,7 +619,7 @@ public partial class MainWindow : Window
         var miLog = new MenuItem { Header = Loc.T("Menu_Log"), ToggleType = MenuItemToggleType.CheckBox };
         miLog.Click += (_, _) => { if (view.IsLogging) view.StopLog(); else view.StartLog(); };
         var miLogDir = Item(Loc.T("Menu_LogFolder"), OpenLogFolder);
-        var miClose = Item(Loc.T("Menu_CloseTab"), () => _ = CloseTab(tab), "Ctrl+Shift+W");
+        var miClose = Item(Loc.T("Menu_CloseTab"), () => _ = CloseTab(tab), "close");
 
         ctx.ItemsSource = new Control[]
         {
@@ -1096,21 +1112,13 @@ public partial class MainWindow : Window
         var mods = e.KeyModifiers;
         bool ctrl = mods.HasFlag(KeyModifiers.Control), shift = mods.HasFlag(KeyModifiers.Shift), alt = mods.HasFlag(KeyModifiers.Alt);
         var key = e.Key;
-        string? k = null;
-        if (ctrl && !alt && key == Key.Tab) k = shift ? "prevtab" : "nexttab";
-        else if (ctrl && !shift && !alt && key == Key.PageDown) k = "nexttab";
-        else if (ctrl && !shift && !alt && key == Key.PageUp) k = "prevtab";
-        else if (ctrl && shift && !alt)
-        {
-            k = key switch
-            {
-                Key.W => "close", Key.T => "quick", Key.N => "new", Key.D => "dup",
-                Key.R => "reconnect", Key.E => "files", Key.F => "search", Key.B => "bcast", Key.S => "split",
-                Key.PageUp => "moveleft", Key.PageDown => "moveright",
-                >= Key.D1 and <= Key.D9 => "tab" + (key - Key.D0),
-                _ => null
-            };
-        }
+        // The user's key map first; copy / paste are the terminal's (in a text box the normal keys work).
+        string? k = Keymap.Find(mods & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt), key);
+        if (k is "copy" or "paste") k = null;
+        // Fixed ones
+        if (k == null && ctrl && !shift && !alt && key == Key.PageDown) k = "nexttab";
+        else if (k == null && ctrl && !shift && !alt && key == Key.PageUp) k = "prevtab";
+        else if (k == null && ctrl && shift && !alt && key is >= Key.D1 and <= Key.D9) k = "tab" + (key - Key.D0);
         if (k == null) return;
         HandleShortcut(k);
         e.Handled = true;
@@ -1153,8 +1161,25 @@ public partial class MainWindow : Window
         Tabs.SelectedIndex = ((Tabs.SelectedIndex + delta) % c + c) % c;
     }
 
-    void Shortcuts_Click(object? sender, RoutedEventArgs e) =>
-        _ = Dialogs.Message(Loc.T("Mn_Shortcuts"), Loc.T("Shortcuts_Text"), this);
+    async void Shortcuts_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!await ShortcutsDialog.Open(this)) return;
+        // Changed: menus and every open terminal (and split pane) follow.
+        UpdateMenuGestures();
+        foreach (var (_, view, _) in TabParts()) view.ApplyKeymap();
+    }
+
+    /// <summary>The menus show the current gestures (Keymap).</summary>
+    void UpdateMenuGestures()
+    {
+        MiNewSession.InputGesture = Keymap.Gesture("new");
+        MiQuick.InputGesture = Keymap.Gesture("quick");
+        MiFiles.InputGesture = Keymap.Gesture("files");
+        MiBroadcast.InputGesture = Keymap.Gesture("bcast");
+        MiSearch.InputGesture = Keymap.Gesture("search");
+        MiReconnect.InputGesture = Keymap.Gesture("reconnect");
+        MiSplitRight.InputGesture = Keymap.Gesture("split");
+    }
 
     // ================= Menus =================
 

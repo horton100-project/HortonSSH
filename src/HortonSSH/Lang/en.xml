@@ -70,6 +70,27 @@
     <sys:String x:Key="Upd_NotSigned" xml:space="preserve">this release is not signed (yet), so the program does not install it by itself. Download it from the release page, or try again later.</sys:String>
     <sys:String x:Key="Upd_BadSignature" xml:space="preserve">the signature of the downloaded file is NOT valid, so the program does not install it. If this happens again, please report it on GitHub.</sys:String>
     <sys:String x:Key="Upd_NoKey" xml:space="preserve">no signing key is built into this version, so the update must be downloaded from the release page.</sys:String>
+    <sys:String x:Key="Sftp_AutoTip" xml:space="preserve">Automatic refresh: while the panel is shown, the folder is read again every 5 seconds (redrawn only when it changed)</sys:String>
+    <sys:String x:Key="Icon_None" xml:space="preserve">(default)</sys:String>
+    <sys:String x:Key="Icon_server" xml:space="preserve">Server</sys:String>
+    <sys:String x:Key="Icon_linux" xml:space="preserve">Linux</sys:String>
+    <sys:String x:Key="Icon_windows" xml:space="preserve">Windows</sys:String>
+    <sys:String x:Key="Icon_hypervisor" xml:space="preserve">Hypervisor (Proxmox, ESXi…)</sys:String>
+    <sys:String x:Key="Icon_ai" xml:space="preserve">AI / GPU machine</sys:String>
+    <sys:String x:Key="Icon_database" xml:space="preserve">Database</sys:String>
+    <sys:String x:Key="Icon_storage" xml:space="preserve">Storage / NAS</sys:String>
+    <sys:String x:Key="Icon_router" xml:space="preserve">Router</sys:String>
+    <sys:String x:Key="Icon_switch" xml:space="preserve">Switch</sys:String>
+    <sys:String x:Key="Icon_firewall" xml:space="preserve">Firewall</sys:String>
+    <sys:String x:Key="Icon_cloud" xml:space="preserve">Cloud</sys:String>
+    <sys:String x:Key="Icon_container" xml:space="preserve">Container</sys:String>
+    <sys:String x:Key="Icon_desktop" xml:space="preserve">Workstation</sys:String>
+    <sys:String x:Key="Icon_iot" xml:space="preserve">IoT / Raspberry</sys:String>
+    <sys:String x:Key="Icon_serial" xml:space="preserve">Serial device</sys:String>
+    <sys:String x:Key="Session_IconTip" xml:space="preserve">Icon: what kind of machine this is (shown in the list and on the cards)</sys:String>
+    <sys:String x:Key="Split_Shared" xml:space="preserve">New shell on the same connection (no new login)</sys:String>
+    <sys:String x:Key="Session_GroupPick" xml:space="preserve">Existing folders</sys:String>
+    <sys:String x:Key="Session_NoGroup" xml:space="preserve">(no folder)</sys:String>
     <sys:String x:Key="Mn_AutoKeys" xml:space="preserve">Use SSH agent and ~/.ssh keys automatically</sys:String>
     <sys:String x:Key="AutoKeys_Confirm" xml:space="preserve">When a session has no key file, the keys of a running ssh-agent (Windows OpenSSH agent, Pageant, Linux / macOS ssh-agent) and the ~/.ssh/id_* keys without a passphrase are tried first, like the ssh command does.&#x0a;&#x0a;EVERY server then gets the public half of these keys and can recognize them (e.g. one that belongs to a GitHub account). Hardware or confirm-on-use keys may ask for a touch / approval at every connection. Can also be turned off per session.&#x0a;&#x0a;Turn it on?</sys:String>
     <sys:String x:Key="Imp_Risky" xml:space="preserve">Of the sessions in the file, these also bring tunnels or a startup command. Tunnels start at connection (a remote -R tunnel opens your network to the server), the startup command runs at every login:&#x0a;&#x0a;{0}&#x0a;&#x0a;Yes: import them with these&#x0a;No: import the sessions without tunnels and startup commands&#x0a;Cancel: do not import the sessions</sys:String>
@@ -346,6 +367,33 @@
     <sys:String x:Key="Layout_Restart" xml:space="preserve">The new layout takes effect after the program restarts.&#x0a;&#x0a;Restart now?</sys:String>
     <sys:String x:Key="Mn_Language" xml:space="preserve">Language</sys:String>
     <sys:String x:Key="Mn_Shortcuts" xml:space="preserve">Keyboard shortcuts</sys:String>
+    <sys:String x:Key="Km_new" xml:space="preserve">New connection</sys:String>
+    <sys:String x:Key="Km_quick" xml:space="preserve">Quick connect</sys:String>
+    <sys:String x:Key="Km_dup" xml:space="preserve">New tab to the same host</sys:String>
+    <sys:String x:Key="Km_close" xml:space="preserve">Close tab (or split half)</sys:String>
+    <sys:String x:Key="Km_reconnect" xml:space="preserve">Reconnect</sys:String>
+    <sys:String x:Key="Km_nexttab" xml:space="preserve">Next tab</sys:String>
+    <sys:String x:Key="Km_prevtab" xml:space="preserve">Previous tab</sys:String>
+    <sys:String x:Key="Km_moveleft" xml:space="preserve">Move tab left</sys:String>
+    <sys:String x:Key="Km_moveright" xml:space="preserve">Move tab right</sys:String>
+    <sys:String x:Key="Km_split" xml:space="preserve">Split right</sys:String>
+    <sys:String x:Key="Km_files" xml:space="preserve">File panel (SFTP)</sys:String>
+    <sys:String x:Key="Km_search" xml:space="preserve">Search in the terminal</sys:String>
+    <sys:String x:Key="Km_bcast" xml:space="preserve">Type into several tabs on/off</sys:String>
+    <sys:String x:Key="Km_copy" xml:space="preserve">Copy (terminal)</sys:String>
+    <sys:String x:Key="Km_paste" xml:space="preserve">Paste (terminal)</sys:String>
+    <sys:String x:Key="Km_Save" xml:space="preserve">Save</sys:String>
+    <sys:String x:Key="Km_Defaults" xml:space="preserve">Defaults</sys:String>
+    <sys:String x:Key="Km_Press" xml:space="preserve">Press keys…</sys:String>
+    <sys:String x:Key="Km_ClickToChange" xml:space="preserve">Click, then press the new key combination</sys:String>
+    <sys:String x:Key="Km_Reset" xml:space="preserve">Back to default ({0})</sys:String>
+    <sys:String x:Key="Km_Clear" xml:space="preserve">No shortcut</sys:String>
+    <sys:String x:Key="Km_Hint" xml:space="preserve">Click a key and press the new one. It needs Ctrl or Alt (F1–F12 also work alone). If another program (e.g. your graphics card software) takes a combination, pick another one here.</sys:String>
+    <sys:String x:Key="Km_CaptureHint" xml:space="preserve">Press the new key combination (Esc = cancel).</sys:String>
+    <sys:String x:Key="Km_NotAllowed" xml:space="preserve">That cannot be a shortcut: it needs Ctrl or Alt, and a letter, digit, F-key or PageUp/PageDown/Home/End/Insert/Delete/Tab/Space. Try again (Esc = cancel).</sys:String>
+    <sys:String x:Key="Km_Conflict" xml:space="preserve">The same combination is used by more than one command: {0}. Fix it before saving.</sys:String>
+    <sys:String x:Key="Km_FixedTitle" xml:space="preserve">Fixed keys</sys:String>
+    <sys:String x:Key="Km_Fixed" xml:space="preserve">Ctrl+PageDown / Ctrl+PageUp – next / previous tab&#x0a;Ctrl+Shift+1…9 – go to that tab&#x0a;Shift+Insert – paste&#x0a;Ctrl + mouse wheel – font size&#x0a;Select = copy, right click = paste&#x0a;&#x0a;Plain Ctrl+W, Ctrl+T etc. stay with the terminal (in bash Ctrl+W deletes the previous word).</sys:String>
     <sys:String x:Key="Shortcuts_Text" xml:space="preserve">Tabs&#x0a;  Ctrl+Tab / Ctrl+Shift+Tab – next / previous tab (also Ctrl+PageDown / PageUp)&#x0a;  Ctrl+Shift+1…9 – go to that tab&#x0a;  Ctrl+Shift+W – close tab&#x0a;  Ctrl+Shift+PageUp / PageDown – move tab left / right (or drag the tab)&#x0a;  Ctrl+Shift+D – new tab for the same machine&#x0a;  Ctrl+Shift+S – split right (Ctrl+Shift+W closes the active half)&#x0a;  Ctrl+Shift+R – reconnect&#x0a;&#x0a;Sessions&#x0a;  Ctrl+Shift+T – quick connect&#x0a;  Ctrl+Shift+N – new session&#x0a;&#x0a;Terminal&#x0a;  Ctrl+Shift+F – search&#x0a;  Ctrl+Shift+B – type into several tabs on/off&#x0a;  Ctrl+Shift+E – file panel (SFTP)&#x0a;  Ctrl+Shift+C / Ctrl+Shift+V – copy / paste (selecting copies, right click pastes)&#x0a;  Ctrl + mouse wheel – font size&#x0a;&#x0a;Plain Ctrl+W, Ctrl+T etc. stay with the terminal (e.g. in bash Ctrl+W deletes the previous word).</sys:String>
     <sys:String x:Key="Tab_Rename" xml:space="preserve">Rename tab</sys:String>
     <sys:String x:Key="Tab_RenamePrompt" xml:space="preserve">New name of the tab (this tab only; empty = the session name):</sys:String>

@@ -1,5 +1,6 @@
 using System.IO;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using HortonSSH.Services;
@@ -25,6 +26,22 @@ public sealed class App : Application
             e.Handled = true;
         };
         TaskScheduler.UnobservedTaskException += (_, e) => { Log(e.Exception); e.SetObserved(); };
+
+        // Linux: many window managers draw no shadow or border, so a dialog melts into the dark main
+        // window behind it. Every dialog gets a thin frame there (the main window does not need one).
+        if (OperatingSystem.IsLinux())
+            Window.WindowOpenedEvent.AddClassHandler<Window>((w, _) =>
+            {
+                if (w is Views.MainWindow || w.Content is not Control content || w.Tag as string == "framed") return;
+                w.Tag = "framed";
+                w.Content = null;
+                w.Content = new Avalonia.Controls.Border
+                {
+                    BorderThickness = new Thickness(1),
+                    BorderBrush = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#A06A93AB")),
+                    Child = content
+                };
+            });
 
         using var s = typeof(App).Assembly.GetManifestResourceStream("HortonSSH.terminal.html")!;
         using var r = new StreamReader(s);

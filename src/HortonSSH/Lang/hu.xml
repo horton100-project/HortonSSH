@@ -70,6 +70,27 @@
     <sys:String x:Key="Upd_NotSigned" xml:space="preserve">ez a kiadás (még) nincs aláírva, ezért a program nem telepíti magától. Töltsd le kézzel a kiadási oldalról, vagy próbáld újra később.</sys:String>
     <sys:String x:Key="Upd_BadSignature" xml:space="preserve">a letöltött fájl aláírása NEM érvényes, ezért a program nem telepíti. Ha ez ismétlődik, jelezd a GitHubon.</sys:String>
     <sys:String x:Key="Upd_NoKey" xml:space="preserve">ebbe a verzióba nincs beépítve aláíró kulcs, ezért a frissítés kézzel tölthető le a kiadási oldalról.</sys:String>
+    <sys:String x:Key="Sftp_AutoTip" xml:space="preserve">Automatikus frissítés: amíg a panel látszik, 5 másodpercenként újraolvassa a mappát (csak ha változott, akkor rajzolja újra)</sys:String>
+    <sys:String x:Key="Icon_None" xml:space="preserve">(alapértelmezett)</sys:String>
+    <sys:String x:Key="Icon_server" xml:space="preserve">Szerver</sys:String>
+    <sys:String x:Key="Icon_linux" xml:space="preserve">Linux</sys:String>
+    <sys:String x:Key="Icon_windows" xml:space="preserve">Windows</sys:String>
+    <sys:String x:Key="Icon_hypervisor" xml:space="preserve">Hypervisor (Proxmox, ESXi…)</sys:String>
+    <sys:String x:Key="Icon_ai" xml:space="preserve">AI / GPU gép</sys:String>
+    <sys:String x:Key="Icon_database" xml:space="preserve">Adatbázis</sys:String>
+    <sys:String x:Key="Icon_storage" xml:space="preserve">Tároló / NAS</sys:String>
+    <sys:String x:Key="Icon_router" xml:space="preserve">Router</sys:String>
+    <sys:String x:Key="Icon_switch" xml:space="preserve">Switch</sys:String>
+    <sys:String x:Key="Icon_firewall" xml:space="preserve">Tűzfal</sys:String>
+    <sys:String x:Key="Icon_cloud" xml:space="preserve">Felhő</sys:String>
+    <sys:String x:Key="Icon_container" xml:space="preserve">Konténer</sys:String>
+    <sys:String x:Key="Icon_desktop" xml:space="preserve">Munkaállomás</sys:String>
+    <sys:String x:Key="Icon_iot" xml:space="preserve">IoT / Raspberry</sys:String>
+    <sys:String x:Key="Icon_serial" xml:space="preserve">Soros eszköz</sys:String>
+    <sys:String x:Key="Session_IconTip" xml:space="preserve">Ikon: milyen gép ez (a listában és a kártyákon látszik)</sys:String>
+    <sys:String x:Key="Split_Shared" xml:space="preserve">Új shell ugyanazon a kapcsolaton (nincs új bejelentkezés)</sys:String>
+    <sys:String x:Key="Session_GroupPick" xml:space="preserve">Meglévő mappák</sys:String>
+    <sys:String x:Key="Session_NoGroup" xml:space="preserve">(mappa nélkül)</sys:String>
     <sys:String x:Key="Mn_AutoKeys" xml:space="preserve">SSH agent és ~/.ssh kulcsok automatikus használata</sys:String>
     <sys:String x:Key="AutoKeys_Confirm" xml:space="preserve">Ha egy kapcsolathoz nincs kulcsfájl megadva, a program először a futó ssh-agent (Windows OpenSSH agent, Pageant, Linux / macOS ssh-agent) kulcsaival és a jelmondat nélküli ~/.ssh/id_* kulcsokkal próbál belépni, mint az ssh parancs.&#x0a;&#x0a;Ilyenkor MINDEN szerver megkapja ezeknek a kulcsoknak a nyilvános részét, és felismerheti őket (például egy GitHub-fiókhoz tartozót). Hardveres vagy megerősítést kérő kulcsnál minden csatlakozáskor érintés / jóváhagyás kellhet. Kapcsolatonként ki is kapcsolható.&#x0a;&#x0a;Bekapcsolod?</sys:String>
     <sys:String x:Key="Imp_Risky" xml:space="preserve">A fájlban lévő kapcsolatok közül ezek tunneleket vagy indító parancsot is hoznak. A tunnelek csatlakozáskor elindulnak (egy távoli -R tunnel a te hálózatodat nyitja a szerver felé), az indító parancs minden belépéskor lefut:&#x0a;&#x0a;{0}&#x0a;&#x0a;Igen: átveszem ezekkel együtt&#x0a;Nem: átveszem a kapcsolatokat, de tunnelek és indító parancs nélkül&#x0a;Mégse: a kapcsolatokat nem veszem át</sys:String>
@@ -346,6 +367,33 @@
     <sys:String x:Key="Layout_Restart" xml:space="preserve">Az új elrendezés a program újraindítása után lép életbe.&#x0a;&#x0a;Újraindítod most?</sys:String>
     <sys:String x:Key="Mn_Language" xml:space="preserve">Nyelv</sys:String>
     <sys:String x:Key="Mn_Shortcuts" xml:space="preserve">Gyorsbillentyűk</sys:String>
+    <sys:String x:Key="Km_new" xml:space="preserve">Új kapcsolat</sys:String>
+    <sys:String x:Key="Km_quick" xml:space="preserve">Gyors csatlakozás</sys:String>
+    <sys:String x:Key="Km_dup" xml:space="preserve">Új fül ugyanahhoz a géphez</sys:String>
+    <sys:String x:Key="Km_close" xml:space="preserve">Fül (vagy osztott fél) bezárása</sys:String>
+    <sys:String x:Key="Km_reconnect" xml:space="preserve">Újracsatlakozás</sys:String>
+    <sys:String x:Key="Km_nexttab" xml:space="preserve">Következő fül</sys:String>
+    <sys:String x:Key="Km_prevtab" xml:space="preserve">Előző fül</sys:String>
+    <sys:String x:Key="Km_moveleft" xml:space="preserve">Fül mozgatása balra</sys:String>
+    <sys:String x:Key="Km_moveright" xml:space="preserve">Fül mozgatása jobbra</sys:String>
+    <sys:String x:Key="Km_split" xml:space="preserve">Osztás jobbra</sys:String>
+    <sys:String x:Key="Km_files" xml:space="preserve">Fájlpanel (SFTP)</sys:String>
+    <sys:String x:Key="Km_search" xml:space="preserve">Keresés a terminálban</sys:String>
+    <sys:String x:Key="Km_bcast" xml:space="preserve">Több fülre gépelés be/ki</sys:String>
+    <sys:String x:Key="Km_copy" xml:space="preserve">Másolás (terminál)</sys:String>
+    <sys:String x:Key="Km_paste" xml:space="preserve">Beillesztés (terminál)</sys:String>
+    <sys:String x:Key="Km_Save" xml:space="preserve">Mentés</sys:String>
+    <sys:String x:Key="Km_Defaults" xml:space="preserve">Alapértékek</sys:String>
+    <sys:String x:Key="Km_Press" xml:space="preserve">Nyomd le…</sys:String>
+    <sys:String x:Key="Km_ClickToChange" xml:space="preserve">Kattints rá, majd nyomd le az új billentyűkombinációt</sys:String>
+    <sys:String x:Key="Km_Reset" xml:space="preserve">Vissza az alapra ({0})</sys:String>
+    <sys:String x:Key="Km_Clear" xml:space="preserve">Nincs gyorsbillentyű</sys:String>
+    <sys:String x:Key="Km_Hint" xml:space="preserve">Kattints egy billentyűre, és nyomd le az újat. Ctrl vagy Alt kell hozzá (az F1–F12 magában is jó). Ha egy másik program (pl. a videókártya szoftvere) elveszi a kombinációt, itt válassz másikat.</sys:String>
+    <sys:String x:Key="Km_CaptureHint" xml:space="preserve">Nyomd le az új billentyűkombinációt (Esc = mégse).</sys:String>
+    <sys:String x:Key="Km_NotAllowed" xml:space="preserve">Ez nem lehet gyorsbillentyű: Ctrl vagy Alt kell hozzá, és betű, szám, F-billentyű vagy PageUp/PageDown/Home/End/Insert/Delete/Tab/Szóköz. Próbáld újra (Esc = mégse).</sys:String>
+    <sys:String x:Key="Km_Conflict" xml:space="preserve">Ugyanaz a kombináció több parancsnál is szerepel: {0}. Mentés előtt javítsd.</sys:String>
+    <sys:String x:Key="Km_FixedTitle" xml:space="preserve">Fix billentyűk</sys:String>
+    <sys:String x:Key="Km_Fixed" xml:space="preserve">Ctrl+PageDown / Ctrl+PageUp – következő / előző fül&#x0a;Ctrl+Shift+1…9 – ugrás az adott fülre&#x0a;Shift+Insert – beillesztés&#x0a;Ctrl + egérgörgő – betűméret&#x0a;Kijelölés = másolás, jobb klikk = beillesztés&#x0a;&#x0a;A sima Ctrl+W, Ctrl+T stb. a terminálé marad (például a bashben Ctrl+W = előző szó törlése).</sys:String>
     <sys:String x:Key="Shortcuts_Text" xml:space="preserve">Fülek&#x0a;  Ctrl+Tab / Ctrl+Shift+Tab – következő / előző fül (Ctrl+PageDown / PageUp is)&#x0a;  Ctrl+Shift+1…9 – ugrás az adott fülre&#x0a;  Ctrl+Shift+W – fül bezárása&#x0a;  Ctrl+Shift+PageUp / PageDown – fül mozgatása balra / jobbra (vagy húzd a fület)&#x0a;  Ctrl+Shift+D – új fül ugyanahhoz a géphez&#x0a;  Ctrl+Shift+S – osztás jobbra (Ctrl+Shift+W az aktív felét zárja)&#x0a;  Ctrl+Shift+R – újracsatlakozás&#x0a;&#x0a;Kapcsolatok&#x0a;  Ctrl+Shift+T – gyors csatlakozás&#x0a;  Ctrl+Shift+N – új kapcsolat&#x0a;&#x0a;Terminál&#x0a;  Ctrl+Shift+F – keresés&#x0a;  Ctrl+Shift+B – több fülre gépelés be/ki&#x0a;  Ctrl+Shift+E – fájlpanel (SFTP)&#x0a;  Ctrl+Shift+C / Ctrl+Shift+V – másolás / beillesztés (kijelölés = másolás, jobb klikk = beillesztés)&#x0a;  Ctrl + egérgörgő – betűméret&#x0a;&#x0a;A sima Ctrl+W, Ctrl+T stb. a terminálé marad (például a bashben Ctrl+W = előző szó törlése).</sys:String>
     <sys:String x:Key="Tab_Rename" xml:space="preserve">Fül átnevezése</sys:String>
     <sys:String x:Key="Tab_RenamePrompt" xml:space="preserve">A fül új neve (csak ezen a fülön; üresen hagyva a kapcsolat neve):</sys:String>

@@ -52,6 +52,9 @@ public sealed class SessionEntry
     /// <summary>Color mark on the tab and in the list (e.g. red = production). Hex like "#E53935"; null = none.</summary>
     public string? TabColor { get; set; }
 
+    /// <summary>What kind of machine it is (SessionIcons key, e.g. "hypervisor"); null = the default look.</summary>
+    public string? Icon { get; set; }
+
     /// <summary>Shown in the "Favorites" group at the top of the list.</summary>
     public bool Favorite { get; set; }
 
@@ -219,6 +222,10 @@ public sealed class AppSettings
     /// public halves would go to every server (it can recognize them, e.g. as a GitHub account's).
     /// </summary>
     public bool AutoKeys { get; set; }
+    /// <summary>The file panel (SFTP) reads its folder again every few seconds while it is shown.</summary>
+    public bool SftpAutoRefresh { get; set; } = true;
+    /// <summary>Keyboard shortcuts changed by the user: command id -> "Ctrl+Shift+S" ("" = none). See Keymap.</summary>
+    public Dictionary<string, string> KeyBindings { get; set; } = new();
     /// <summary>Folder of the session logs. Empty = Documents\\HortonSSH\\Logs.</summary>
     public string LogFolder { get; set; } = "";
     /// <summary>Command panel shows only the commands meant for the active tab's session.</summary>

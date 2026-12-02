@@ -3,3 +3,6 @@
 
 # Bundled third-party files: keep byte-for-byte as downloaded.
 src/HortonSSH/Web/vendor/** -text
+
+# Shell scripts must keep LF line ends (they run on Linux / macOS).
+*.sh text eol=lf

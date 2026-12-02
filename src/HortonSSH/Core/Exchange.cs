@@ -49,6 +49,7 @@ public sealed class ExportSession
     public int? KeepAliveSeconds { get; set; }  // only written when not 30
 
     public string? TabColor { get; set; }
+    public string? Icon { get; set; }
     public bool? Favorite { get; set; }   // only written when true
 
     // Proxy (password never exported)
@@ -195,6 +196,7 @@ public static class Exchange
                 Name = string.IsNullOrWhiteSpace(s.Name) ? (serial ? s.ComPort!.Trim() : host) : s.Name.Trim(),
                 Protocol = serial ? ConnProtocol.Serial : ConnProtocol.Ssh,
                 TabColor = string.IsNullOrWhiteSpace(s.TabColor) ? null : s.TabColor.Trim(),
+                Icon = SessionIcons.Shape(s.Icon) != null ? s.Icon : null,
                 Favorite = s.Favorite ?? false,
                 ProxyType = s.ProxyType ?? ProxyKind.None,
                 ProxyHost = s.ProxyHost?.Trim() ?? "",
@@ -283,6 +285,7 @@ public static class Exchange
         UseAgent = s.UseAgent ? null : false,
         KeepAliveSeconds = s.KeepAliveSeconds == 30 || s.IsSerial ? null : s.KeepAliveSeconds,
         TabColor = NullIfEmpty(s.TabColor),
+        Icon = NullIfEmpty(s.Icon),
         Favorite = s.Favorite ? true : null,
         ProxyType = s.ProxyType != ProxyKind.None ? s.ProxyType : null,
         ProxyHost = s.ProxyType != ProxyKind.None ? s.ProxyHost : null,

@@ -109,13 +109,31 @@ public sealed class SshConnection : ITerminalConnection
         return result;
     }
 
-    public bool IsConnected => _shell != null && _client?.IsConnected == true;
+    public bool IsConnected => _shell != null && (_client ?? _sharedClient)?.IsConnected == true;
 
     public SshConnection(SessionEntry session, string user)
     {
         _session = session;
         _user = user;
         _route.Error += FireClosed;
+    }
+
+    /// <summary>A second shell on another tab's (or pane's) logged-in connection: no new login.</summary>
+    public static SshConnection ShareOf(SshConnection parent) =>
+        new(parent._session, parent._user) { _sharedClient = parent._client };
+
+    SshClient? _sharedClient;
+
+    /// <summary>Opens the shell on the shared connection (ShareOf). Blocking – call from a background thread.</summary>
+    public void ConnectShared(uint cols, uint rows)
+    {
+        var client = _sharedClient ?? throw new InvalidOperationException("no connection to share");
+        if (!client.IsConnected) throw new SshConnectionException("the shared connection is closed");
+        var shell = client.CreateShellStream("xterm-256color", cols, rows, 0, 0, 64 * 1024);
+        shell.DataReceived += (_, e) => OnData(e.Data);
+        shell.Closed += (_, _) => FireClosed(null);
+        client.ErrorOccurred += (_, e) => FireClosed(e.Exception?.Message);
+        _shell = shell;
     }
 
     public void Connect(string? password, PrivateKeyFile? key, uint cols, uint rows)
@@ -180,7 +198,8 @@ public sealed class SshConnection : ITerminalConnection
         }
         _tunnels.Clear();
         try { _shell?.Dispose(); } catch { }
-        _route.Dispose();  // target, tunnels, jump hosts
+        _route.Dispose();  // target, tunnels, jump hosts (nothing for a shared shell: the connection is the other tab's)
+        _sharedClient = null;
         _shell = null;
         _client = null;
     }

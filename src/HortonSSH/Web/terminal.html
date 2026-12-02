@@ -354,6 +354,7 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
     fontFamily: "'Cascadia Mono', Consolas, 'Courier New', monospace",
     fontSize: 14,
     scrollback: 10000,
+    smoothScrollDuration: 100,  // wheel scrolling glides instead of jumping line by line
     allowProposedApi: true,   // needed by the search addon's match highlighting
     rightClickSelectsWord: false,
     theme: DARK
@@ -364,7 +365,22 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
   term.open(el);
   if (term.textarea) term.textarea.addEventListener('focus', () => post({ t: 'focused' }));
 
-  const doFit = () => { try { fit.fit(); } catch (e) { } };
+  // Fit the terminal to its box. A hidden tab has a 0 size box: fitting it then would shrink the terminal
+  // and the reflow would lose the scroll position. When the view was at the bottom, it stays there.
+  const doFit = () => {
+    if (!el.clientWidth || !el.clientHeight) return;
+    const b = term.buffer.active;
+    const atBottom = b.viewportY >= b.baseY;
+    try { fit.fit(); } catch (e) { }
+    if (atBottom) term.scrollToBottom();
+  };
+  // After a font change the character size is known only once the font is loaded: fit again then.
+  const fitSoon = () => {
+    doFit();
+    requestAnimationFrame(doFit);
+    setTimeout(doFit, 250);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(doFit);
+  };
 
   // ---- search (Ctrl+Shift+F) ----
   const search = new SearchAddon.SearchAddon();
@@ -415,6 +431,18 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
 
   // PuTTY style: right click pastes from the clipboard
   el.addEventListener('contextmenu', e => { e.preventDefault(); post({ t: 'paste' }); });
+  // Every paste goes through the host (it asks before a multi-line paste). The browser's own paste
+  // (Ctrl+V / Ctrl+Shift+V / Shift+Insert, middle click…) would type the text in without asking, so it
+  // is stopped here; when it did not come from one of our keys, the host is asked instead.
+  let lastPasteKey = 0;
+  const askPaste = () => { lastPasteKey = Date.now(); post({ t: 'paste' }); };
+  document.addEventListener('paste', e => {
+    // The search box (and any other field outside the terminal) pastes normally.
+    if (!(e.target instanceof Node) || !el.contains(e.target)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (Date.now() - lastPasteKey > 500) askPaste();
+  }, true);
 
   // Ctrl + mouse wheel = font size (instead of scrolling)
   el.addEventListener('wheel', e => {
@@ -424,33 +452,33 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
     post({ t: 'key', k: e.deltaY < 0 ? 'fontup' : 'fontdown' });
   }, { passive: false, capture: true });
 
-  // Ctrl+Shift+C / Ctrl+Shift+V / Shift+Insert
+  // App shortcuts. The host sends the user's key map ("keys"); until then the defaults.
+  // "CS|KeyS" = Ctrl+Shift+S (C = Ctrl, S = Shift, A = Alt, then KeyboardEvent.code).
+  // Like Windows Terminal: plain Ctrl+W / Ctrl+T stay with the shell.
+  let KEYS = {
+    'CS|KeyN': 'new', 'CS|KeyT': 'quick', 'CS|KeyD': 'dup', 'CS|KeyW': 'close', 'CS|KeyR': 'reconnect',
+    'C|Tab': 'nexttab', 'CS|Tab': 'prevtab', 'CS|PageUp': 'moveleft', 'CS|PageDown': 'moveright',
+    'CS|KeyS': 'split', 'CS|KeyE': 'files', 'CS|KeyF': 'search', 'CS|KeyB': 'bcast', 'CS|KeyC': 'copy', 'CS|KeyV': 'paste'
+  };
+  const keyId = (e) => (e.ctrlKey ? 'C' : '') + (e.shiftKey ? 'S' : '') + (e.altKey ? 'A' : '') + '|' + e.code;
   term.attachCustomKeyEventHandler(e => {
     if (e.type !== 'keydown') return true;
-    if (e.ctrlKey && e.shiftKey && e.code === 'KeyF') { openSearch(); return false; }
-    if (e.ctrlKey && e.shiftKey && e.code === 'KeyB') { post({ t: 'bcast' }); return false; }
-    // App shortcuts (Ctrl+Shift, like Windows Terminal: plain Ctrl+W / Ctrl+T belong to the shell)
     const sc = (k) => { post({ t: 'key', k: k }); return false; };
-    if (e.ctrlKey && !e.altKey && e.code === 'Tab') return sc(e.shiftKey ? 'prevtab' : 'nexttab');
+    const a = KEYS[keyId(e)];
+    if (a) {
+      switch (a) {
+        case 'search': openSearch(); return false;
+        case 'bcast': post({ t: 'bcast' }); return false;
+        case 'copy': { e.preventDefault(); const s = term.getSelection(); if (s) post({ t: 'copy', d: s }); return false; }
+        case 'paste': e.preventDefault(); askPaste(); return false;
+        default: return sc(a);
+      }
+    }
+    // Fixed ones (not in the editor)
     if (e.ctrlKey && !e.shiftKey && !e.altKey && e.code === 'PageDown') return sc('nexttab');
     if (e.ctrlKey && !e.shiftKey && !e.altKey && e.code === 'PageUp') return sc('prevtab');
-    if (e.ctrlKey && e.shiftKey && !e.altKey) {
-      switch (e.code) {
-        case 'KeyW': return sc('close');
-        case 'KeyT': return sc('quick');
-        case 'KeyN': return sc('new');
-        case 'KeyD': return sc('dup');
-        case 'KeyR': return sc('reconnect');
-        case 'KeyE': return sc('files');
-        case 'KeyS': return sc('split');
-        case 'PageUp': return sc('moveleft');
-        case 'PageDown': return sc('moveright');
-      }
-      if (/^Digit[1-9]$/.test(e.code)) return sc('tab' + e.code.slice(5));
-    }
-    if (e.ctrlKey && e.shiftKey && (e.code === 'KeyC')) { const s = term.getSelection(); if (s) post({ t: 'copy', d: s }); return false; }
-    if (e.ctrlKey && e.shiftKey && (e.code === 'KeyV')) { post({ t: 'paste' }); return false; }
-    if (e.shiftKey && e.code === 'Insert') { post({ t: 'paste' }); return false; }
+    if (e.ctrlKey && e.shiftKey && !e.altKey && /^Digit[1-9]$/.test(e.code)) return sc('tab' + e.code.slice(5));
+    if (e.shiftKey && !e.ctrlKey && !e.altKey && e.code === 'Insert') { e.preventDefault(); askPaste(); return false; }
     return true;
   });
 
@@ -463,13 +491,14 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
       case 'font':
         if (m.size) term.options.fontSize = m.size;
         if (m.family) term.options.fontFamily = "'" + String(m.family).replace(/'/g, '') + "', 'Cascadia Mono', Consolas, 'Courier New', monospace";
-        doFit();
+        fitSoon();
         break;
       case 'cursor':
         if (m.style) term.options.cursorStyle = m.style;
         term.options.cursorBlink = !!m.blink;
         break;
       case 'clear': term.clear(); break;
+      case 'keys': if (m.map) KEYS = m.map; break;
       // Paste through xterm.js: bracketed paste when the program asked for it (the shell then does not
       // run the lines by itself), newlines as the terminal expects them.
       case 'paste': term.paste(String(m.d || '')); term.focus(); break;

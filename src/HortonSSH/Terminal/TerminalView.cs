@@ -140,12 +140,14 @@ public sealed class TerminalView : Grid, IDisposable
                     // The page was loaded again (asked after load, or reloaded): settings and size again.
                     ApplyAppearance();
                     Post(new { t = "labels", search = Loc.T("Term_SearchPh") });
+                    ApplyKeymap();
                     _conn?.Resize(_cols, _rows);
                     break;
                 }
                 _ready = true;
                 ApplyAppearance();
                 Post(new { t = "labels", search = Loc.T("Term_SearchPh") });
+                ApplyKeymap();
                 _ = ConnectAsync();
                 break;
 
@@ -254,6 +256,7 @@ public sealed class TerminalView : Grid, IDisposable
         SetState(TabState.Connecting);
 
         if (Session.IsSerial) { await ConnectSerialAsync(); return; }
+        if (await TryConnectSharedAsync()) return;
 
         List<JumpHop> jumps;
         string user;
@@ -848,6 +851,42 @@ public sealed class TerminalView : Grid, IDisposable
     /// <summary>True for the second terminal of a split tab (it cannot be split again).</summary>
     public bool IsPane { get; init; }
 
+    /// <summary>Split of the same server: open the shell on this view's connection (no new login).</summary>
+    public TerminalView? ShareFrom { get; init; }
+
+    /// <summary>
+    /// A pane of the same server: a second shell on the main view's logged-in connection – opens at once,
+    /// no password or 2FA again. False (normal login follows) when that connection is not up.
+    /// </summary>
+    async Task<bool> TryConnectSharedAsync()
+    {
+        if (ShareFrom?._conn is not SshConnection parent || !parent.IsConnected) return false;
+        var conn = SshConnection.ShareOf(parent);
+        conn.Output += OnOutput;
+        conn.Closed += err => Dispatcher.UIThread.Post(() => { if (ReferenceEquals(_conn, conn)) Disconnected(err, retry: err != null); });
+        _conn?.Dispose();
+        _conn = conn;
+        try
+        {
+            uint cols = _cols, rows = _rows;
+            await Task.Run(() => conn.ConnectShared(cols, rows));
+            if (_disposed) { conn.Dispose(); return true; }
+            SetState(TabState.Connected);
+            conn.Resize(_cols, _rows);
+            WriteLocal($"\x1b[90m{Loc.T("Split_Shared")}\x1b[0m\r\n");
+            _autoAttempt = 0;
+            _ = SendStartupCommandAsync(conn);
+            FocusTerminal();
+            return true;
+        }
+        catch
+        {
+            conn.Dispose();
+            _conn = null;
+            return false; // a new login instead
+        }
+    }
+
     public TerminalView? Pane => _pane;
 
     /// <summary>The terminal of this tab that has (last had) the focus: this one or the split pane.</summary>
@@ -871,7 +910,8 @@ public sealed class TerminalView : Grid, IDisposable
     public void Split(SessionEntry session, bool vertical)
     {
         if (IsPane || _pane != null || _disposed) return;
-        var pane = new TerminalView(session) { IsPane = true };
+        // The same server: the pane shares this connection (a second shell, no new login).
+        var pane = new TerminalView(session) { IsPane = true, ShareFrom = session.Id == Session.Id ? this : null };
         _pane = pane;
         _titleMain = MakeTitle(Session.Name, null);
         _titlePane = MakeTitle(session.Name, () => _ = CloseSplit(ask: true));
@@ -979,6 +1019,13 @@ public sealed class TerminalView : Grid, IDisposable
     }
 
     /// <summary>Repaints the terminal (and the split pane): after switching windows or tabs.</summary>
+    /// <summary>Sends the current keyboard shortcuts to the page (also to the split pane).</summary>
+    public void ApplyKeymap()
+    {
+        Post(new { t = "keys", map = Keymap.JsMap() });
+        _pane?.ApplyKeymap();
+    }
+
     public void Refresh()
     {
         Post(new { t = "refresh" });

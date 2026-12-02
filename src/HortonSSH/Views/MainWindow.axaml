@@ -9,8 +9,8 @@
         <!-- Menu -->
         <Menu x:Name="MainMenu">
             <MenuItem Header="{DynamicResource Mn_Connection}">
-                <MenuItem Header="{DynamicResource Tb_NewSession}" InputGesture="Ctrl+Shift+N" Click="NewSession_Click"/>
-                <MenuItem Header="{DynamicResource Mn_QuickConnect}" InputGesture="Ctrl+Shift+T" Click="QuickFocus_Click"/>
+                <MenuItem x:Name="MiNewSession" Header="{DynamicResource Tb_NewSession}" Click="NewSession_Click"/>
+                <MenuItem x:Name="MiQuick" Header="{DynamicResource Mn_QuickConnect}" Click="QuickFocus_Click"/>
                 <Separator/>
                 <MenuItem x:Name="MiImportPutty" Header="{DynamicResource Tb_ImportPutty}" Click="ImportPutty_Click"/>
                 <MenuItem Header="{DynamicResource Imp_SshConfig}" Click="ImportSshConfig_Click"/>
@@ -20,13 +20,13 @@
                 <MenuItem Header="{DynamicResource Mn_Exit}" Click="Exit_Click"/>
             </MenuItem>
             <MenuItem x:Name="MiTerminal" Header="{DynamicResource Mn_Terminal}">
-                <MenuItem x:Name="MiFiles" Header="{DynamicResource Tb_Files}" InputGesture="Ctrl+Shift+E" Click="Files_Click"/>
-                <MenuItem x:Name="MiBroadcast" Header="{DynamicResource Mn_Broadcast}" ToggleType="CheckBox" InputGesture="Ctrl+Shift+B" Click="MiBroadcast_Click"/>
-                <MenuItem x:Name="MiSearch" Header="{DynamicResource Menu_Search}" InputGesture="Ctrl+Shift+F" Click="MiSearch_Click"/>
+                <MenuItem x:Name="MiFiles" Header="{DynamicResource Tb_Files}" Click="Files_Click"/>
+                <MenuItem x:Name="MiBroadcast" Header="{DynamicResource Mn_Broadcast}" ToggleType="CheckBox" Click="MiBroadcast_Click"/>
+                <MenuItem x:Name="MiSearch" Header="{DynamicResource Menu_Search}" Click="MiSearch_Click"/>
                 <MenuItem x:Name="MiLog" Header="{DynamicResource Menu_Log}" ToggleType="CheckBox" Click="MiLog_Click"/>
-                <MenuItem x:Name="MiReconnect" Header="{DynamicResource Menu_Reconnect}" InputGesture="Ctrl+Shift+R" Click="MiReconnect_Click"/>
+                <MenuItem x:Name="MiReconnect" Header="{DynamicResource Menu_Reconnect}" Click="MiReconnect_Click"/>
                 <Separator/>
-                <MenuItem x:Name="MiSplitRight" Header="{DynamicResource Split_Right}" InputGesture="Ctrl+Shift+S" Click="MiSplitRight_Click"/>
+                <MenuItem x:Name="MiSplitRight" Header="{DynamicResource Split_Right}" Click="MiSplitRight_Click"/>
                 <MenuItem x:Name="MiSplitDown" Header="{DynamicResource Split_Down}" Click="MiSplitDown_Click"/>
                 <MenuItem x:Name="MiSplitClose" Header="{DynamicResource Split_Close}" Click="MiSplitClose_Click"/>
                 <Separator/>

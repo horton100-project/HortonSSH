@@ -50,6 +50,11 @@ jobs:
             cd dist && sha256sum HortonSSH.exe > HortonSSH.exe.sha256
           else
             name=HortonSSH-${{ steps.ver.outputs.version }}-${{ matrix.rid }}.tar.gz
+            # Linux: icon + install.sh (menu entry, dock icon, "hortonssh" command)
+            if [ "${{ matrix.rid }}" = "linux-x64" ]; then
+              cp packaging/linux/hortonssh.png packaging/linux/install.sh out/
+              chmod +x out/install.sh
+            fi
             # tar keeps the "executable" flag (a zip would lose it)
             tar -czf dist/$name -C out .
             cd dist && shasum -a 256 $name > $name.sha256

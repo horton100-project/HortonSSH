@@ -16,11 +16,17 @@
         </Grid.Styles>
 
         <TextBlock Grid.Row="0" Classes="lbl" Text="{DynamicResource Session_Name}"/>
-        <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Classes="f" x:Name="NameBox"/>
+        <TextBox Grid.Row="0" Grid.Column="1" Classes="f" x:Name="NameBox"/>
+        <!-- What kind of machine: icon in the list and on the cards -->
+        <Button Grid.Row="0" Grid.Column="2" x:Name="IconPick" Margin="8,0,0,8" MinWidth="40" Height="32"
+                HorizontalContentAlignment="Center" Click="IconPick_Click" ToolTip.Tip="{DynamicResource Session_IconTip}"/>
 
         <TextBlock Grid.Row="1" Classes="lbl" Text="{DynamicResource Session_Group}"/>
-        <AutoCompleteBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="f" x:Name="GroupBox"
+        <AutoCompleteBox Grid.Row="1" Grid.Column="1" Classes="f" x:Name="GroupBox"
                          FilterMode="Contains" MinimumPrefixLength="0"/>
+        <!-- The existing folders as a list (a new name can still be typed in the box) -->
+        <Button Grid.Row="1" Grid.Column="2" x:Name="GroupPick" Content="▾" Margin="8,0,0,8" Click="GroupPick_Click"
+                ToolTip.Tip="{DynamicResource Session_GroupPick}"/>
 
         <TextBlock Grid.Row="2" Classes="lbl" Text="{DynamicResource Session_Protocol}"/>
         <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="16" Margin="0,0,0,8">

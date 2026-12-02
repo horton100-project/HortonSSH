@@ -7,6 +7,8 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.Controls.Primitives;
+using Avalonia.VisualTree;
 using HortonSSH.Services;
 using HortonSSH.Terminal;
 using Renci.SshNet;
@@ -73,10 +75,20 @@ public sealed class SftpPanel : UserControl, IDisposable
     readonly Button _renameBtn;
     readonly Button _cancelBtn = new() { Margin = new Thickness(6, 4, 0, 0), IsVisible = false };
 
+    /// <summary>Automatic refresh: the list is read again every few seconds while the panel is shown.</summary>
+    readonly DispatcherTimer _autoTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    bool _autoBusy;
+    string _sig = ""; // what the list shows now (names, sizes, times): rebuilt only when it changed
+
+    static string Signature(List<RemoteItem> items) =>
+        string.Join("\n", items.Select(i => $"{i.Name}|{i.IsDir}|{i.Length}|{i.Modified.Ticks}"));
+
     public SftpPanel(TerminalView term)
     {
         _term = term;
         var root = new DockPanel { Margin = new Thickness(0, 0, 4, 0) };
+        _autoTimer.Tick += (_, _) => _ = AutoRefresh();
+        _autoTimer.Start();
 
         // Row 1: navigation
         var nav = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
@@ -94,6 +106,20 @@ public sealed class SftpPanel : UserControl, IDisposable
             DockPanel.SetDock(b, Dock.Left);
             nav.Children.Add(b);
         }
+        var auto = new ToggleButton
+        {
+            Content = "A", MinWidth = 32, Margin = new Thickness(0, 0, 4, 4),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            IsChecked = AppData.Settings.SftpAutoRefresh
+        };
+        ToolTip.SetTip(auto, Loc.T("Sftp_AutoTip"));
+        auto.Click += (_, _) =>
+        {
+            AppData.Settings.SftpAutoRefresh = auto.IsChecked == true;
+            AppData.SaveSettings();
+        };
+        DockPanel.SetDock(auto, Dock.Left);
+        nav.Children.Add(auto);
         nav.Children.Add(_pathBox);
         _pathBox.KeyDown += (_, e) =>
         {
@@ -445,8 +471,53 @@ public sealed class SftpPanel : UserControl, IDisposable
         try { r?.Dispose(); } catch { }
     }
 
+    /// <summary>
+    /// Reads the folder again in the background (only while shown and idle); the list is rebuilt only
+    /// when something changed, keeping the selection and the scroll position. Errors stay silent.
+    /// </summary>
+    async Task AutoRefresh()
+    {
+        if (!AppData.Settings.SftpAutoRefresh || _autoBusy || _busy || _disposed || !IsEffectivelyVisible) return;
+        var sftp = _sftp;
+        if (sftp == null) return;
+        var path = _cwd;
+        List<RemoteItem> items;
+        _autoBusy = true;
+        try
+        {
+            items = await Task.Run(() => sftp.ListDirectory(path)
+                .Where(f => f.Name != "." && f.Name != "..")
+                .Select(RemoteItem.From)
+                .OrderByDescending(i => i.IsDir)
+                .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList());
+        }
+        catch { return; } // the next manual action shows a real error
+        finally { _autoBusy = false; }
+
+        if (_busy || _disposed || !ReferenceEquals(sftp, _sftp) || path != _cwd) return;
+        var sig = Signature(items);
+        if (sig == _sig) return;
+        _sig = sig;
+
+        var selected = Selected().Select(i => i.Name).ToHashSet();
+        var scroll = _list.FindDescendantOfType<ScrollViewer>();
+        var offset = scroll?.Offset;
+        _list.Items.Clear();
+        foreach (var i in items)
+        {
+            var row = Row(i);
+            _list.Items.Add(row);
+            if (selected.Contains(i.Name)) row.IsSelected = true;
+        }
+        if (scroll != null && offset is { } o)
+            Dispatcher.UIThread.Post(() => scroll.Offset = o, DispatcherPriority.Background);
+        UpdateButtons();
+    }
+
     public void Dispose()
     {
+        _autoTimer.Stop();
         _disposed = true;
         CloseSession();
     }
@@ -471,6 +542,7 @@ public sealed class SftpPanel : UserControl, IDisposable
 
         _cwd = path.Length > 1 ? path.TrimEnd('/') : path;
         _pathBox.Text = _cwd;
+        _sig = Signature(items);
         _list.Items.Clear();
         foreach (var i in items) _list.Items.Add(Row(i));
         if (_list.ItemCount > 0) _list.ScrollIntoView(0);

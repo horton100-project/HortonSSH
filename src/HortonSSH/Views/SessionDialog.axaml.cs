@@ -32,6 +32,8 @@ public partial class SessionDialog : Window
         UpdateTunnelSummary();
 
         NameBox.Text = entry.Name;
+        _icon = SessionIcons.Shape(entry.Icon) != null ? entry.Icon : null;
+        ShowIcon();
         GroupBox.ItemsSource = AppData.SessionGroups().ToList();
         GroupBox.Text = entry.Group;
         HostBox.Text = entry.Host;
@@ -112,6 +114,44 @@ public partial class SessionDialog : Window
     }
 
     static T Value<T>(ComboBox box, T fallback) => box.SelectedItem is Choice<T> c ? c.Value : fallback;
+
+    string? _icon;
+
+    void ShowIcon() => IconPick.Content = SessionIcons.Make(_icon, 18) ?? (object)"🖥";
+
+    /// <summary>The icons in a menu under the button; the first item removes it.</summary>
+    void IconPick_Click(object? sender, RoutedEventArgs e)
+    {
+        var flyout = new MenuFlyout();
+        var none = new MenuItem { Header = Loc.T("Icon_None") };
+        none.Click += (_, _) => { _icon = null; ShowIcon(); };
+        flyout.Items.Add(none);
+        foreach (var (key, _) in SessionIcons.All)
+        {
+            var k = key;
+            var mi = new MenuItem { Header = Loc.T("Icon_" + k), Icon = SessionIcons.Make(k, 16) };
+            mi.Click += (_, _) => { _icon = k; ShowIcon(); };
+            flyout.Items.Add(mi);
+        }
+        flyout.ShowAt(IconPick);
+    }
+
+    /// <summary>The existing folders in a drop-down list under the ▾ button.</summary>
+    void GroupPick_Click(object? sender, RoutedEventArgs e)
+    {
+        var flyout = new MenuFlyout();
+        var none = new MenuItem { Header = Loc.T("Session_NoGroup") };
+        none.Click += (_, _) => GroupBox.Text = "";
+        flyout.Items.Add(none);
+        foreach (var g in AppData.SessionGroups().Where(g => g.Length > 0))
+        {
+            var group = g;
+            var mi = new MenuItem { Header = "📁 " + group };
+            mi.Click += (_, _) => GroupBox.Text = group;
+            flyout.Items.Add(mi);
+        }
+        flyout.ShowAt(GroupPick);
+    }
 
     void UpdateAuthFields()
     {
@@ -233,6 +273,7 @@ public partial class SessionDialog : Window
             Result.StopBits = Value(StopBitsBox, StopBits.One);
             Result.Handshake = Value(FlowBox, Handshake.None);
             Result.Name = name.Length > 0 ? name : comPort;
+            Result.Icon = _icon;
             Result.Group = (GroupBox.Text ?? "").Trim();
             Result.Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
             Result.StartupCommand = string.IsNullOrWhiteSpace(startup) ? null : startup.TrimEnd();
@@ -260,6 +301,7 @@ public partial class SessionDialog : Window
 
         Result.Protocol = ConnProtocol.Ssh;
         Result.Name = name.Length > 0 ? name : host;
+        Result.Icon = _icon;
         Result.Group = (GroupBox.Text ?? "").Trim();
         Result.Host = host;
         Result.Port = port;
