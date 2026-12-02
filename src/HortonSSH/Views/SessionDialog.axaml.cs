@@ -43,6 +43,7 @@ public partial class SessionDialog : Window
         LogBox.IsChecked = entry.LogToFile;
         AutoReconnectBox.IsChecked = entry.AutoReconnect;
         UseAgentBox.IsChecked = entry.UseAgent;
+        UseAgentBox.IsVisible = AppData.Settings.AutoKeys; // the global switch (Tools menu) is off: nothing to choose here
         KeepAliveBox.Text = entry.KeepAliveSeconds.ToString();
         AuthPassword.IsChecked = entry.Auth == AuthKind.Password;
         AuthKey.IsChecked = entry.Auth == AuthKind.PrivateKey;

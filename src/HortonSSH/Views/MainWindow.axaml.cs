@@ -101,6 +101,7 @@ public partial class MainWindow : Window
         MiImportPutty.IsVisible = OperatingSystem.IsWindows();
         BtnEmptyPutty.IsVisible = MiImportPutty.IsVisible;
         MiUpdAuto.IsChecked = st.UpdateCheck && st.UpdateCheckAsked;
+        MiAutoKeys.IsChecked = st.AutoKeys;
         Opened += async (_, _) =>
         {
             if (Backup.RestoreMessage is { } restored) await Dialogs.Message(AppInfo.Name, restored, this);
@@ -1345,7 +1346,26 @@ public partial class MainWindow : Window
         if (pick == null) return;
 
         int ns = 0, nc = 0, secrets = 0;
-        if (pick[0])
+        bool doSessions = pick[0];
+        if (doSessions)
+        {
+            // A file from someone else may bring tunnels (a remote forward opens this PC's network to the
+            // server) and startup commands (typed in at every login): show them before taking them over.
+            var risky = p.NewSessions.Where(s => s.Tunnels.Count > 0 || !string.IsNullOrWhiteSpace(s.StartupCommand)).ToList();
+            if (risky.Count > 0)
+            {
+                static string FirstLine(string s) { var l = s.Split('\n')[0].Trim(); return l.Length > 80 ? l[..80] + "…" : l; }
+                var list = string.Join("\n", risky.Take(10).Select(s => "• " + s.Name
+                    + string.Concat(s.Tunnels.Select(t => "\n     ⇄ " + t))
+                    + (string.IsNullOrWhiteSpace(s.StartupCommand) ? "" : "\n     ▶ " + FirstLine(s.StartupCommand!))))
+                    + (risky.Count > 10 ? "\n…" : "");
+                var keep = await Dialogs.YesNoCancel(Loc.T("Imp_Title"), Loc.T("Imp_Risky", list), this, defaultNo: true);
+                if (keep == null) doSessions = false;
+                else if (keep == false)
+                    foreach (var s in risky) { s.Tunnels = new(); s.StartupCommand = null; }
+            }
+        }
+        if (doSessions)
         {
             // Saved passwords in the file: ask the export password (empty = import without them).
             if (p.EncryptedCount > 0 && Secrets.CanSave)
@@ -1507,6 +1527,39 @@ public partial class MainWindow : Window
     // ================= Tools =================
 
     async void KnownHosts_Click(object? sender, RoutedEventArgs e) => await KnownHostsDialog.Open(this);
+
+    /// <summary>Tools > use the SSH agent / ~/.ssh keys automatically (asks once more when switched on).</summary>
+    async void MiAutoKeys_Click(object? sender, RoutedEventArgs e)
+    {
+        var st = AppData.Settings;
+        if (!st.AutoKeys && !await Dialogs.Confirm(Loc.T("Mn_AutoKeys"), Loc.T("AutoKeys_Confirm"), owner: this))
+        {
+            MiAutoKeys.IsChecked = false;
+            return;
+        }
+        st.AutoKeys = !st.AutoKeys;
+        MiAutoKeys.IsChecked = st.AutoKeys;
+        AppData.SaveSettings();
+    }
+
+    /// <summary>Tools > import ~/.ssh/known_hosts (another file can be chosen when there is none).</summary>
+    async void KnownHostsImport_Click(object? sender, RoutedEventArgs e)
+    {
+        var path = KnownHostsImporter.DefaultPath;
+        if (!System.IO.File.Exists(path))
+        {
+            if (!await Dialogs.Confirm("known_hosts", Loc.T("Kh_ImportNone", path), owner: this)) return;
+            var picked = await Dialogs.PickFile("known_hosts", this);
+            if (picked == null) return;
+            path = picked;
+        }
+        try
+        {
+            var r = KnownHostsImporter.Import(path);
+            await Dialogs.Message("known_hosts", Loc.T("Kh_ImportDone", r.Added, r.Same, r.Different, r.Hashed, r.Skipped), this);
+        }
+        catch (Exception ex) { await Dialogs.Message("known_hosts", ex.Message, this); }
+    }
 
     bool _restartAfterClose;
 

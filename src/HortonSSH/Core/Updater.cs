@@ -9,8 +9,10 @@ namespace HortonSSH.Services;
 
 /// <summary>
 /// Looks for a newer release on GitHub and replaces the running exe with it.
-/// The exe can be renamed while it runs, so: download → check SHA256 → rename the old one to .old →
-/// put the new one in its place → restart. The .old file is removed at the next start.
+/// The exe can be renamed while it runs, so: download → check SHA256 and the release signature →
+/// rename the old one to .old → put the new one in its place → restart. The .old file is removed at the next start.
+/// The signature (HortonSSH.exe.sig, made on the maintainer's computer, see tools/ReleaseSign) is checked
+/// with the built-in public key: someone who gets at the GitHub account or the CI alone cannot ship an update.
 /// </summary>
 public static class Updater
 {
@@ -19,7 +21,10 @@ public static class Updater
     const string ApiLatest = "https://api.github.com/repos/" + Repo + "/releases/latest";
     const string ExeAsset = "HortonSSH.exe";
 
-    public sealed record Release(Version Version, string Tag, string PageUrl, string? ExeUrl, string? ShaUrl);
+    public sealed record Release(Version Version, string Tag, string PageUrl, string? ExeUrl, string? ShaUrl, string? SigUrl);
+
+    /// <summary>The release cannot be installed by the program (no or bad signature): offer the page instead.</summary>
+    public sealed class NotSignedException(string message) : Exception(message);
 
     static readonly HttpClient Http = CreateClient();
 
@@ -58,16 +63,17 @@ public static class Updater
         var root = doc.RootElement;
         var tag = root.GetProperty("tag_name").GetString() ?? "";
         if (!Version.TryParse(tag.TrimStart('v', 'V'), out var ver)) return null;
-        string? exe = null, sha = null;
+        string? exe = null, sha = null, sig = null;
         foreach (var a in root.GetProperty("assets").EnumerateArray())
         {
             var name = a.GetProperty("name").GetString();
             var url = a.GetProperty("browser_download_url").GetString();
             if (string.Equals(name, ExeAsset, StringComparison.OrdinalIgnoreCase)) exe = url;
             else if (string.Equals(name, ExeAsset + ".sha256", StringComparison.OrdinalIgnoreCase)) sha = url;
+            else if (string.Equals(name, ExeAsset + ReleaseSignature.Extension, StringComparison.OrdinalIgnoreCase)) sig = url;
         }
         var page = root.TryGetProperty("html_url", out var h) ? h.GetString() ?? ReleasesPage : ReleasesPage;
-        return new Release(new Version(ver.Major, ver.Minor, Math.Max(ver.Build, 0)), tag, page, exe, sha);
+        return new Release(new Version(ver.Major, ver.Minor, Math.Max(ver.Build, 0)), tag, page, exe, sha, sig);
     }
 
     public static bool IsNewer(Release r) => r.Version > Current;
@@ -80,6 +86,9 @@ public static class Updater
     {
         if (r.ExeUrl == null || r.ShaUrl == null)
             throw new InvalidOperationException("the release has no HortonSSH.exe or checksum file");
+        if (ReleaseKey.PublicKey.Length == 0) throw new NotSignedException(Loc.T("Upd_NoKey"));
+        if (r.SigUrl == null) throw new NotSignedException(Loc.T("Upd_NotSigned"));
+        var sigText = await Http.GetStringAsync(r.SigUrl);
         var exePath = Environment.ProcessPath ?? throw new InvalidOperationException("program path unknown");
         var dir = Path.GetDirectoryName(exePath)!;
 
@@ -116,6 +125,14 @@ public static class Updater
             throw new InvalidDataException("the downloaded file is damaged (checksum mismatch)");
         }
 
+        // Signed: this file, under this name, as this version (an older signed file cannot pose as new).
+        var version = $"{r.Version.Major}.{r.Version.Minor}.{r.Version.Build}";
+        if (!ReleaseSignature.Verify(ReleaseKey.PublicKey, sigText, ExeAsset, version, actual))
+        {
+            try { File.Delete(tmp); } catch { }
+            throw new NotSignedException(Loc.T("Upd_BadSignature"));
+        }
+
         var old = exePath + ".old";
         if (File.Exists(old)) File.Delete(old);
         File.Move(exePath, old);              // allowed while the exe runs
@@ -135,8 +152,13 @@ public static class Updater
         catch { }
     }
 
+    /// <summary>
+    /// Opens a page of this project in the browser. The address comes from the GitHub answer: only our
+    /// own github.com pages are opened, anything else falls back to the releases page.
+    /// </summary>
     public static void OpenPage(string url)
     {
+        if (!url.StartsWith("https://github.com/" + Repo + "/", StringComparison.OrdinalIgnoreCase)) url = ReleasesPage;
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
     }
 }

@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using HortonSSH.Services;
+using HortonSSH.Terminal;
 using HortonSSH.Views;
 
 namespace HortonSSH;
@@ -47,6 +48,7 @@ public sealed class App : Application
 
         if (OperatingSystem.IsWindows()) Updater.CleanupOld(); // the previous exe left by an update
         AppInfo.MigrateFromOldName();   // SshDeck -> Horton SSH, once (Windows)
+        Storage.TightenExisting(TerminalView.LogFolder); // Linux / macOS: 0600 / 0700
         AppData.LoadSettings();
         AppTheme.Apply(AppData.Settings.Theme);
         Loc.Apply(string.IsNullOrEmpty(AppData.Settings.Language) ? Loc.DefaultLanguage() : AppData.Settings.Language);

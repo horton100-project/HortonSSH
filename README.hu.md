@@ -66,7 +66,7 @@ Az átvett kapcsolatok saját mappába kerülnek („ssh config” / „PuTTY”
 | Linux | GNOME Kulcstartó / KWallet (Secret Service) |
 | macOS | Kulcskarika (Keychain) |
 
-**SSH agent.** Ha fut ssh-agent – a Windows OpenSSH agent, a PuTTY Pageant, vagy Linuxon / macOS-en az ssh-agent (macOS-en a kulcsokat a Kulcskarikából is veheti) –, és a kapcsolathoz nincs kulcsfájl megadva, a program először az agent kulcsaival próbál belépni, utána a szokásos `~/.ssh/id_ed25519`, `id_ecdsa` és `id_rsa` kulcsfájlokkal (ha nincs rajtuk jelmondat), és a jelszót csak akkor kérdezi meg, ha a szerver még kéri. Ez kapcsolatonként kikapcsolható.
+**SSH agent.** Ha fut ssh-agent – a Windows OpenSSH agent, a PuTTY Pageant, vagy Linuxon / macOS-en az ssh-agent (macOS-en a kulcsokat a Kulcskarikából is veheti) –, és a kapcsolathoz nincs kulcsfájl megadva, a program először az agent kulcsaival próbál belépni, utána a szokásos `~/.ssh/id_ed25519`, `id_ecdsa` és `id_rsa` kulcsfájlokkal (ha nincs rajtuk jelmondat), és a jelszót csak akkor kérdezi meg, ha a szerver még kéri. Ez **alapból ki van kapcsolva** (minden szerver látná ezeknek a kulcsoknak a nyilvános részét): az *Eszközök → SSH agent és ~/.ssh kulcsok automatikus használata* menüben kapcsolható be, utána kapcsolatonként is kikapcsolható.
 
 Ha egy Linuxos asztalon nincs kulcstartó, a program nem ment semmit, és minden belépéskor megkérdezi a jelszót. A mentett titok a kapcsolat szerkesztőjében törölhető (*Mentett jelszó / jelmondat törlése*).
 

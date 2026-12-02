@@ -99,16 +99,23 @@ public static class SshAgent
             return Pageant.Request(msg);
         }
         using var stream = OpenOpenSsh(timeout);
+        // The whole exchange under one time limit (a pipe read has no timeout of its own on Windows).
+        using var cts = new CancellationTokenSource(timeout);
+        return RoundTrip(stream, msg, cts.Token).GetAwaiter().GetResult();
+    }
+
+    static async Task<byte[]> RoundTrip(Stream stream, byte[] msg, CancellationToken ct)
+    {
         var len = new byte[4];
         BinaryPrimitives.WriteUInt32BigEndian(len, (uint)msg.Length);
-        stream.Write(len);
-        stream.Write(msg);
-        stream.Flush();
-        stream.ReadExactly(len);
+        await stream.WriteAsync(len, ct);
+        await stream.WriteAsync(msg, ct);
+        await stream.FlushAsync(ct);
+        await stream.ReadExactlyAsync(len, ct);
         var n = BinaryPrimitives.ReadUInt32BigEndian(len);
         if (n == 0 || n > MaxMessage) throw new InvalidDataException("Bad SSH agent answer.");
         var resp = new byte[n];
-        stream.ReadExactly(resp);
+        await stream.ReadExactlyAsync(resp, ct);
         return resp;
     }
 
@@ -116,8 +123,12 @@ public static class SshAgent
     {
         if (OperatingSystem.IsWindows())
         {
-            var pipe = new NamedPipeClientStream(".", "openssh-ssh-agent", PipeDirection.InOut);
-            try { pipe.Connect(200); }
+            var pipe = new NamedPipeClientStream(".", "openssh-ssh-agent", PipeDirection.InOut, PipeOptions.Asynchronous);
+            try
+            {
+                pipe.Connect(200);
+                CheckPipeOwner(pipe);
+            }
             catch { pipe.Dispose(); throw; }
             return pipe;
         }
@@ -168,6 +179,23 @@ public static class SshAgent
             return parts.Length >= 2 ? Convert.FromBase64String(parts[1]) : null;
         }
         catch { return null; }
+    }
+
+    /// <summary>
+    /// The agent pipe must belong to this user, SYSTEM (the OpenSSH agent service) or the administrators.
+    /// Otherwise another local user could have taken the name while the service was not running and would
+    /// see what is signed (the private key never, but enough to stall or watch the login).
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    static void CheckPipeOwner(NamedPipeClientStream pipe)
+    {
+        var owner = pipe.GetAccessControl().GetOwner(typeof(System.Security.Principal.SecurityIdentifier))
+                    as System.Security.Principal.SecurityIdentifier;
+        var me = System.Security.Principal.WindowsIdentity.GetCurrent().User;
+        bool ok = owner != null && (owner.Equals(me)
+            || owner.IsWellKnown(System.Security.Principal.WellKnownSidType.LocalSystemSid)
+            || owner.IsWellKnown(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid));
+        if (!ok) throw new UnauthorizedAccessException("The SSH agent pipe belongs to another user: not used.");
     }
 
     /// <summary>The SSH.NET key source for one agent key: the agent signs, SSH.NET sends.</summary>

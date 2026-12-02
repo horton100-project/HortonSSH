@@ -29,6 +29,47 @@ public static class Storage
 
     static string PathOf(string name) => Path.Combine(DataDir, name);
 
+    // ---------- Linux / macOS: the data is the user's alone (0600 files, 0700 folders) ----------
+    // (On Windows the per-user profile folders already keep other users out.)
+
+    const UnixFileMode FileMode600 = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+    const UnixFileMode DirMode700 = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+
+    /// <summary>Only the owner may read or write the file (Linux / macOS; nothing on Windows).</summary>
+    public static void PrivateFile(string path)
+    {
+        if (OperatingSystem.IsWindows()) return;
+        try { File.SetUnixFileMode(path, FileMode600); } catch { }
+    }
+
+    /// <summary>Creates the folder if needed; only the owner may enter it (Linux / macOS).</summary>
+    public static void PrivateDir(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        if (OperatingSystem.IsWindows()) return;
+        try { File.SetUnixFileMode(dir, DirMode700); } catch { }
+    }
+
+    /// <summary>
+    /// At start: tightens what earlier versions created with the default rights (0644 / 0755) –
+    /// the data folder (sessions, host keys, backups) and the session logs.
+    /// </summary>
+    public static void TightenExisting(params string[] extraDirs)
+    {
+        if (OperatingSystem.IsWindows()) return;
+        foreach (var root in extraDirs.Prepend(DataDir))
+        {
+            try
+            {
+                if (!Directory.Exists(root)) continue;
+                PrivateDir(root);
+                foreach (var d in Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories)) PrivateDir(d);
+                foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)) PrivateFile(f);
+            }
+            catch { }
+        }
+    }
+
     public static T Load<T>(string file, Func<T> fallback)
     {
         try
@@ -52,12 +93,13 @@ public static class Storage
 
     public static void Save<T>(string file, T data)
     {
-        Directory.CreateDirectory(DataDir);
+        PrivateDir(DataDir);
         var p = PathOf(file);
         var tmp = p + ".tmp";
         lock (FileLock)
         {
             File.WriteAllText(tmp, JsonSerializer.Serialize(data, Opts), new UTF8Encoding(false));
+            PrivateFile(tmp); // the rename keeps it, for the file and its .bak copy
             // Atomic replace: a crash mid-write cannot destroy the existing file.
             if (File.Exists(p)) File.Replace(tmp, p, p + ".bak");
             else File.Move(tmp, p);
@@ -72,8 +114,11 @@ public static class Storage
     };
 
     /// <summary>Writes JSON to any path (used by export). Null fields are omitted.</summary>
-    public static void WriteJson<T>(string path, T data) =>
+    public static void WriteJson<T>(string path, T data)
+    {
         File.WriteAllText(path, JsonSerializer.Serialize(data, ExportOpts), new UTF8Encoding(false));
+        PrivateFile(path);
+    }
 
     /// <summary>Reads JSON from any path (used by import). Throws on invalid content.</summary>
     public static T? ReadJson<T>(string path) =>

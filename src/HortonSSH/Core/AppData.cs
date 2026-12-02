@@ -17,12 +17,33 @@ public static class AppData
     public static void LoadData()
     {
         Sessions = Storage.LoadSessions();
+        _savedRefs = StoreRefs();
         Commands = Storage.LoadCommands();
         KnownHosts = Storage.LoadKnownHosts();
         if (BuiltInCommands.Relocalize(Commands)) SaveCommands();
     }
 
-    public static void SaveSessions() => Storage.SaveSessions(Sessions);
+    /// <summary>
+    /// Saves the sessions, then removes from the system password store (Linux / macOS) every secret no
+    /// saved session points to any more: forgotten, replaced or edited passwords and deleted sessions.
+    /// A secret shared by duplicated sessions stays while one of them still uses it.
+    /// </summary>
+    public static void SaveSessions()
+    {
+        Storage.SaveSessions(Sessions);
+        var now = StoreRefs();
+        foreach (var gone in _savedRefs.Except(now)) Secrets.Forget(gone);
+        _savedRefs = now;
+    }
+
+    /// <summary>Store references (keyring:&lt;id&gt;) in the sessions as last saved / loaded.</summary>
+    static HashSet<string> _savedRefs = new();
+
+    static HashSet<string> StoreRefs() => Sessions
+        .SelectMany(s => new[] { s.ProtectedPassword, s.ProtectedKeyPassphrase, s.ProtectedProxyPassword })
+        .Where(Secrets.IsStoreRef)
+        .Select(r => r!)
+        .ToHashSet();
     public static void SaveCommands() => Storage.SaveCommands(Commands);
     public static void SaveKnownHosts() => Storage.SaveKnownHosts(KnownHosts);
     public static void SaveSettings() => Storage.SaveSettings(Settings);

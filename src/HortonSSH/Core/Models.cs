@@ -214,6 +214,11 @@ public sealed class AppSettings
     public string Layout { get; set; } = "classic";
     /// <summary>The layout picker was shown once (first start, or the first start after the update that added it).</summary>
     public bool LayoutAsked { get; set; }
+    /// <summary>
+    /// Try the SSH agent's keys and ~/.ssh/id_* when a session has no key file. Off by default: the keys'
+    /// public halves would go to every server (it can recognize them, e.g. as a GitHub account's).
+    /// </summary>
+    public bool AutoKeys { get; set; }
     /// <summary>Folder of the session logs. Empty = Documents\\HortonSSH\\Logs.</summary>
     public string LogFolder { get; set; } = "";
     /// <summary>Command panel shows only the commands meant for the active tab's session.</summary>

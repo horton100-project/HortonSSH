@@ -44,7 +44,7 @@ public sealed class TerminalView : Grid, IDisposable
 
     readonly NativeWebView _web = new();
     ITerminalConnection? _conn;
-    bool _loaded, _ready, _disposed;
+    bool _loaded, _ready, _disposed, _pageShown;
     readonly HashSet<Guid> _forcePasswordPrompt = new(); // sessions whose saved password failed
     uint _cols = 120, _rows = 30;
 
@@ -78,12 +78,19 @@ public sealed class TerminalView : Grid, IDisposable
         _web.AdapterCreated += (_, _) =>
         {
             if (_loaded) return;
+            _pageShown = false;
             _loaded = true;
             _web.NavigateToString(App.TerminalHtml);
         };
+        // Only our own page may ever be shown: once it is loaded, every further navigation (a dropped
+        // link or file, a script) is refused, so no other page can reach the page -> host bridge.
+        _web.NavigationStarted += (_, e) => { if (_pageShown) e.Cancel = true; };
         _web.NavigationCompleted += async (_, _) =>
+        {
+            _pageShown = true;
             // In case the first "ready" was sent before the bridge existed.
             await Js("window.__avalonia = true; if (window.hostReady) window.hostReady();");
+        };
         _web.WebMessageReceived += (_, e) => OnWebMessage(e.Body);
         AppTheme.Changed += OnThemeChanged;
     }
@@ -218,9 +225,22 @@ public sealed class TerminalView : Grid, IDisposable
         string? text = null;
         try { text = await cb.TryGetTextAsync(); } catch { }
         if (string.IsNullOrEmpty(text) || State != TabState.Connected) return;
-        text = NormalizeNewlines(text);
-        _conn?.Send(text);
-        UserInput?.Invoke(this, text);
+
+        // Several lines run right away in most shells (and hidden line breaks in text copied from a web
+        // page are a known trick): ask first, and say so when broadcast sends them to other tabs too.
+        var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        if (lines.Length > 1)
+        {
+            var shown = lines.Where(l => l.Length > 0).Take(8)
+                .Select(l => l.Length > 100 ? l[..100] + "…" : l);
+            var preview = string.Join("\n", shown) + (lines.Length > 9 ? "\n…" : "");
+            var key = InBroadcast ? "Paste_ConfirmBc" : "Paste_Confirm";
+            if (!await Dialogs.Confirm(Loc.T("Paste_Title"), Loc.T(key, lines.Length, preview), warning: true, owner: Owner)) return;
+            if (State != TabState.Connected) return;
+        }
+        // The page pastes it (bracketed paste); what it sends comes back as input ("in"), mirrored to
+        // the broadcast tabs from there.
+        Post(new { t = "paste", d = text });
     }
 
     static string NormalizeNewlines(string s) => s.Replace("\r\n", "\r").Replace('\n', '\r');
@@ -444,7 +464,7 @@ public sealed class TerminalView : Grid, IDisposable
         {
             var password = _forcePasswordPrompt.Contains(s.Id) ? null : Secrets.Unprotect(s.ProtectedPassword);
             // Automatic keys (SSH agent, ~/.ssh/id_*): try them first, the password is asked only if the server still wants it.
-            if (password == null && s.UseAgent && await Task.Run(() => SshAgent.AutoKeys().Count > 0))
+            if (password == null && s.UseAgent && AppData.Settings.AutoKeys && await Task.Run(() => SshAgent.AutoKeys().Count > 0))
                 return (user, null, null);
             if (password == null)
             {
@@ -601,11 +621,12 @@ public sealed class TerminalView : Grid, IDisposable
         if (IsLogging) return;
         try
         {
-            Directory.CreateDirectory(LogFolder);
+            Storage.PrivateDir(LogFolder); // a log holds everything the terminal showed
             var bad = Path.GetInvalidFileNameChars();
             var safe = string.Concat(Session.Name.Select(c => bad.Contains(c) ? '_' : c));
             var path = Path.Combine(LogFolder, $"{safe}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.log");
             var w = new StreamWriter(path, append: true, new UTF8Encoding(true)) { AutoFlush = true };
+            Storage.PrivateFile(path);
             w.WriteLine($"=== {AppInfo.Name} – {Session.Name} ({Session.User}@{Session.Host}:{Session.Port}) – {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
             LogPath = path;
             lock (_logLock) _log = w;

@@ -102,10 +102,10 @@ public static class Dialogs
     }
 
     /// <summary>Yes / No / Cancel. Null = cancelled.</summary>
-    public static async Task<bool?> YesNoCancel(string title, string text, Window? owner = null)
+    public static async Task<bool?> YesNoCancel(string title, string text, Window? owner = null, bool defaultNo = false)
     {
-        var yes = Btn("Btn_Yes", isDefault: true);
-        var no = Btn("Btn_No");
+        var yes = Btn("Btn_Yes", isDefault: !defaultNo);
+        var no = Btn("Btn_No", isDefault: defaultNo);
         var cancel = Btn("Btn_Cancel", isCancel: true);
         var w = Make(title, Text(text), yes, no, cancel);
         bool? result = null;

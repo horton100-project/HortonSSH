@@ -100,7 +100,7 @@ public sealed class SshRoute : IDisposable
 
         if (key != null)
             methods.Add(new PrivateKeyAuthenticationMethod(user, key));
-        else if (hop.UseAgent)
+        else if (hop.UseAgent && AppData.Settings.AutoKeys)
         {
             // No key file: the SSH agent's keys (OpenSSH agent / Pageant) and ~/.ssh/id_* first, like the ssh command.
             var autoKeys = SshAgent.AutoKeys();

@@ -71,6 +71,9 @@ public static class Secrets
         }
     }
 
+    /// <summary>The value is a reference to an entry in the system store (Linux / macOS), not the secret itself.</summary>
+    public static bool IsStoreRef(string? blob) => blob != null && blob.StartsWith(RefPrefix);
+
     /// <summary>Removes a password from the store (Linux / macOS). DPAPI blobs need nothing.</summary>
     public static void Forget(string? blob)
     {

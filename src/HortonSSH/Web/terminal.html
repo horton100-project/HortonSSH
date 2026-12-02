@@ -470,6 +470,9 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
         term.options.cursorBlink = !!m.blink;
         break;
       case 'clear': term.clear(); break;
+      // Paste through xterm.js: bracketed paste when the program asked for it (the shell then does not
+      // run the lines by itself), newlines as the terminal expects them.
+      case 'paste': term.paste(String(m.d || '')); term.focus(); break;
       // Repaint (the native web view may lose its picture while hidden, e.g. after switching windows)
       case 'refresh': doFit(); term.refresh(0, term.rows - 1); break;
       case 'theme': setTheme(m.theme || (m.dark ? DARK : LIGHT), !!m.dark); break;

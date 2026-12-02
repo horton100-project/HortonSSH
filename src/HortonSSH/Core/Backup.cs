@@ -165,6 +165,7 @@ public static class Backup
                 es.Write(data, 0, data.Length);
             }
         }
+        Storage.PrivateFile(tmp); // a backup holds the sessions and host keys
         File.Move(tmp, path, overwrite: true);
         return path;
     }
@@ -239,7 +240,7 @@ public static class Backup
     {
         try
         {
-            Directory.CreateDirectory(Storage.DataDir);
+            Storage.PrivateDir(Storage.DataDir);
             File.AppendAllText(Path.Combine(Storage.DataDir, "error.log"), $"[{DateTime.Now:s}] backup: {ex}\n\n");
         }
         catch { }

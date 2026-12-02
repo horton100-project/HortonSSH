@@ -12,6 +12,18 @@ repository and nothing else. Binaries built elsewhere (for example by yourself f
 
 Every signing request is approved by hand by an approver listed below.
 
+### Release signatures and build provenance (all platforms, already in use)
+
+Independently of the Windows code signing certificate:
+
+- **Release signature:** every release file has a `.sig` file next to it, an ECDSA P-256 signature over the file's
+  name, version and SHA-256. It is made on the maintainer's own computer with a key that never leaves it
+  ([tools/ReleaseSign](tools/ReleaseSign), [tools/release-sign.ps1](tools/release-sign.ps1)). The program's built-in
+  updater installs an update **only** if this signature is valid for the public key built into the program – so
+  access to the GitHub account or the CI alone is not enough to ship an update.
+- **Build provenance:** the release workflow attests every file (Sigstore). Check with
+  `gh attestation verify <file> -R horton100-project/HortonSSH`.
+
 ## Team roles
 
 | Role | Member |
@@ -33,7 +45,10 @@ or the person installing or operating it.
   (in the User-Agent header); nothing else is sent. GitHub's
   [privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies.
   It can be turned off any time in *Help → Check for updates automatically*.
-- When you click *Update*, the new version is downloaded from GitHub.
+- When you click *Update*, the new version is downloaded from GitHub (and installed only with a valid release signature).
+- **SSH keys:** only the key file you set for a session is offered to its server. The option
+  *Tools → Use SSH agent and ~/.ssh keys automatically* (off by default) also offers the keys of a running SSH agent
+  and `~/.ssh/id_*` – then every server you connect to sees their public halves, like with the `ssh` command.
 - No telemetry, no crash reports, no accounts. Your data stays on your computer (`%APPDATA%\HortonSSH` on Windows, `~/.config/HortonSSH` on Linux and macOS).
 
 ## Uninstall

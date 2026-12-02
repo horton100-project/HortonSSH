@@ -7,8 +7,9 @@ on:
   push:
     tags: [ 'v*' ]
 
+# Least privilege: the builds only read; only the release job may write (and attest).
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -26,8 +27,8 @@ jobs:
     continue-on-error: ${{ startsWith(matrix.rid, 'osx') }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
 
@@ -54,19 +55,23 @@ jobs:
             cd dist && shasum -a 256 $name > $name.sha256
           fi
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: dist-${{ matrix.rid }}
           path: dist/*
 
   release:
     needs: build
+    permissions:
+      contents: write       # create the release
+      id-token: write       # build provenance attestation
+      attestations: write
     # Also when a (macOS) build failed; the check below makes sure Windows and Linux are there.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5   # for docs/releases/<tag>.md
-      - uses: actions/download-artifact@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5  # for docs/releases/<tag>.md
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           pattern: dist-*
           merge-multiple: true
@@ -94,8 +99,15 @@ jobs:
             echo 'How to start: see the README. / Indítás: lásd a README-t.'
           } > release_body.md
 
+      # Signed statement (Sigstore) that these files were built by this workflow from this commit.
+      # Check: gh attestation verify <file> -R horton100-project/HortonSSH
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: 'dist/*'
+
       - name: Create release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: Horton SSH ${{ github.ref_name }}
           generate_release_notes: true
