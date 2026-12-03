@@ -103,8 +103,18 @@ If a Linux desktop has no keyring, nothing is saved and the password is asked at
 - Variables such as `{host}`, `{user}` or a value asked when the command is used
 - Commands can be shown only for chosen sessions or folders
 
+**AI assistant (optional, off by default)**
+- Panel next to the terminal (Ctrl+Shift+A): explain the selected output, explain a command, suggest a command, free questions
+- Claude (Anthropic API) or any OpenAI-compatible service (OpenAI, Ollama, LM Studio, local models); your own API key, kept in the system password store
+- Nothing is ever run: a suggestion can be typed at the prompt without Enter, you read it and start it
+- Only what you select or type is sent – masked first (passwords, keys, tokens; optionally user names, IP addresses, host names) and shown in an editable preview before every send
+- Can be blocked per connection; conversations can be saved encrypted with a password, for documenting your work
+- Turning it on needs accepting a short notice: you use it at your own responsibility and within your company's policies
+
 **Look**
+- Four layouts (Fluent, Cards, Compact, Classic); dialogs follow the chosen one
 - Light and dark mode (or follow the system), English and Hungarian interface
+- Configurable keyboard shortcuts (*Help → Keyboard shortcuts*)
 
 **Updates**
 - Optional update check (asked on the first start); on Windows one-click update with SHA256 check, on Linux and macOS it opens the download page

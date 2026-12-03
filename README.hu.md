@@ -104,8 +104,18 @@ Ha egy Linuxos asztalon nincs kulcstartó, a program nem ment semmit, és minden
 - Változók, például `{host}`, `{user}`, vagy használatkor bekért érték
 - A parancsok csak kiválasztott kapcsolatoknál vagy mappáknál is megjeleníthetők
 
+**AI-segéd (választható, alapból kikapcsolva)**
+- Panel a terminál mellett (Ctrl+Shift+A): kijelölt kimenet magyarázata, parancs magyarázata, parancsjavaslat, szabad kérdés
+- Claude (Anthropic API) vagy bármilyen OpenAI-kompatibilis szolgáltatás (OpenAI, Ollama, LM Studio, helyi modellek); saját API-kulcs, a rendszer jelszótárolójában
+- Soha nem futtat semmit: a javaslat Enter nélkül kerül a promptba, te olvasod el és te indítod
+- Csak az megy ki, amit kijelölsz vagy beírsz – előbb maszkolva (jelszavak, kulcsok, tokenek; választhatóan felhasználónevek, IP-címek, gépnevek), és minden küldés előtt szerkeszthető előnézetben megmutatva
+- Kapcsolatonként tiltható; a beszélgetés jelszóval titkosítva menthető, a munka dokumentálásához
+- Bekapcsoláskor egy rövid nyilatkozatot kell elfogadni: saját felelősségre és a céged szabályzata szerint használod
+
 **Megjelenés**
+- Négy elrendezés (Fluent, Kártyás, Kompakt, Klasszikus); a felugró ablakok is a választottat követik
 - Világos és sötét mód (vagy a rendszer szerint), magyar és angol felület
+- Állítható gyorsbillentyűk (*Súgó → Gyorsbillentyűk*)
 
 **Frissítés**
 - Választható frissítéskeresés (első indításkor rákérdez); Windowson frissítés egy kattintással, SHA256-ellenőrzéssel, Linuxon és macOS-en a letöltési oldalt nyitja meg
