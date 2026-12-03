@@ -17,10 +17,13 @@
                 <MenuItem Header="{DynamicResource Tb_ImportFile}" Click="ImportFile_Click"/>
                 <MenuItem Header="{DynamicResource Tb_Export}" Click="Export_Click"/>
                 <Separator/>
+                <MenuItem Header="{DynamicResource Mn_AiLogOpen}" Click="AiLogOpen_Click"/>
+                <Separator/>
                 <MenuItem Header="{DynamicResource Mn_Exit}" Click="Exit_Click"/>
             </MenuItem>
             <MenuItem x:Name="MiTerminal" Header="{DynamicResource Mn_Terminal}">
                 <MenuItem x:Name="MiFiles" Header="{DynamicResource Tb_Files}" Click="Files_Click"/>
+                <MenuItem x:Name="MiAi" Header="{DynamicResource Mn_Ai}" Click="Ai_Click"/>
                 <MenuItem x:Name="MiBroadcast" Header="{DynamicResource Mn_Broadcast}" ToggleType="CheckBox" Click="MiBroadcast_Click"/>
                 <MenuItem x:Name="MiSearch" Header="{DynamicResource Menu_Search}" Click="MiSearch_Click"/>
                 <MenuItem x:Name="MiLog" Header="{DynamicResource Menu_Log}" ToggleType="CheckBox" Click="MiLog_Click"/>
@@ -44,6 +47,7 @@
                 <MenuItem Header="{DynamicResource Tb_KnownHosts}" Click="KnownHosts_Click"/>
                 <MenuItem Header="{DynamicResource Kh_Import}" Click="KnownHostsImport_Click"/>
                 <MenuItem x:Name="MiAutoKeys" Header="{DynamicResource Mn_AutoKeys}" ToggleType="CheckBox" Click="MiAutoKeys_Click"/>
+                <MenuItem Header="{DynamicResource Mn_AiSettings}" Click="AiSettings_Click"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource Tb_DataFolder}" Click="OpenDataFolder_Click"/>
                 <MenuItem Header="{DynamicResource Menu_LogFolder}" Click="OpenLogFolder_Click"/>

@@ -27,6 +27,13 @@ public sealed class App : Application
         };
         TaskScheduler.UnobservedTaskException += (_, e) => { Log(e.Exception); e.SetObserved(); };
 
+        // Dialogs follow the look of the chosen layout (colors, rounded controls), like the main window.
+        Window.WindowOpenedEvent.AddClassHandler<Window>((w, _) =>
+        {
+            if (w is Views.MainWindow) return;
+            Views.Layouts.MainLayout.Current?.StyleDialog(w);
+        });
+
         // Linux: many window managers draw no shadow or border, so a dialog melts into the dark main
         // window behind it. Every dialog gets a thin frame there (the main window does not need one).
         if (OperatingSystem.IsLinux())

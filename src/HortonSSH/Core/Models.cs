@@ -1,5 +1,6 @@
 using System.IO.Ports;
 using System.Text.Json.Serialization;
+using HortonSSH.Services;
 namespace HortonSSH.Models;
 
 public enum ConnProtocol
@@ -95,6 +96,15 @@ public sealed class SessionEntry
 
     /// <summary>No key file: try the keys of the SSH agent (OpenSSH agent / Pageant) before the password.</summary>
     public bool UseAgent { get; set; } = true;
+
+    /// <summary>The AI assistant may not be used in tabs of this connection (e.g. sensitive servers).</summary>
+    public bool AiDisabled { get; set; }
+
+    /// <summary>
+    /// Old device (switch, router, old server): also allow the weakest SSH algorithms
+    /// (diffie-hellman-group1-sha1, 3des-cbc). Off: those are not offered.
+    /// </summary>
+    public bool LegacyAlgorithms { get; set; }
 
     /// <summary>Keepalive interval in seconds, 0 = off.</summary>
     public int KeepAliveSeconds { get; set; } = 30;
@@ -226,6 +236,8 @@ public sealed class AppSettings
     public bool SftpAutoRefresh { get; set; } = true;
     /// <summary>Keyboard shortcuts changed by the user: command id -> "Ctrl+Shift+S" ("" = none). See Keymap.</summary>
     public Dictionary<string, string> KeyBindings { get; set; } = new();
+    /// <summary>AI assistant (off by default). See Services.Ai.</summary>
+    public AiSettings Ai { get; set; } = new();
     /// <summary>Folder of the session logs. Empty = Documents\\HortonSSH\\Logs.</summary>
     public string LogFolder { get; set; } = "";
     /// <summary>Command panel shows only the commands meant for the active tab's session.</summary>

@@ -394,6 +394,124 @@
     <sys:String x:Key="Km_Conflict" xml:space="preserve">Ugyanaz a kombináció több parancsnál is szerepel: {0}. Mentés előtt javítsd.</sys:String>
     <sys:String x:Key="Km_FixedTitle" xml:space="preserve">Fix billentyűk</sys:String>
     <sys:String x:Key="Km_Fixed" xml:space="preserve">Ctrl+PageDown / Ctrl+PageUp – következő / előző fül&#x0a;Ctrl+Shift+1…9 – ugrás az adott fülre&#x0a;Shift+Insert – beillesztés&#x0a;Ctrl + egérgörgő – betűméret&#x0a;Kijelölés = másolás, jobb klikk = beillesztés&#x0a;&#x0a;A sima Ctrl+W, Ctrl+T stb. a terminálé marad (például a bashben Ctrl+W = előző szó törlése).</sys:String>
+    <sys:String x:Key="Mn_Ai" xml:space="preserve">AI-segéd</sys:String>
+    <sys:String x:Key="Mn_AiSettings" xml:space="preserve">AI-segéd beállításai…</sys:String>
+    <sys:String x:Key="Km_ai" xml:space="preserve">AI-segéd panel</sys:String>
+    <sys:String x:Key="Ai_Title" xml:space="preserve">AI-segéd</sys:String>
+    <sys:String x:Key="Ai_SettingsTitle" xml:space="preserve">AI-segéd beállításai</sys:String>
+    <sys:String x:Key="Ai_NoTab" xml:space="preserve">Előbb nyiss meg egy kapcsolatot: az AI-segéd az aktív fül mellett nyílik meg.</sys:String>
+    <sys:String x:Key="Session_AiOff" xml:space="preserve">AI-segéd tiltása ennél a kapcsolatnál</sys:String>
+    <sys:String x:Key="Session_AiOffTip" xml:space="preserve">Érzékeny szervereknél: ennek a kapcsolatnak a füleiről semmi nem mehet az AI-nak.</sys:String>
+    <sys:String x:Key="Ai_Close" xml:space="preserve">Bezárás</sys:String>
+    <sys:String x:Key="Ai_Clear" xml:space="preserve">Beszélgetés törlése</sys:String>
+    <sys:String x:Key="Ai_Settings" xml:space="preserve">Beállítások</sys:String>
+    <sys:String x:Key="Ai_SendSystem" xml:space="preserve">Rendszertípus küldése (OS + shell)</sys:String>
+    <sys:String x:Key="Ai_SendSystemTip" xml:space="preserve">Ha be van kapcsolva, az AI megkapja a távoli rendszer típusát (pl. „Ubuntu 24.04, bash”) – IP-cím és gépnév nélkül. Az előnézetben látszik.</sys:String>
+    <sys:String x:Key="Ai_ActExplain" xml:space="preserve">Kijelölés magyarázata</sys:String>
+    <sys:String x:Key="Ai_ActExplainCmd" xml:space="preserve">Parancs magyarázata</sys:String>
+    <sys:String x:Key="Ai_ActCommand" xml:space="preserve">Parancsot kérek</sys:String>
+    <sys:String x:Key="Ai_InputHint" xml:space="preserve">Kérdés, vagy írd le, mit szeretnél (Enter = küldés, Shift+Enter = új sor)</sys:String>
+    <sys:String x:Key="Ai_Send" xml:space="preserve">Küldés</sys:String>
+    <sys:String x:Key="Ai_Stop" xml:space="preserve">Leállítás</sys:String>
+    <sys:String x:Key="Ai_NeverRuns" xml:space="preserve">Az AI semmit nem futtat: a javaslatot te írod be és indítod.</sys:String>
+    <sys:String x:Key="Ai_PreviewTitle" xml:space="preserve">Ez megy ki az AI-nak (szerkesztheted):</sys:String>
+    <sys:String x:Key="Ai_PreviewSend" xml:space="preserve">Elküldöm</sys:String>
+    <sys:String x:Key="Ai_PreviewTo" xml:space="preserve">Címzett: {0}</sys:String>
+    <sys:String x:Key="Ai_PreviewSystem" xml:space="preserve">Rendszer: {0}</sys:String>
+    <sys:String x:Key="Ai_PreviewNoSystem" xml:space="preserve">Rendszer: nem sikerült megállapítani (nem megy ki)</sys:String>
+    <sys:String x:Key="Ai_PreviewMasked" xml:space="preserve">Maszkolva eddig: {0} elem ([SECRET-…], [USER-…], [EMAIL-…], [IP-…], [HOST-…])</sys:String>
+    <sys:String x:Key="Ai_PreviewHistory" xml:space="preserve">Az előző {0} kérdés-válasz is megy (ugyanebben a beszélgetésben).</sys:String>
+    <sys:String x:Key="Ai_SessionOff" xml:space="preserve">Ennél a kapcsolatnál az AI-segéd tiltva van (Kapcsolat szerkesztése).</sys:String>
+    <sys:String x:Key="Ai_Off" xml:space="preserve">Az AI-segéd ki van kapcsolva. Bekapcsolás: Eszközök → AI-segéd beállításai.</sys:String>
+    <sys:String x:Key="Ai_NotSet" xml:space="preserve">Az AI-segéd nincs még beállítva (szolgáltató, modell, API-kulcs).</sys:String>
+    <sys:String x:Key="Ai_OpenSettings" xml:space="preserve">Beállítások…</sys:String>
+    <sys:String x:Key="Ai_NoSelection" xml:space="preserve">Jelölj ki szöveget a terminálban (pl. egy hibaüzenetet), aztán kattints újra.</sys:String>
+    <sys:String x:Key="Ai_NoSelectionCmd" xml:space="preserve">Jelölj ki egy parancsot a terminálban, vagy írd be a lenti mezőbe, aztán kattints újra.</sys:String>
+    <sys:String x:Key="Ai_CommandHint" xml:space="preserve">Írd be a lenti mezőbe, mit szeretnél elérni (pl. „melyik folyamat eszi a memóriát?”), aztán kattints újra.</sys:String>
+    <sys:String x:Key="Ai_P_Explain" xml:space="preserve">Magyarázd el ezt a terminál-kimenetet: mit jelent, mi lehet a gond, és mit érdemes megnézni?</sys:String>
+    <sys:String x:Key="Ai_P_ExplainCmd" xml:space="preserve">Magyarázd el ezt a parancsot: mit csinál pontosan, és veszélyes-e?</sys:String>
+    <sys:String x:Key="Ai_P_Command" xml:space="preserve">Milyen paranccsal tudom ezt megcsinálni?</sys:String>
+    <sys:String x:Key="Ai_Stopped" xml:space="preserve">(leállítva)</sys:String>
+    <sys:String x:Key="Ai_Insert" xml:space="preserve">Beírás a terminálba</sys:String>
+    <sys:String x:Key="Ai_InsertTip" xml:space="preserve">Beírja a parancsot a promptba Enter nélkül – elolvasod, és te indítod.</sys:String>
+    <sys:String x:Key="Ai_Copy" xml:space="preserve">Másolás</sys:String>
+    <sys:String x:Key="Ai_Enable" xml:space="preserve">AI-segéd bekapcsolása</sys:String>
+    <sys:String x:Key="Ai_TermsNeeded" xml:space="preserve">Az AI-segéd használata előtt el kell fogadni a felelősségi nyilatkozatot: Eszközök → AI-segéd beállításai (kapcsold ki, majd be).</sys:String>
+    <sys:String x:Key="Ai_TermsOk" xml:space="preserve">Bekapcsolom</sys:String>
+    <sys:String x:Key="Ai_TermsAccept" xml:space="preserve">Elolvastam, megértettem, és saját felelősségemre bekapcsolom.</sys:String>
+    <sys:String x:Key="Ai_Terms" xml:space="preserve">Az AI-segéd választható funkció. A Horton SSH alapból semmit nem küld semmilyen AI-szolgáltatásnak, és ezt a funkciót nem kötelező bekapcsolni.&#x0a;&#x0a;Ha bekapcsolod:&#x0a;&#x0a;• A kijelölt szöveg és a kérdéseid az általad választott AI-szolgáltatóhoz kerülnek (pl. Anthropic, OpenAI vagy egy helyi modell), annak a szolgáltatónak a feltételei szerint.&#x0a;&#x0a;• Csak saját felelősségedre, és csak a munkahelyed, illetve az ügyfeleid által elfogadott szabályzatok szerint (adatvédelem, titoktartás, GDPR, belső IT-szabályzat) használd. Te döntöd el, milyen adat mehet ki. A maszkolás segít, de nem talál meg mindent – küldés előtt mindig nézd át az előnézetet.&#x0a;&#x0a;• Az AI tévedhet, hiányos vagy veszélyes választ is adhat. A Horton SSH a javasolt parancsokat soha nem futtatja: ha te beírod és elindítod, azért te felelsz. Futtatás előtt mindig értsd meg, mit csinál a parancs.&#x0a;&#x0a;• A Horton SSH ingyenes, nyílt forráskódú program, mindenféle garancia nélkül (MIT-licenc). A szerzők nem vállalnak felelősséget a szolgáltatónak elküldött adatokért, az AI válaszaiért, sem a válaszok alapján végzett műveletek következményeiért.</sys:String>
+    <sys:String x:Key="Ai_TermsTitle" xml:space="preserve">Fontos – kérlek, olvasd el, mielőtt bekapcsolod</sys:String>
+    <sys:String x:Key="Ai_About" xml:space="preserve">Választható funkció, saját felelősségre. Az AI-segéd magyaráz és parancsot javasol, de soha nem futtat semmit. Csak az megy ki, amit kijelölsz vagy beírsz, küldés előtt maszkolva és előnézetben megmutatva.</sys:String>
+    <sys:String x:Key="Ai_Provider" xml:space="preserve">Szolgáltató</sys:String>
+    <sys:String x:Key="Ai_ProvClaude" xml:space="preserve">Claude (Anthropic API)</sys:String>
+    <sys:String x:Key="Ai_ProvOpenAi" xml:space="preserve">OpenAI-kompatibilis (OpenAI, Ollama, LM Studio…)</sys:String>
+    <sys:String x:Key="Ai_Url" xml:space="preserve">Cím (üresen hagyva az alapértelmezett)</sys:String>
+    <sys:String x:Key="Ai_HttpWarn" xml:space="preserve">Figyelem: sima http-n titkosítás nélkül mennek az adatok. API-kulcsot ilyenkor csak a saját gép vagy belső hálózat felé küld a program, külső cím felé nem.</sys:String>
+    <sys:String x:Key="Ai_Model" xml:space="preserve">Modell</sys:String>
+    <sys:String x:Key="Ai_ModelHint" xml:space="preserve">pl. gpt-4.1, llama3.1 – vagy kérd le a listát</sys:String>
+    <sys:String x:Key="Ai_FetchModels" xml:space="preserve">Lista lekérése</sys:String>
+    <sys:String x:Key="Ai_Fetching" xml:space="preserve">Modellek lekérése…</sys:String>
+    <sys:String x:Key="Ai_ModelsFound" xml:space="preserve">{0} modell található – válassz a listából.</sys:String>
+    <sys:String x:Key="Ai_Key" xml:space="preserve">API-kulcs</sys:String>
+    <sys:String x:Key="Ai_KeyPhClaude" xml:space="preserve">sk-ant-… (Claude Console → API Keys)</sys:String>
+    <sys:String x:Key="Ai_KeyPhOpenAi" xml:space="preserve">helyi modellhez nem kell</sys:String>
+    <sys:String x:Key="Ai_KeySavedPh" xml:space="preserve">(mentve – új kulcshoz írd be ide)</sys:String>
+    <sys:String x:Key="Ai_KeySaved" xml:space="preserve">A kulcs el van mentve: {0}.</sys:String>
+    <sys:String x:Key="Ai_KeyNeeded" xml:space="preserve">Claude-hoz API-kulcs kell (Claude Console). Használat alapján fizetős, a Claude-előfizetés nem fedezi.</sys:String>
+    <sys:String x:Key="Ai_KeyOptional" xml:space="preserve">Kulcs nélkül is mehet (helyi modell); az OpenAI-hoz kell.</sys:String>
+    <sys:String x:Key="Ai_KeyForget" xml:space="preserve">Kulcs törlése</sys:String>
+    <sys:String x:Key="Ai_KeyNoStore" xml:space="preserve">A kulcsot nem sikerült a jelszótárolóba menteni, ezért nem mentettem el (szövegként soha nem tároljuk).</sys:String>
+    <sys:String x:Key="Ai_Masking" xml:space="preserve">Maszkolás küldés előtt</sys:String>
+    <sys:String x:Key="Ai_MaskSecrets" xml:space="preserve">Jelszavak, kulcsok, tokenek → [SECRET-1]</sys:String>
+    <sys:String x:Key="Ai_MaskUsers" xml:space="preserve">Felhasználónevek és e-mailek → [USER-1], [EMAIL-1]</sys:String>
+    <sys:String x:Key="Ai_MaskHosts" xml:space="preserve">Gép- és domainnevek (a kapcsolat gépe, a promptban látszó név, pl. szerver.ceg.local) → [HOST-1]</sys:String>
+    <sys:String x:Key="Ai_MaskIps" xml:space="preserve">IP-címek (IPv4, IPv6) → [IP-1]</sys:String>
+    <sys:String x:Key="Ai_MaskNote" xml:space="preserve">A felhasználóneveket, IP-címeket és gépneveket a válaszban visszaírja a valódira (így a javasolt parancs használható), a titkokat soha. Amit a maszkolás nem talál meg, azt az előnézetben kézzel is kitörölheted.</sys:String>
+    <sys:String x:Key="Ai_Test" xml:space="preserve">Kapcsolat tesztelése</sys:String>
+    <sys:String x:Key="Ai_Testing" xml:space="preserve">Teszt…</sys:String>
+    <sys:String x:Key="Ai_TestQuestion" xml:space="preserve">Ez egy kapcsolatteszt a Horton SSH-ból. Válaszolj egy rövid mondattal.</sys:String>
+    <sys:String x:Key="Ai_TestOk" xml:space="preserve">Működik. Válasz: {0}</sys:String>
+    <sys:String x:Key="Ai_ErrUrl" xml:space="preserve">Hibás cím.</sys:String>
+    <sys:String x:Key="Ai_ErrConnect" xml:space="preserve">Nem sikerült elérni: {0} ({1})</sys:String>
+    <sys:String x:Key="Ai_ErrKey" xml:space="preserve">A szolgáltató elutasította a kulcsot (hibás vagy nincs jogosultság): {0}</sys:String>
+    <sys:String x:Key="Ai_ErrNotFound" xml:space="preserve">Nem található (rossz cím vagy modellnév?): {0}</sys:String>
+    <sys:String x:Key="Ai_ErrLimit" xml:space="preserve">Túl sok kérés vagy elfogyott a keret: {0}</sys:String>
+    <sys:String x:Key="Ai_ErrStatus" xml:space="preserve">Hiba ({0}): {1}</sys:String>
+    <sys:String x:Key="Ai_ErrAnswer" xml:space="preserve">Érthetetlen válasz jött a szolgáltatótól.</sys:String>
+    <sys:String x:Key="Ai_ErrGeneric" xml:space="preserve">Hiba: {0}</sys:String>
+    <sys:String x:Key="Conn_TryLegacy" xml:space="preserve">(Ha ez egy régi eszköz: Kapcsolat szerkesztése → „Régi eszköz”.)</sys:String>
+    <sys:String x:Key="Session_LegacyTip" xml:space="preserve">Csak nagyon régi switchhez, routerhez, szerverhez: a program alapból nem ajánlja fel a legrégebbi, gyenge algoritmusokat (diffie-hellman-group1-sha1, 3des-cbc). Ha a kapcsolódás emiatt nem megy, kapcsold be ennél a kapcsolatnál.</sys:String>
+    <sys:String x:Key="Session_Legacy" xml:space="preserve">Régi eszköz (gyenge SSH-algoritmusok engedése)</sys:String>
+    <sys:String x:Key="Bk_RiskyQ" xml:space="preserve">A mentésben ezeknél a kapcsolatoknál olyan indító parancs vagy tunnel van, ami most nincs használatban. Az indító parancs minden belépéskor lefut, a tunnelek csatlakozáskor elindulnak:&#x0a;&#x0a;{0}&#x0a;&#x0a;Csak akkor állítsd vissza, ha a mentés tőled származik, és ezeket ismered. Folytatod?</sys:String>
+    <sys:String x:Key="Ai_ErrRedirect" xml:space="preserve">A szolgáltató másik címre irányított át. Biztonsági okból nem követem (a kulcs nem mehet más címre) – ellenőrizd a beállított címet.</sys:String>
+    <sys:String x:Key="Ai_ErrTooLong" xml:space="preserve">A válasz túl hosszú lett, leállítottam (hibás vagy nem megbízható szolgáltató?).</sys:String>
+    <sys:String x:Key="Ai_ErrHttpKey" xml:space="preserve">A kulcsot nem küldöm el titkosítatlan http-n külső címre. Használj https-t, vagy helyi / belső hálózati címet.</sys:String>
+    <sys:String x:Key="Ai_InsertBc" xml:space="preserve">A több fülre gépelés be van kapcsolva: a parancs az összes bejelölt fülre beíródik (Enter nélkül).&#x0a;&#x0a;{0}&#x0a;&#x0a;Beírjam?</sys:String>
+    <sys:String x:Key="Link_Open" xml:space="preserve">A szerver kimenetében lévő linkre kattintottál:&#x0a;&#x0a;{0}&#x0a;&#x0a;Cím: {1}&#x0a;&#x0a;A linket a szerver adta, nem biztos, hogy oda visz, ahova a szöveg mutatja. Megnyitod a böngészőben?</sys:String>
+    <sys:String x:Key="Link_Title" xml:space="preserve">Link megnyitása</sys:String>
+    <sys:String x:Key="Paste_StrippedNote" xml:space="preserve">Figyelem: a szövegben rejtett vezérlőkarakterek voltak (pl. ESC), ezeket kiszűrtem.</sys:String>
+    <sys:String x:Key="Paste_Stripped" xml:space="preserve">A szöveg rejtett vezérlőkaraktereket tartalmazott (pl. ESC). Ezeket kiszűrtem, mert vissza lehet élni velük (egy beillesztésből parancsot futtathatnak).&#x0a;&#x0a;Ez kerülne be:&#x0a;{0}&#x0a;&#x0a;Beírjam?</sys:String>
+    <sys:String x:Key="Mn_AiLogOpen" xml:space="preserve">Mentett AI-beszélgetés megnyitása…</sys:String>
+    <sys:String x:Key="Ai_SaveLog" xml:space="preserve">Beszélgetés mentése (jelszóval titkosítva)</sys:String>
+    <sys:String x:Key="Ai_NothingToSave" xml:space="preserve">Még nincs mit menteni: ebben a beszélgetésben nem ment ki kérdés.</sys:String>
+    <sys:String x:Key="Ai_LogSavedNote" xml:space="preserve">A beszélgetés elmentve (titkosítva).</sys:String>
+    <sys:String x:Key="AiLog_FileType" xml:space="preserve">Horton SSH AI-beszélgetés</sys:String>
+    <sys:String x:Key="AiLog_SaveTitle" xml:space="preserve">AI-beszélgetés mentése</sys:String>
+    <sys:String x:Key="AiLog_Pw" xml:space="preserve">Adj meg egy jelszót a beszélgetéshez (legalább 8 karakter).&#x0a;&#x0a;Csak ezzel a jelszóval lehet majd megnyitni – ha elfelejted, a fájl nem nyitható meg.</sys:String>
+    <sys:String x:Key="AiLog_Saved" xml:space="preserve">Elmentve, titkosítva:&#x0a;{0}&#x0a;&#x0a;Visszanézés: Kapcsolat → Mentett AI-beszélgetés megnyitása…</sys:String>
+    <sys:String x:Key="AiLog_OpenTitle" xml:space="preserve">Mentett AI-beszélgetés megnyitása</sys:String>
+    <sys:String x:Key="AiLog_PwOpen" xml:space="preserve">A beszélgetés jelszava:</sys:String>
+    <sys:String x:Key="AiLog_NotOurs" xml:space="preserve">Ez nem Horton SSH AI-beszélgetés fájl.</sys:String>
+    <sys:String x:Key="AiLog_BadPw" xml:space="preserve">Hibás jelszó, vagy a fájl megváltozott a mentés óta (ilyenkor nem nyílik meg).</sys:String>
+    <sys:String x:Key="AiLog_ViewTitle" xml:space="preserve">AI-beszélgetés – {0}</sys:String>
+    <sys:String x:Key="AiLog_Head" xml:space="preserve">Kapcsolat: {0}&#x0a;AI: {1}&#x0a;Mentve: {2}  ·  {3}</sys:String>
+    <sys:String x:Key="AiLog_ReadOnly" xml:space="preserve">Csak olvasható. Pontosan az látszik, ami kiment az AI-nak (maszkolva), és amit válaszolt.</sys:String>
+    <sys:String x:Key="AiLog_K_question" xml:space="preserve">kérdés (kiment)</sys:String>
+    <sys:String x:Key="AiLog_K_answer" xml:space="preserve">válasz</sys:String>
+    <sys:String x:Key="AiLog_K_stopped" xml:space="preserve">válasz (leállítva)</sys:String>
+    <sys:String x:Key="AiLog_K_error" xml:space="preserve">hiba</sys:String>
+    <sys:String x:Key="AiLog_K_insert" xml:space="preserve">beírva a terminálba (Enter nélkül)</sys:String>
+    <sys:String x:Key="AiLog_K_copy" xml:space="preserve">vágólapra másolva</sys:String>
     <sys:String x:Key="Shortcuts_Text" xml:space="preserve">Fülek&#x0a;  Ctrl+Tab / Ctrl+Shift+Tab – következő / előző fül (Ctrl+PageDown / PageUp is)&#x0a;  Ctrl+Shift+1…9 – ugrás az adott fülre&#x0a;  Ctrl+Shift+W – fül bezárása&#x0a;  Ctrl+Shift+PageUp / PageDown – fül mozgatása balra / jobbra (vagy húzd a fület)&#x0a;  Ctrl+Shift+D – új fül ugyanahhoz a géphez&#x0a;  Ctrl+Shift+S – osztás jobbra (Ctrl+Shift+W az aktív felét zárja)&#x0a;  Ctrl+Shift+R – újracsatlakozás&#x0a;&#x0a;Kapcsolatok&#x0a;  Ctrl+Shift+T – gyors csatlakozás&#x0a;  Ctrl+Shift+N – új kapcsolat&#x0a;&#x0a;Terminál&#x0a;  Ctrl+Shift+F – keresés&#x0a;  Ctrl+Shift+B – több fülre gépelés be/ki&#x0a;  Ctrl+Shift+E – fájlpanel (SFTP)&#x0a;  Ctrl+Shift+C / Ctrl+Shift+V – másolás / beillesztés (kijelölés = másolás, jobb klikk = beillesztés)&#x0a;  Ctrl + egérgörgő – betűméret&#x0a;&#x0a;A sima Ctrl+W, Ctrl+T stb. a terminálé marad (például a bashben Ctrl+W = előző szó törlése).</sys:String>
     <sys:String x:Key="Tab_Rename" xml:space="preserve">Fül átnevezése</sys:String>
     <sys:String x:Key="Tab_RenamePrompt" xml:space="preserve">A fül új neve (csak ezen a fülön; üresen hagyva a kapcsolat neve):</sys:String>

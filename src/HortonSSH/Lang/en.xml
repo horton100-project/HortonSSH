@@ -394,6 +394,124 @@
     <sys:String x:Key="Km_Conflict" xml:space="preserve">The same combination is used by more than one command: {0}. Fix it before saving.</sys:String>
     <sys:String x:Key="Km_FixedTitle" xml:space="preserve">Fixed keys</sys:String>
     <sys:String x:Key="Km_Fixed" xml:space="preserve">Ctrl+PageDown / Ctrl+PageUp – next / previous tab&#x0a;Ctrl+Shift+1…9 – go to that tab&#x0a;Shift+Insert – paste&#x0a;Ctrl + mouse wheel – font size&#x0a;Select = copy, right click = paste&#x0a;&#x0a;Plain Ctrl+W, Ctrl+T etc. stay with the terminal (in bash Ctrl+W deletes the previous word).</sys:String>
+    <sys:String x:Key="Mn_Ai" xml:space="preserve">AI assistant</sys:String>
+    <sys:String x:Key="Mn_AiSettings" xml:space="preserve">AI assistant settings…</sys:String>
+    <sys:String x:Key="Km_ai" xml:space="preserve">AI assistant panel</sys:String>
+    <sys:String x:Key="Ai_Title" xml:space="preserve">AI assistant</sys:String>
+    <sys:String x:Key="Ai_SettingsTitle" xml:space="preserve">AI assistant settings</sys:String>
+    <sys:String x:Key="Ai_NoTab" xml:space="preserve">Open a connection first: the AI assistant opens next to the active tab.</sys:String>
+    <sys:String x:Key="Session_AiOff" xml:space="preserve">Block the AI assistant for this connection</sys:String>
+    <sys:String x:Key="Session_AiOffTip" xml:space="preserve">For sensitive servers: nothing from the tabs of this connection may go to the AI.</sys:String>
+    <sys:String x:Key="Ai_Close" xml:space="preserve">Close</sys:String>
+    <sys:String x:Key="Ai_Clear" xml:space="preserve">Clear conversation</sys:String>
+    <sys:String x:Key="Ai_Settings" xml:space="preserve">Settings</sys:String>
+    <sys:String x:Key="Ai_SendSystem" xml:space="preserve">Send system type (OS + shell)</sys:String>
+    <sys:String x:Key="Ai_SendSystemTip" xml:space="preserve">When on, the AI gets the remote system type (e.g. "Ubuntu 24.04, bash") – no IP address or host name. Shown in the preview.</sys:String>
+    <sys:String x:Key="Ai_ActExplain" xml:space="preserve">Explain selection</sys:String>
+    <sys:String x:Key="Ai_ActExplainCmd" xml:space="preserve">Explain command</sys:String>
+    <sys:String x:Key="Ai_ActCommand" xml:space="preserve">Suggest a command</sys:String>
+    <sys:String x:Key="Ai_InputHint" xml:space="preserve">Ask, or describe what you want (Enter = send, Shift+Enter = new line)</sys:String>
+    <sys:String x:Key="Ai_Send" xml:space="preserve">Send</sys:String>
+    <sys:String x:Key="Ai_Stop" xml:space="preserve">Stop</sys:String>
+    <sys:String x:Key="Ai_NeverRuns" xml:space="preserve">The AI never runs anything: you type in and start what it suggests.</sys:String>
+    <sys:String x:Key="Ai_PreviewTitle" xml:space="preserve">This goes to the AI (you can edit it):</sys:String>
+    <sys:String x:Key="Ai_PreviewSend" xml:space="preserve">Send it</sys:String>
+    <sys:String x:Key="Ai_PreviewTo" xml:space="preserve">To: {0}</sys:String>
+    <sys:String x:Key="Ai_PreviewSystem" xml:space="preserve">System: {0}</sys:String>
+    <sys:String x:Key="Ai_PreviewNoSystem" xml:space="preserve">System: could not be told (not sent)</sys:String>
+    <sys:String x:Key="Ai_PreviewMasked" xml:space="preserve">Masked so far: {0} item(s) ([SECRET-…], [USER-…], [EMAIL-…], [IP-…], [HOST-…])</sys:String>
+    <sys:String x:Key="Ai_PreviewHistory" xml:space="preserve">The previous {0} question(s) and answer(s) go too (same conversation).</sys:String>
+    <sys:String x:Key="Ai_SessionOff" xml:space="preserve">The AI assistant is blocked for this connection (Edit connection).</sys:String>
+    <sys:String x:Key="Ai_Off" xml:space="preserve">The AI assistant is off. Turn it on: Tools → AI assistant settings.</sys:String>
+    <sys:String x:Key="Ai_NotSet" xml:space="preserve">The AI assistant is not set up yet (service, model, API key).</sys:String>
+    <sys:String x:Key="Ai_OpenSettings" xml:space="preserve">Settings…</sys:String>
+    <sys:String x:Key="Ai_NoSelection" xml:space="preserve">Select some text in the terminal (e.g. an error message), then click again.</sys:String>
+    <sys:String x:Key="Ai_NoSelectionCmd" xml:space="preserve">Select a command in the terminal, or type it in the box below, then click again.</sys:String>
+    <sys:String x:Key="Ai_CommandHint" xml:space="preserve">Type what you want to do in the box below (e.g. "which process eats the memory?"), then click again.</sys:String>
+    <sys:String x:Key="Ai_P_Explain" xml:space="preserve">Explain this terminal output: what does it mean, what may be wrong, and what should I check?</sys:String>
+    <sys:String x:Key="Ai_P_ExplainCmd" xml:space="preserve">Explain this command: what exactly does it do, and is it dangerous?</sys:String>
+    <sys:String x:Key="Ai_P_Command" xml:space="preserve">Which command does this?</sys:String>
+    <sys:String x:Key="Ai_Stopped" xml:space="preserve">(stopped)</sys:String>
+    <sys:String x:Key="Ai_Insert" xml:space="preserve">Type into terminal</sys:String>
+    <sys:String x:Key="Ai_InsertTip" xml:space="preserve">Types the command at the prompt without Enter – read it, then run it yourself.</sys:String>
+    <sys:String x:Key="Ai_Copy" xml:space="preserve">Copy</sys:String>
+    <sys:String x:Key="Ai_Enable" xml:space="preserve">Turn on the AI assistant</sys:String>
+    <sys:String x:Key="Ai_TermsNeeded" xml:space="preserve">Before using the AI assistant, the responsibility notice must be accepted: Tools → AI assistant settings (turn it off and on again).</sys:String>
+    <sys:String x:Key="Ai_TermsOk" xml:space="preserve">Turn it on</sys:String>
+    <sys:String x:Key="Ai_TermsAccept" xml:space="preserve">I have read and understood this, and I turn it on at my own responsibility.</sys:String>
+    <sys:String x:Key="Ai_Terms" xml:space="preserve">The AI assistant is optional. By default Horton SSH sends nothing to any AI service, and you do not have to turn this feature on.&#x0a;&#x0a;If you turn it on:&#x0a;&#x0a;• The selected text and your questions go to the AI service you choose (e.g. Anthropic, OpenAI or a local model), under that service's terms.&#x0a;&#x0a;• Use it only at your own responsibility, and only as the policies accepted by your workplace and your customers allow (data protection, confidentiality, GDPR, internal IT policy). You decide what data may go out. Masking helps but does not find everything – always check the preview before sending.&#x0a;&#x0a;• The AI can be wrong, incomplete or even dangerous. Horton SSH never runs suggested commands: if you type one in and start it, that is your responsibility. Always understand what a command does before running it.&#x0a;&#x0a;• Horton SSH is free, open-source software without any warranty (MIT license). The authors take no responsibility for data sent to the service, for the AI's answers, or for the results of anything done based on them.</sys:String>
+    <sys:String x:Key="Ai_TermsTitle" xml:space="preserve">Important – please read before turning it on</sys:String>
+    <sys:String x:Key="Ai_About" xml:space="preserve">Optional, at your own responsibility. The AI assistant explains and suggests commands, but never runs anything. Only what you select or type is sent, masked and shown in a preview first.</sys:String>
+    <sys:String x:Key="Ai_Provider" xml:space="preserve">Service</sys:String>
+    <sys:String x:Key="Ai_ProvClaude" xml:space="preserve">Claude (Anthropic API)</sys:String>
+    <sys:String x:Key="Ai_ProvOpenAi" xml:space="preserve">OpenAI-compatible (OpenAI, Ollama, LM Studio…)</sys:String>
+    <sys:String x:Key="Ai_Url" xml:space="preserve">Address (empty = default)</sys:String>
+    <sys:String x:Key="Ai_HttpWarn" xml:space="preserve">Warning: over plain http the data goes unencrypted. An API key is then only sent to this computer or an internal network, never to an outside address.</sys:String>
+    <sys:String x:Key="Ai_Model" xml:space="preserve">Model</sys:String>
+    <sys:String x:Key="Ai_ModelHint" xml:space="preserve">e.g. gpt-4.1, llama3.1 – or fetch the list</sys:String>
+    <sys:String x:Key="Ai_FetchModels" xml:space="preserve">Fetch list</sys:String>
+    <sys:String x:Key="Ai_Fetching" xml:space="preserve">Fetching models…</sys:String>
+    <sys:String x:Key="Ai_ModelsFound" xml:space="preserve">{0} model(s) found – pick one from the list.</sys:String>
+    <sys:String x:Key="Ai_Key" xml:space="preserve">API key</sys:String>
+    <sys:String x:Key="Ai_KeyPhClaude" xml:space="preserve">sk-ant-… (Claude Console → API Keys)</sys:String>
+    <sys:String x:Key="Ai_KeyPhOpenAi" xml:space="preserve">not needed for a local model</sys:String>
+    <sys:String x:Key="Ai_KeySavedPh" xml:space="preserve">(saved – type a new key here to replace it)</sys:String>
+    <sys:String x:Key="Ai_KeySaved" xml:space="preserve">The key is saved: {0}.</sys:String>
+    <sys:String x:Key="Ai_KeyNeeded" xml:space="preserve">Claude needs an API key (Claude Console). Billed by usage; a Claude subscription does not cover it.</sys:String>
+    <sys:String x:Key="Ai_KeyOptional" xml:space="preserve">Works without a key (local model); OpenAI needs one.</sys:String>
+    <sys:String x:Key="Ai_KeyForget" xml:space="preserve">Remove key</sys:String>
+    <sys:String x:Key="Ai_KeyNoStore" xml:space="preserve">The key could not be saved in the password store, so it was not saved (it is never kept as plain text).</sys:String>
+    <sys:String x:Key="Ai_Masking" xml:space="preserve">Masking before sending</sys:String>
+    <sys:String x:Key="Ai_MaskSecrets" xml:space="preserve">Passwords, keys, tokens → [SECRET-1]</sys:String>
+    <sys:String x:Key="Ai_MaskUsers" xml:space="preserve">User names and e-mails → [USER-1], [EMAIL-1]</sys:String>
+    <sys:String x:Key="Ai_MaskHosts" xml:space="preserve">Host and domain names (the connection's machine, the name in the prompt, e.g. server.corp.local) → [HOST-1]</sys:String>
+    <sys:String x:Key="Ai_MaskIps" xml:space="preserve">IP addresses (IPv4, IPv6) → [IP-1]</sys:String>
+    <sys:String x:Key="Ai_MaskNote" xml:space="preserve">User names, IP addresses and host names are put back into the answer (so the suggested command works), secrets never. What masking does not find you can delete by hand in the preview.</sys:String>
+    <sys:String x:Key="Ai_Test" xml:space="preserve">Test connection</sys:String>
+    <sys:String x:Key="Ai_Testing" xml:space="preserve">Testing…</sys:String>
+    <sys:String x:Key="Ai_TestQuestion" xml:space="preserve">This is a connection test from Horton SSH. Reply with one short sentence.</sys:String>
+    <sys:String x:Key="Ai_TestOk" xml:space="preserve">Works. Answer: {0}</sys:String>
+    <sys:String x:Key="Ai_ErrUrl" xml:space="preserve">Invalid address.</sys:String>
+    <sys:String x:Key="Ai_ErrConnect" xml:space="preserve">Could not reach {0} ({1})</sys:String>
+    <sys:String x:Key="Ai_ErrKey" xml:space="preserve">The service refused the key (wrong or no permission): {0}</sys:String>
+    <sys:String x:Key="Ai_ErrNotFound" xml:space="preserve">Not found (wrong address or model name?): {0}</sys:String>
+    <sys:String x:Key="Ai_ErrLimit" xml:space="preserve">Too many requests or out of credit: {0}</sys:String>
+    <sys:String x:Key="Ai_ErrStatus" xml:space="preserve">Error ({0}): {1}</sys:String>
+    <sys:String x:Key="Ai_ErrAnswer" xml:space="preserve">The service sent an answer that could not be read.</sys:String>
+    <sys:String x:Key="Ai_ErrGeneric" xml:space="preserve">Error: {0}</sys:String>
+    <sys:String x:Key="Conn_TryLegacy" xml:space="preserve">(If this is an old device: Edit connection → "Old device".)</sys:String>
+    <sys:String x:Key="Session_LegacyTip" xml:space="preserve">Only for very old switches, routers, servers: by default the oldest, weak algorithms (diffie-hellman-group1-sha1, 3des-cbc) are not offered. If connecting fails because of that, turn this on for this connection.</sys:String>
+    <sys:String x:Key="Session_Legacy" xml:space="preserve">Old device (allow weak SSH algorithms)</sys:String>
+    <sys:String x:Key="Bk_RiskyQ" xml:space="preserve">In the backup these connections have a startup command or tunnels that are not in use now. A startup command runs at every login, tunnels start when connecting:&#x0a;&#x0a;{0}&#x0a;&#x0a;Only restore if the backup is yours and you know these. Continue?</sys:String>
+    <sys:String x:Key="Ai_ErrRedirect" xml:space="preserve">The service redirected to another address. For safety this is not followed (the key may not go elsewhere) – check the address you set.</sys:String>
+    <sys:String x:Key="Ai_ErrTooLong" xml:space="preserve">The answer got too long and was stopped (broken or untrusted service?).</sys:String>
+    <sys:String x:Key="Ai_ErrHttpKey" xml:space="preserve">The key is not sent over unencrypted http to an outside address. Use https, or a local / internal network address.</sys:String>
+    <sys:String x:Key="Ai_InsertBc" xml:space="preserve">Typing into several tabs is on: the command goes into every marked tab (without Enter).&#x0a;&#x0a;{0}&#x0a;&#x0a;Type it in?</sys:String>
+    <sys:String x:Key="Link_Open" xml:space="preserve">You clicked a link in the server's output:&#x0a;&#x0a;{0}&#x0a;&#x0a;Host: {1}&#x0a;&#x0a;The link comes from the server; it may not go where its text says. Open it in the browser?</sys:String>
+    <sys:String x:Key="Link_Title" xml:space="preserve">Open link</sys:String>
+    <sys:String x:Key="Paste_StrippedNote" xml:space="preserve">Warning: the text contained hidden control characters (e.g. ESC); they were removed.</sys:String>
+    <sys:String x:Key="Paste_Stripped" xml:space="preserve">The text contained hidden control characters (e.g. ESC). They were removed, as they can be abused (a paste could run a command).&#x0a;&#x0a;This would go in:&#x0a;{0}&#x0a;&#x0a;Type it in?</sys:String>
+    <sys:String x:Key="Mn_AiLogOpen" xml:space="preserve">Open saved AI conversation…</sys:String>
+    <sys:String x:Key="Ai_SaveLog" xml:space="preserve">Save conversation (encrypted with a password)</sys:String>
+    <sys:String x:Key="Ai_NothingToSave" xml:space="preserve">Nothing to save yet: no question was sent in this conversation.</sys:String>
+    <sys:String x:Key="Ai_LogSavedNote" xml:space="preserve">Conversation saved (encrypted).</sys:String>
+    <sys:String x:Key="AiLog_FileType" xml:space="preserve">Horton SSH AI conversation</sys:String>
+    <sys:String x:Key="AiLog_SaveTitle" xml:space="preserve">Save AI conversation</sys:String>
+    <sys:String x:Key="AiLog_Pw" xml:space="preserve">Choose a password for the conversation (at least 8 characters).&#x0a;&#x0a;Only this password opens it – if you forget it, the file cannot be opened.</sys:String>
+    <sys:String x:Key="AiLog_Saved" xml:space="preserve">Saved, encrypted:&#x0a;{0}&#x0a;&#x0a;To look at it: Connection → Open saved AI conversation…</sys:String>
+    <sys:String x:Key="AiLog_OpenTitle" xml:space="preserve">Open saved AI conversation</sys:String>
+    <sys:String x:Key="AiLog_PwOpen" xml:space="preserve">Password of the conversation:</sys:String>
+    <sys:String x:Key="AiLog_NotOurs" xml:space="preserve">This is not a Horton SSH AI conversation file.</sys:String>
+    <sys:String x:Key="AiLog_BadPw" xml:space="preserve">Wrong password, or the file was changed since it was saved (then it does not open).</sys:String>
+    <sys:String x:Key="AiLog_ViewTitle" xml:space="preserve">AI conversation – {0}</sys:String>
+    <sys:String x:Key="AiLog_Head" xml:space="preserve">Connection: {0}&#x0a;AI: {1}&#x0a;Saved: {2}  ·  {3}</sys:String>
+    <sys:String x:Key="AiLog_ReadOnly" xml:space="preserve">Read-only. Shows exactly what went to the AI (masked) and what it answered.</sys:String>
+    <sys:String x:Key="AiLog_K_question" xml:space="preserve">question (sent)</sys:String>
+    <sys:String x:Key="AiLog_K_answer" xml:space="preserve">answer</sys:String>
+    <sys:String x:Key="AiLog_K_stopped" xml:space="preserve">answer (stopped)</sys:String>
+    <sys:String x:Key="AiLog_K_error" xml:space="preserve">error</sys:String>
+    <sys:String x:Key="AiLog_K_insert" xml:space="preserve">typed into the terminal (without Enter)</sys:String>
+    <sys:String x:Key="AiLog_K_copy" xml:space="preserve">copied to the clipboard</sys:String>
     <sys:String x:Key="Shortcuts_Text" xml:space="preserve">Tabs&#x0a;  Ctrl+Tab / Ctrl+Shift+Tab – next / previous tab (also Ctrl+PageDown / PageUp)&#x0a;  Ctrl+Shift+1…9 – go to that tab&#x0a;  Ctrl+Shift+W – close tab&#x0a;  Ctrl+Shift+PageUp / PageDown – move tab left / right (or drag the tab)&#x0a;  Ctrl+Shift+D – new tab for the same machine&#x0a;  Ctrl+Shift+S – split right (Ctrl+Shift+W closes the active half)&#x0a;  Ctrl+Shift+R – reconnect&#x0a;&#x0a;Sessions&#x0a;  Ctrl+Shift+T – quick connect&#x0a;  Ctrl+Shift+N – new session&#x0a;&#x0a;Terminal&#x0a;  Ctrl+Shift+F – search&#x0a;  Ctrl+Shift+B – type into several tabs on/off&#x0a;  Ctrl+Shift+E – file panel (SFTP)&#x0a;  Ctrl+Shift+C / Ctrl+Shift+V – copy / paste (selecting copies, right click pastes)&#x0a;  Ctrl + mouse wheel – font size&#x0a;&#x0a;Plain Ctrl+W, Ctrl+T etc. stay with the terminal (e.g. in bash Ctrl+W deletes the previous word).</sys:String>
     <sys:String x:Key="Tab_Rename" xml:space="preserve">Rename tab</sys:String>
     <sys:String x:Key="Tab_RenamePrompt" xml:space="preserve">New name of the tab (this tab only; empty = the session name):</sys:String>

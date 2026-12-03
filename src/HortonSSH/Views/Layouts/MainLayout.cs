@@ -57,13 +57,35 @@ public abstract class MainLayout
     /// <summary>The layouts in menu order.</summary>
     public static readonly string[] Ids = { Fluent, Cards, Compact, Classic };
 
-    public static MainLayout Create(string? id) => id switch
+    public static MainLayout Create(string? id) => Current = id switch
     {
         Fluent => new FluentLayout(),
         Compact => new CompactLayout(),
         Cards => new CardsLayout(),
         _ => new ClassicLayout()
     };
+
+    /// <summary>The layout of the main window (dialogs follow its look).</summary>
+    public static MainLayout? Current { get; private set; }
+
+    /// <summary>Gives a dialog (any window but the main one) the layout's look. Classic: nothing.</summary>
+    public virtual void StyleDialog(Window w) { }
+
+    /// <summary>The layout's background color and rounded controls in a dialog.</summary>
+    protected static void DialogLook(Window w, double radius)
+    {
+        Res(w, TemplatedControl.BackgroundProperty, "Horton.Ground");
+        foreach (var style in new Style[]
+                 {
+                     new(x => x.OfType<Button>()), new(x => x.OfType<ToggleButton>()), new(x => x.OfType<TextBox>()),
+                     new(x => x.OfType<ComboBox>()), new(x => x.OfType<NumericUpDown>())
+                 })
+        {
+            style.Setters.Add(new Setter(TemplatedControl.CornerRadiusProperty, new CornerRadius(radius)));
+            w.Styles.Add(style);
+        }
+        SmallTabs(w);
+    }
 
     /// <summary>Normal-sized tab headers (the Fluent theme's default is a large, 24 px heading style).</summary>
     protected static void SmallTabs(Control root, double fontSize = 14)
@@ -188,6 +210,8 @@ public sealed class FluentLayout : MainLayout
 
     public override string Id => Fluent;
 
+    public override void StyleDialog(Window w) => DialogLook(w, 6);
+
     public override Control Build(MainParts p)
     {
         AddColors(new()
@@ -288,6 +312,8 @@ public sealed class CompactLayout : MainLayout
     double _sideWidth = 250;
 
     public override string Id => Compact;
+
+    public override void StyleDialog(Window w) => DialogLook(w, 3);
 
     public override Control Build(MainParts p)
     {
@@ -438,6 +464,8 @@ public sealed class CardsLayout : MainLayout
     double _leftWidth = 330, _rightWidth = 280;
 
     public override string Id => Cards;
+
+    public override void StyleDialog(Window w) => DialogLook(w, 10);
     public override bool SessionCards => true;
 
     public override Control Build(MainParts p)

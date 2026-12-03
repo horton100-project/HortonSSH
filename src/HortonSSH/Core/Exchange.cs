@@ -46,6 +46,8 @@ public sealed class ExportSession
     public bool? LogToFile { get; set; }        // only written when true
     public bool? AutoReconnect { get; set; }    // only written when false
     public bool? UseAgent { get; set; }         // only written when false
+    public bool? AiDisabled { get; set; }       // only written when true
+    public bool? LegacyAlgorithms { get; set; } // only written when true
     public int? KeepAliveSeconds { get; set; }  // only written when not 30
 
     public string? TabColor { get; set; }
@@ -219,6 +221,8 @@ public static class Exchange
                 LogToFile = s.LogToFile ?? false,
                 AutoReconnect = s.AutoReconnect ?? true,
                 UseAgent = s.UseAgent ?? true,
+                AiDisabled = s.AiDisabled ?? false,
+                LegacyAlgorithms = s.LegacyAlgorithms ?? false,
                 KeepAliveSeconds = s.KeepAliveSeconds is >= 0 and <= 3600 ? s.KeepAliveSeconds.Value : 30
             };
 
@@ -283,6 +287,8 @@ public static class Exchange
         LogToFile = s.LogToFile ? true : null,
         AutoReconnect = s.AutoReconnect ? null : false,
         UseAgent = s.UseAgent ? null : false,
+        AiDisabled = s.AiDisabled ? true : null,
+        LegacyAlgorithms = s.LegacyAlgorithms ? true : null,
         KeepAliveSeconds = s.KeepAliveSeconds == 30 || s.IsSerial ? null : s.KeepAliveSeconds,
         TabColor = NullIfEmpty(s.TabColor),
         Icon = NullIfEmpty(s.Icon),

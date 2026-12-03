@@ -42,6 +42,26 @@ public static class Storage
         try { File.SetUnixFileMode(path, FileMode600); } catch { }
     }
 
+    /// <summary>
+    /// Opens a file for writing that is private from the first moment (Linux / macOS: created 0600, not
+    /// first with the default rights and tightened afterwards).
+    /// </summary>
+    public static FileStream CreatePrivate(string path, FileMode mode = FileMode.Create)
+    {
+        if (OperatingSystem.IsWindows()) return new FileStream(path, mode, FileAccess.Write, FileShare.Read);
+        var fs = new FileStream(path, new FileStreamOptions { Mode = mode, Access = FileAccess.Write, Share = FileShare.Read, UnixCreateMode = FileMode600 });
+        try { File.SetUnixFileMode(path, FileMode600); } catch { } // an existing file keeps its old rights otherwise
+        return fs;
+    }
+
+    /// <summary>File.WriteAllText, but private from the start (see CreatePrivate).</summary>
+    public static void WriteAllTextPrivate(string path, string text)
+    {
+        using var fs = CreatePrivate(path);
+        using var w = new StreamWriter(fs, new UTF8Encoding(false));
+        w.Write(text);
+    }
+
     /// <summary>Creates the folder if needed; only the owner may enter it (Linux / macOS).</summary>
     public static void PrivateDir(string dir)
     {
@@ -98,8 +118,7 @@ public static class Storage
         var tmp = p + ".tmp";
         lock (FileLock)
         {
-            File.WriteAllText(tmp, JsonSerializer.Serialize(data, Opts), new UTF8Encoding(false));
-            PrivateFile(tmp); // the rename keeps it, for the file and its .bak copy
+            WriteAllTextPrivate(tmp, JsonSerializer.Serialize(data, Opts)); // 0600 from the start; the rename keeps it
             // Atomic replace: a crash mid-write cannot destroy the existing file.
             if (File.Exists(p)) File.Replace(tmp, p, p + ".bak");
             else File.Move(tmp, p);
@@ -116,9 +135,11 @@ public static class Storage
     /// <summary>Writes JSON to any path (used by export). Null fields are omitted.</summary>
     public static void WriteJson<T>(string path, T data)
     {
-        File.WriteAllText(path, JsonSerializer.Serialize(data, ExportOpts), new UTF8Encoding(false));
-        PrivateFile(path);
+        WriteAllTextPrivate(path, JsonSerializer.Serialize(data, ExportOpts));
     }
+
+    /// <summary>Parses JSON text in the data files' format. Throws on invalid content.</summary>
+    public static T? ParseJson<T>(string json) => JsonSerializer.Deserialize<T>(json, Opts);
 
     /// <summary>Reads JSON from any path (used by import). Throws on invalid content.</summary>
     public static T? ReadJson<T>(string path) =>

@@ -606,6 +606,7 @@ public partial class MainWindow : Window
         var miSearch = Item(Loc.T("Menu_Search"), () => { Tabs.SelectedItem = tab; view.OpenSearch(); }, "search");
         var miFiles = Item(Loc.T("Menu_Files"), () => { Tabs.SelectedItem = tab; view.ToggleFiles(); }, "files");
         miFiles.IsEnabled = !s.IsSerial;
+        var miAi = Item(Loc.T("Mn_Ai"), () => { Tabs.SelectedItem = tab; view.FocusedPane.ToggleAi(); }, "ai");
         var miSave = Item(Loc.T("Menu_SaveSession"), async () =>
         {
             var r = await SessionDialog.Ask(this, view.Session.Clone()); // same Id: the menu item hides afterwards
@@ -625,7 +626,7 @@ public partial class MainWindow : Window
         {
             miRename, miColor, miLeft, miRight, new Separator(),
             miSplitR, miSplitD, miSplitOther, miSplitClose, new Separator(),
-            miRe, miDup, miFiles, miSearch, miSave, miBreak, new Separator(),
+            miRe, miDup, miFiles, miAi, miSearch, miSave, miBreak, new Separator(),
             miLog, miLogDir, new Separator(), miClose
         };
 
@@ -1062,6 +1063,16 @@ public partial class MainWindow : Window
         else _ = Dialogs.Message("SFTP", Loc.T("Files_NoTab"), this);
     }
     void MiReconnect_Click(object? sender, RoutedEventArgs e) => ActiveTerminal?.Reconnect();
+
+    void Ai_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ActiveTerminal is { } t) t.ToggleAi();
+        else _ = Dialogs.Message(Loc.T("Ai_Title"), Loc.T("Ai_NoTab"), this);
+    }
+
+    async void AiSettings_Click(object? sender, RoutedEventArgs e) => await AiSettingsDialog.Open(this);
+
+    async void AiLogOpen_Click(object? sender, RoutedEventArgs e) => await AiLogViewer.OpenAsync(this);
     void MiSplitRight_Click(object? sender, RoutedEventArgs e) { if (ActiveTab is { } m) m.Split(m.Session, vertical: false); }
     void MiSplitDown_Click(object? sender, RoutedEventArgs e) { if (ActiveTab is { } m) m.Split(m.Session, vertical: true); }
     void MiSplitClose_Click(object? sender, RoutedEventArgs e) { if (ActiveTab is { } m) _ = m.CloseSplit(ask: true); }
@@ -1141,6 +1152,7 @@ public partial class MainWindow : Window
             case "dup": if (ActiveTerminal is { } v) OpenTab(v.Session); break;
             case "reconnect": ActiveTerminal?.Reconnect(); break;
             case "files": ActiveTerminal?.ToggleFiles(); break;
+            case "ai": Ai_Click(this, new RoutedEventArgs()); break;
             case "search": ActiveTerminal?.OpenSearch(); break;
             case "bcast": SetBroadcast(!_broadcast); break;
             case "moveleft": if (Tabs.SelectedItem is TabItem ml) MoveTab(ml, Tabs.SelectedIndex - 1); break;
@@ -1175,6 +1187,7 @@ public partial class MainWindow : Window
         MiNewSession.InputGesture = Keymap.Gesture("new");
         MiQuick.InputGesture = Keymap.Gesture("quick");
         MiFiles.InputGesture = Keymap.Gesture("files");
+        MiAi.InputGesture = Keymap.Gesture("ai");
         MiBroadcast.InputGesture = Keymap.Gesture("bcast");
         MiSearch.InputGesture = Keymap.Gesture("search");
         MiReconnect.InputGesture = Keymap.Gesture("reconnect");

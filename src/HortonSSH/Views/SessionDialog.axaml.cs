@@ -45,6 +45,8 @@ public partial class SessionDialog : Window
         LogBox.IsChecked = entry.LogToFile;
         AutoReconnectBox.IsChecked = entry.AutoReconnect;
         UseAgentBox.IsChecked = entry.UseAgent;
+        AiDisabledBox.IsChecked = entry.AiDisabled;
+        LegacyBox.IsChecked = entry.LegacyAlgorithms;
         UseAgentBox.IsVisible = AppData.Settings.AutoKeys; // the global switch (Tools menu) is off: nothing to choose here
         KeepAliveBox.Text = entry.KeepAliveSeconds.ToString();
         AuthPassword.IsChecked = entry.Auth == AuthKind.Password;
@@ -315,6 +317,8 @@ public partial class SessionDialog : Window
         Result.LogToFile = LogBox.IsChecked == true;
         Result.AutoReconnect = AutoReconnectBox.IsChecked == true;
         Result.UseAgent = UseAgentBox.IsChecked == true;
+        Result.AiDisabled = AiDisabledBox.IsChecked == true;
+        Result.LegacyAlgorithms = LegacyBox.IsChecked == true;
         Result.KeepAliveSeconds = keepAlive;
         Result.ProxyType = proxyKind;
         if (proxyKind != ProxyKind.None)

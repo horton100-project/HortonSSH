@@ -155,7 +155,7 @@ public static class Backup
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, $"{Prefix}{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.zip");
         var tmp = path + ".tmp";
-        using (var fs = File.Create(tmp))
+        using (var fs = Storage.CreatePrivate(tmp))
         using (var za = new ZipArchive(fs, ZipArchiveMode.Create))
         {
             foreach (var (name, data) in contents)
@@ -194,6 +194,34 @@ public static class Backup
     // ---------- restore ----------
 
     /// <summary>Saves the current state, then marks the zip to be restored at the next start.</summary>
+    /// <summary>
+    /// Before a restore: connections in the backup whose startup command or tunnels differ from the ones
+    /// in use now ("name: what"). Like an import, these are shown for approval – a backup file from
+    /// someone else could bring commands that run at every login.
+    /// </summary>
+    public static List<string> RiskyIn(string zip)
+    {
+        var result = new List<string>();
+        using var za = ZipFile.OpenRead(zip);
+        var e = za.GetEntry("sessions.json");
+        if (e == null) return result;
+        if (e.Length > 50_000_000) throw new InvalidDataException("sessions.json is too large");
+        using var r = new StreamReader(e.Open());
+        var sessions = Storage.ParseJson<List<HortonSSH.Models.SessionEntry>>(r.ReadToEnd()) ?? new();
+        foreach (var s in sessions)
+        {
+            var now = AppData.Sessions.FirstOrDefault(x => x.Id == s.Id);
+            var parts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(s.StartupCommand) && s.StartupCommand != now?.StartupCommand)
+                parts.Add(s.StartupCommand.Trim());
+            var tunnels = string.Join(", ", s.Tunnels.Where(t => t.IsValid).Select(t => t.ToString()));
+            var tunnelsNow = now == null ? "" : string.Join(", ", now.Tunnels.Where(t => t.IsValid).Select(t => t.ToString()));
+            if (tunnels.Length > 0 && tunnels != tunnelsNow) parts.Add(tunnels);
+            if (parts.Count > 0) result.Add($"{s.Name}: {string.Join(" | ", parts)}");
+        }
+        return result;
+    }
+
     public static void ScheduleRestore(string zip)
     {
         using (var za = ZipFile.OpenRead(zip))

@@ -27,6 +27,7 @@ public static class Keymap
         new("moveright", "Ctrl+Shift+PageDown", "Km_moveright"),
         new("split", "Ctrl+Shift+S", "Km_split"),
         new("files", "Ctrl+Shift+E", "Km_files"),
+        new("ai", "Ctrl+Shift+A", "Km_ai"),
         new("search", "Ctrl+Shift+F", "Km_search"),
         new("bcast", "Ctrl+Shift+B", "Km_bcast"),
         new("copy", "Ctrl+Shift+C", "Km_copy"),

@@ -111,6 +111,22 @@ public sealed class SshConnection : ITerminalConnection
 
     public bool IsConnected => _shell != null && (_client ?? _sharedClient)?.IsConnected == true;
 
+    /// <summary>
+    /// For the AI assistant (only when the user turned "send system type" on): the remote OS and shell,
+    /// e.g. "Ubuntu 24.04.1 LTS, shell: bash". Runs one short command on the logged-in connection
+    /// (no new login). Null when it cannot be told (e.g. a Windows server). Blocking.
+    /// </summary>
+    public string? DescribeSystem()
+    {
+        var c = _client ?? _sharedClient;
+        if (c?.IsConnected != true) return null;
+        using var cmd = c.CreateCommand("sh -c '. /etc/os-release 2>/dev/null && echo \"$PRETTY_NAME\" || uname -sr; echo \"${SHELL##*/}\"'");
+        cmd.CommandTimeout = TimeSpan.FromSeconds(5);
+        var lines = (cmd.Execute() ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (lines.Length == 0 || lines[0].Length > 100) return null;
+        return lines.Length > 1 && lines[1].Length < 30 ? $"{lines[0]}, shell: {lines[1]}" : lines[0];
+    }
+
     public SshConnection(SessionEntry session, string user)
     {
         _session = session;

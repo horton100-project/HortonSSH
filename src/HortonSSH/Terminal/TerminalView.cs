@@ -62,12 +62,26 @@ public sealed class TerminalView : Grid, IDisposable
     readonly GridSplitter _splitter = new() { Background = Brushes.Transparent, IsVisible = false, ResizeDirection = GridResizeDirection.Columns };
     double _filesWidth = 480;
 
+    // AI assistant panel, right of the file panel
+    AiPanel? _ai;
+    readonly ColumnDefinition _aiSplitCol = new(0, GridUnitType.Pixel);
+    readonly ColumnDefinition _aiCol = new(0, GridUnitType.Pixel);
+    readonly GridSplitter _aiSplitter = new() { Background = Brushes.Transparent, IsVisible = false, ResizeDirection = GridResizeDirection.Columns };
+    double _aiWidth = 420;
+    TaskCompletionSource<string>? _selWait;
+    string? _remoteSystem;
+    bool _remoteSystemAsked;
+
     public TerminalView(SessionEntry session)
     {
         Session = session;
         ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 200 });
         ColumnDefinitions.Add(_splitCol);
         ColumnDefinitions.Add(_filesCol);
+        ColumnDefinitions.Add(_aiSplitCol);
+        ColumnDefinitions.Add(_aiCol);
+        SetColumn(_aiSplitter, 3);
+        Children.Add(_aiSplitter);
         _area.Children.Add(_web);       // the terminal (and the split pane, if any) live in _area
         Children.Add(_area);
         SetColumn(_splitter, 1);
@@ -189,6 +203,14 @@ public sealed class TerminalView : Grid, IDisposable
                 _ = PasteAsync();
                 break;
 
+            case "sel":
+                _selWait?.TrySetResult(Str(m, "d"));
+                break;
+
+            case "link":
+                _ = OpenLinkAsync(Str(m, "u"));
+                break;
+
             case "focused":
                 Focused?.Invoke();
                 break;
@@ -228,6 +250,16 @@ public sealed class TerminalView : Grid, IDisposable
         try { text = await cb.TryGetTextAsync(); } catch { }
         if (string.IsNullOrEmpty(text) || State != TabState.Connected) return;
 
+        // Hidden control characters (ESC…) could end the bracketed paste early and run the rest:
+        // removed, and the user is told.
+        text = StripControl(text, out bool stripped);
+        bool oneLine = text.IndexOfAny(new[] { '\r', '\n' }) < 0;
+        if (stripped && oneLine) // several lines: said in the question below
+        {
+            if (!await Dialogs.Confirm(Loc.T("Paste_Title"), Loc.T("Paste_Stripped", Preview(text)), warning: true, owner: Owner)) return;
+            if (State != TabState.Connected || text.Length == 0) return;
+        }
+
         // Several lines run right away in most shells (and hidden line breaks in text copied from a web
         // page are a known trick): ask first, and say so when broadcast sends them to other tabs too.
         var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
@@ -237,7 +269,8 @@ public sealed class TerminalView : Grid, IDisposable
                 .Select(l => l.Length > 100 ? l[..100] + "…" : l);
             var preview = string.Join("\n", shown) + (lines.Length > 9 ? "\n…" : "");
             var key = InBroadcast ? "Paste_ConfirmBc" : "Paste_Confirm";
-            if (!await Dialogs.Confirm(Loc.T("Paste_Title"), Loc.T(key, lines.Length, preview), warning: true, owner: Owner)) return;
+            var q = (stripped ? Loc.T("Paste_StrippedNote") + "\n\n" : "") + Loc.T(key, lines.Length, preview);
+            if (!await Dialogs.Confirm(Loc.T("Paste_Title"), q, warning: true, owner: Owner)) return;
             if (State != TabState.Connected) return;
         }
         // The page pastes it (bracketed paste); what it sends comes back as input ("in"), mirrored to
@@ -246,6 +279,39 @@ public sealed class TerminalView : Grid, IDisposable
     }
 
     static string NormalizeNewlines(string s) => s.Replace("\r\n", "\r").Replace('\n', '\r');
+
+    /// <summary>
+    /// Removes terminal control characters (ESC, other C0 and C1 codes; tab and line breaks stay) from text
+    /// that is about to be pasted or typed in. "\x1b[201~" inside a paste would end the bracketed paste and
+    /// let the rest run as if typed.
+    /// </summary>
+    public static string StripControl(string text, out bool removed)
+    {
+        var sb = new StringBuilder(text.Length);
+        removed = false;
+        foreach (var c in text)
+        {
+            if (c is '\t' or '\n' or '\r' || !(c < 0x20 || c == 0x7F || c is >= '\u0080' and <= '\u009F')) sb.Append(c);
+            else removed = true;
+        }
+        return removed ? sb.ToString() : text;
+    }
+
+    static string Preview(string text)
+    {
+        var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        return string.Join("\n", lines.Take(8).Select(l => l.Length > 100 ? l[..100] + "…" : l)) + (lines.Length > 8 ? "\n…" : "");
+    }
+
+    /// <summary>A link clicked in the terminal (OSC 8 from the server): only http / https, after asking.</summary>
+    async Task OpenLinkAsync(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttps && u.Scheme != Uri.UriSchemeHttp))
+            return;
+        var shown = u.AbsoluteUri.Length > 300 ? u.AbsoluteUri[..300] + "…" : u.AbsoluteUri;
+        if (!await Dialogs.Confirm(Loc.T("Link_Title"), Loc.T("Link_Open", shown, u.Host), warning: true, owner: Owner)) return;
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true }); } catch { }
+    }
 
     // ---------- connect ----------
 
@@ -340,7 +406,12 @@ public sealed class TerminalView : Grid, IDisposable
         catch (Exception ex)
         {
             // While auto-reconnecting (network still down) keep trying.
-            Disconnected(HopPrefix(conn.CurrentHop ?? Session) + ex.Message, retry: _autoAttempt > 0);
+            var hop = conn.CurrentHop ?? Session;
+            // No common algorithm: maybe an old device that only knows the weak ones we no longer offer.
+            var hint = !hop.LegacyAlgorithms && (ex.Message.Contains("not supported", StringComparison.OrdinalIgnoreCase)
+                        || ex.Message.Contains("no matching", StringComparison.OrdinalIgnoreCase))
+                ? " " + Loc.T("Conn_TryLegacy") : "";
+            Disconnected(HopPrefix(hop) + ex.Message + hint, retry: _autoAttempt > 0);
         }
     }
 
@@ -628,8 +699,7 @@ public sealed class TerminalView : Grid, IDisposable
             var bad = Path.GetInvalidFileNameChars();
             var safe = string.Concat(Session.Name.Select(c => bad.Contains(c) ? '_' : c));
             var path = Path.Combine(LogFolder, $"{safe}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.log");
-            var w = new StreamWriter(path, append: true, new UTF8Encoding(true)) { AutoFlush = true };
-            Storage.PrivateFile(path);
+            var w = new StreamWriter(Storage.CreatePrivate(path, FileMode.Append), new UTF8Encoding(true)) { AutoFlush = true };
             w.WriteLine($"=== {AppInfo.Name} – {Session.Name} ({Session.User}@{Session.Host}:{Session.Port}) – {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
             LogPath = path;
             lock (_logLock) _log = w;
@@ -1032,6 +1102,84 @@ public sealed class TerminalView : Grid, IDisposable
         _pane?.Refresh();
     }
 
+    // ---------- AI assistant ----------
+
+    public bool AiVisible => _ai?.IsVisible == true;
+
+    public void ToggleAi()
+    {
+        if (AiVisible)
+        {
+            _aiWidth = _aiCol.ActualWidth;
+            _ai!.IsVisible = false;
+            _aiSplitter.IsVisible = false;
+            _aiSplitCol.Width = new GridLength(0);
+            _aiCol.MinWidth = 0;
+            _aiCol.Width = new GridLength(0);
+            FocusTerminal();
+            return;
+        }
+        if (_ai == null)
+        {
+            _ai = new AiPanel(this);
+            SetColumn(_ai, 4);
+            Children.Add(_ai);
+        }
+        _ai.IsVisible = true;
+        _aiSplitter.IsVisible = true;
+        _aiSplitCol.Width = new GridLength(5);
+        _aiCol.MinWidth = 300;
+        _aiCol.Width = new GridLength(Math.Max(300, _aiWidth));
+        _ai.Activate();
+    }
+
+    /// <summary>The text selected in the terminal ("" when nothing).</summary>
+    public async Task<string> GetSelectionAsync()
+    {
+        var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _selWait = tcs;
+        Post(new { t = "getsel" });
+        var done = await Task.WhenAny(tcs.Task, Task.Delay(1500));
+        _selWait = null;
+        return done == tcs.Task ? tcs.Task.Result : "";
+    }
+
+    /// <summary>
+    /// Types a suggested command at the prompt WITHOUT Enter: the user reads it and runs it himself.
+    /// Several lines would run at once in most shells, so they are confirmed first (like a paste).
+    /// </summary>
+    public async Task InsertCommandAsync(string text)
+    {
+        if (State != TabState.Connected) return;
+        text = StripControl(text, out bool stripped);
+        text = text.Replace("\r\n", "\n").Replace('\r', '\n').Trim('\n', ' ', '\t');
+        if (text.Length == 0) return;
+        var lines = text.Split('\n');
+        // Several lines run at once; with broadcast it goes into every marked tab; hidden control
+        // characters were removed: in all these cases ask first.
+        if (lines.Length > 1 || InBroadcast || stripped)
+        {
+            var msg = lines.Length > 1 ? Loc.T(InBroadcast ? "Paste_ConfirmBc" : "Paste_Confirm", lines.Length, Preview(text))
+                    : InBroadcast ? Loc.T("Ai_InsertBc", Preview(text))
+                    : Loc.T("Paste_Stripped", Preview(text));
+            if (stripped && lines.Length > 1) msg = Loc.T("Paste_StrippedNote") + "\n\n" + msg;
+            if (!await Dialogs.Confirm(Loc.T("Paste_Title"), msg, warning: true, owner: Owner)) return;
+            if (State != TabState.Connected) return;
+        }
+        Post(new { t = "paste", d = text });
+        FocusTerminal();
+    }
+
+    /// <summary>The remote OS and shell (asked once per tab), or null. Only used when the user allowed it.</summary>
+    public async Task<string?> RemoteSystemAsync()
+    {
+        if (_remoteSystemAsked) return _remoteSystem;
+        if (_conn is not SshConnection sc || State != TabState.Connected) return null;
+        _remoteSystemAsked = true;
+        _remoteSystem = await Task.Run(() => { try { return sc.DescribeSystem(); } catch { return null; } });
+        return _remoteSystem;
+    }
+
     public void FocusTerminal()
     {
         _web.Focus();
@@ -1053,6 +1201,7 @@ public sealed class TerminalView : Grid, IDisposable
         _disposed = true;
         AppTheme.Changed -= OnThemeChanged;
         _files?.Dispose();
+        _ai?.Dispose();
         _pane?.Dispose();
         _creds = null;
         _conn?.Dispose();

@@ -148,6 +148,7 @@ public sealed class SshRoute : IDisposable
         methods.Add(kbd);
 
         // Only the first connection leaves this PC directly; the others go through tunnels.
+        ConnectionInfo info;
         if (first && hop.ProxyType != ProxyKind.None && !string.IsNullOrWhiteSpace(hop.ProxyHost))
         {
             var type = hop.ProxyType switch
@@ -156,7 +157,7 @@ public sealed class SshRoute : IDisposable
                 ProxyKind.Socks4 => ProxyTypes.Socks4,
                 _ => ProxyTypes.Socks5
             };
-            return new ConnectionInfo(connectHost, connectPort, user, type, hop.ProxyHost.Trim(), hop.ProxyPort,
+            info = new ConnectionInfo(connectHost, connectPort, user, type, hop.ProxyHost.Trim(), hop.ProxyPort,
                 string.IsNullOrWhiteSpace(hop.ProxyUser) ? null : hop.ProxyUser.Trim(),
                 Secrets.Unprotect(hop.ProtectedProxyPassword),
                 methods.ToArray())
@@ -164,11 +165,28 @@ public sealed class SshRoute : IDisposable
                 Timeout = TimeSpan.FromSeconds(15)
             };
         }
-
-        return new ConnectionInfo(connectHost, connectPort, user, methods.ToArray())
+        else
         {
-            Timeout = TimeSpan.FromSeconds(15)
-        };
+            info = new ConnectionInfo(connectHost, connectPort, user, methods.ToArray())
+            {
+                Timeout = TimeSpan.FromSeconds(15)
+            };
+        }
+        if (!hop.LegacyAlgorithms) DropWeakAlgorithms(info);
+        return info;
+    }
+
+    /// <summary>
+    /// The weakest algorithms are not offered (1024-bit DH group 1, 3DES). The strongest common one is
+    /// chosen anyway, so this only matters for very old devices: those need "old device" in the session.
+    /// </summary>
+    public static readonly string[] WeakKex = { "diffie-hellman-group1-sha1" };
+    public static readonly string[] WeakCiphers = { "3des-cbc" };
+
+    static void DropWeakAlgorithms(ConnectionInfo info)
+    {
+        foreach (var k in WeakKex) info.KeyExchangeAlgorithms.Remove(k);
+        foreach (var c in WeakCiphers) info.Encryptions.Remove(c);
     }
 
     public void Dispose()

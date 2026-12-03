@@ -169,6 +169,15 @@ public sealed class BackupDialog : Window
         var zip = files.Count > 0 ? files[0].TryGetLocalPath() : null;
         if (zip == null) return;
         if (!await Dialogs.Confirm(Title ?? "", Loc.T("Bk_RestoreQ", Path.GetFileName(zip)), warning: true, owner: this)) return;
+        // Startup commands and tunnels that are not in use now: approved one more time (like an import).
+        List<string> risky;
+        try { risky = Backup.RiskyIn(zip); }
+        catch (Exception ex) { await Dialogs.Message(Title ?? "", Loc.T("Bk_RestoreFailed", ex.Message), this); return; }
+        if (risky.Count > 0)
+        {
+            var list = string.Join("\n", risky.Take(15).Select(x => "• " + (x.Length > 160 ? x[..160] + "…" : x))) + (risky.Count > 15 ? "\n…" : "");
+            if (!await Dialogs.Confirm(Title ?? "", Loc.T("Bk_RiskyQ", list), warning: true, owner: this)) return;
+        }
         try
         {
             Backup.ScheduleRestore(zip);

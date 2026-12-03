@@ -339,10 +339,22 @@ public sealed class SftpPanel : UserControl, IDisposable
 
     static bool ValidName(string n) => n.Length > 0 && !n.Contains('/') && n != "." && n != "..";
 
+    /// <summary>
+    /// A remote name as a local file name: never leaves the target folder and is valid on this system
+    /// (no / or \, not "." / "..", on Windows no CON / NUL / COM1… and no dot or space at the end).
+    /// </summary>
     static string LocalSafe(string name)
     {
         foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
-        return name;
+        name = name.Replace('/', '_').Replace('\\', '_');
+        if (OperatingSystem.IsWindows())
+        {
+            name = name.TrimEnd('.', ' ');
+            var stem = name.Split('.')[0].ToUpperInvariant();
+            if (stem is "CON" or "PRN" or "AUX" or "NUL" || (stem.Length == 4 && (stem.StartsWith("COM") || stem.StartsWith("LPT")) && char.IsDigit(stem[3])))
+                name = "_" + name;
+        }
+        return name is "" or "." or ".." ? "_" : name;
     }
 
     // ---------- background work ----------

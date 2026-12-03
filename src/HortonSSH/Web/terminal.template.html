@@ -69,6 +69,9 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
     smoothScrollDuration: 100,  // wheel scrolling glides instead of jumping line by line
     allowProposedApi: true,   // needed by the search addon's match highlighting
     rightClickSelectsWord: false,
+    // Links the server puts in its output (OSC 8): never opened here; the host asks and opens only
+    // http / https addresses, in the system browser.
+    linkHandler: { activate: (e, uri) => post({ t: 'link', u: String(uri || '') }), allowNonHttpProtocols: false },
     theme: DARK
   });
   const fit = new FitAddon.FitAddon();
@@ -170,7 +173,7 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
   let KEYS = {
     'CS|KeyN': 'new', 'CS|KeyT': 'quick', 'CS|KeyD': 'dup', 'CS|KeyW': 'close', 'CS|KeyR': 'reconnect',
     'C|Tab': 'nexttab', 'CS|Tab': 'prevtab', 'CS|PageUp': 'moveleft', 'CS|PageDown': 'moveright',
-    'CS|KeyS': 'split', 'CS|KeyE': 'files', 'CS|KeyF': 'search', 'CS|KeyB': 'bcast', 'CS|KeyC': 'copy', 'CS|KeyV': 'paste'
+    'CS|KeyS': 'split', 'CS|KeyE': 'files', 'CS|KeyF': 'search', 'CS|KeyB': 'bcast', 'CS|KeyC': 'copy', 'CS|KeyV': 'paste', 'CS|KeyA': 'ai'
   };
   const keyId = (e) => (e.ctrlKey ? 'C' : '') + (e.shiftKey ? 'S' : '') + (e.altKey ? 'A' : '') + '|' + e.code;
   term.attachCustomKeyEventHandler(e => {
@@ -219,6 +222,7 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
       case 'theme': setTheme(m.theme || (m.dark ? DARK : LIGHT), !!m.dark); break;
       case 'search': openSearch(); break;
       case 'labels': sq.placeholder = m.search || ''; break;
+      case 'getsel': post({ t: 'sel', d: term.getSelection() || '' }); break;
     }
   };
   window.hostMsg = onHost;

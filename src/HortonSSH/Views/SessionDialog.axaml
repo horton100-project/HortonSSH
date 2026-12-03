@@ -90,6 +90,12 @@
             <CheckBox x:Name="UseAgentBox" Margin="0,4,0,0" ToolTip.Tip="{DynamicResource Session_UseAgentTip}">
                 <TextBlock Text="{DynamicResource Session_UseAgent}" TextWrapping="Wrap"/>
             </CheckBox>
+            <CheckBox x:Name="AiDisabledBox" Margin="0,4,0,0" ToolTip.Tip="{DynamicResource Session_AiOffTip}">
+                <TextBlock Text="{DynamicResource Session_AiOff}" TextWrapping="Wrap"/>
+            </CheckBox>
+            <CheckBox x:Name="LegacyBox" Margin="0,4,0,0" ToolTip.Tip="{DynamicResource Session_LegacyTip}">
+                <TextBlock Text="{DynamicResource Session_Legacy}" TextWrapping="Wrap"/>
+            </CheckBox>
         </StackPanel>
 
         <TextBlock Grid.Row="9" Classes="lbl" Text="{DynamicResource Session_Jump}"/>
