@@ -77,7 +77,10 @@ public sealed partial class TerminalView
         VncLog.Write("bridge listening, navigate to " + _vnc.PageUrl.Replace(_vnc.PageUrl.Split('/')[3], "<token>"));
         _vnc.TargetError += err => Dispatcher.UIThread.Post(() =>
         {
-            if (State != TabState.Disconnected) Disconnected(Loc.T("Vnc_ConnectFailed", Session.Host, Session.Port, err));
+            // While reconnecting by itself the server may still be down (restart): keep trying.
+            // Not after a refused SSH login (_creds was cleared): that needs the user.
+            if (State != TabState.Disconnected)
+                Disconnected(Loc.T("Vnc_ConnectFailed", Session.Host, Session.Port, err), retry: _autoAttempt > 0 && (!VncTunnel || _creds != null));
         });
         _web.Navigate(new Uri(_vnc.PageUrl));
     }
@@ -94,8 +97,8 @@ public sealed partial class TerminalView
         again = Loc.T("Vnc_Reconnect"),
         connecting = Loc.T("Vnc_Connecting", Session.Host + ":" + Session.Port + (VncTunnel ? "  (SSH: " + SshTarget!.Name + ")" : "")),
         qLan = Loc.T("Vnc_QLan"), qBalanced = Loc.T("Vnc_QBalanced"), qSlow = Loc.T("Vnc_QSlow"), qCustom = Loc.T("Vnc_QCustom"),
-        qTip = Loc.T("Vnc_QualityTip"),
-        resize = Loc.T("Vnc_Resize"), resizeTip = Loc.T("Vnc_ResizeTip"),
+        quality = Loc.T("Vnc_Quality"), qTip = Loc.T("Vnc_QualityTip"),
+        resize = Loc.T("Vnc_ResizeShort"), resizeTip = Loc.T("Vnc_ResizeTip"),
         files = Loc.T("Vnc_Files"), filesTip = Loc.T("Vnc_FilesTip"),
         hasFiles = SshTarget != null
     });
@@ -215,8 +218,9 @@ public sealed partial class TerminalView
                 var why = Str(m, "reason").Replace("Failed when connecting:", "").Trim();
                 var info = was ? Loc.T(clean ? "Vnc_Closed" : "Vnc_Lost") : Loc.T("Vnc_NotConnected");
                 if (why.Length > 0) info += "\n(" + why + ")";
-                if (!was && why.Contains("security type", StringComparison.OrdinalIgnoreCase)) info += "\n\n" + Loc.T("Vnc_SecTypeHint");
-                Disconnected(info, retry: was && !clean);
+                var secHint = !was ? SecurityHint(why) : null;
+                if (secHint != null) info += "\n\n" + secHint;
+                Disconnected(info, retry: (was && !clean) || (_autoAttempt > 0 && secHint == null));
                 return true;
 
             case "creds":
@@ -273,6 +277,32 @@ public sealed partial class TerminalView
                 return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// The server offered only security types noVNC does not know ("Unsupported security types (types: 5,13)"):
+    /// what they are and what to change on the server. Null for other reasons.
+    /// </summary>
+    static string? SecurityHint(string reason)
+    {
+        if (!reason.Contains("security type", StringComparison.OrdinalIgnoreCase)) return null;
+        var mt = System.Text.RegularExpressions.Regex.Match(reason, @"types:\s*([\d,\s]+)");
+        var types = mt.Success
+            ? mt.Groups[1].Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(x => int.TryParse(x, out var n) ? n : -1).Where(n => n >= 0).ToList()
+            : new List<int>();
+        if (types.Count == 0) return Loc.T("Vnc_SecTypeHint");
+        static string Name(int t) => t switch
+        {
+            1 => "None", 2 => "VNC password", 5 => "RA2 (RealVNC)", 6 => "RA2ne (RealVNC)",
+            >= 7 and <= 15 => $"RealVNC ({t})", 16 => "Tight", 17 => "UltraVNC", 18 => "TLS", 19 => "VeNCrypt",
+            20 => "SASL", 21 => "MD5", 22 => "XVP", >= 30 and <= 35 => $"Apple ({t})", 113 => "MS-Logon II",
+            _ => t.ToString()
+        };
+        var list = string.Join(", ", types.Select(Name));
+        return types.Any(t => t is >= 5 and <= 15)
+            ? Loc.T("Vnc_RealVncHint", list)
+            : Loc.T("Vnc_SecTypesHint", list);
     }
 
     async Task AnswerVncCredentials(JsonElement m)

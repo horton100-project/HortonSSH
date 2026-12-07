@@ -9,14 +9,26 @@
 <style>
   html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #1b1d21; color: #e6e6e6;
                font: 13px "Segoe UI", system-ui, -apple-system, "Ubuntu", sans-serif; }
-  #bar { display: flex; align-items: center; gap: 4px; padding: 4px 6px; background: #24272c; border-bottom: 1px solid #33373e; height: 30px; box-sizing: border-box; }
-  #bar button { background: #2f333a; color: #e6e6e6; border: 1px solid #3c414a; border-radius: 5px; padding: 2px 9px; font: inherit; cursor: pointer; height: 22px; }
+  #bar { display: flex; align-items: center; gap: 4px; padding: 4px 6px; background: #24272c; border-bottom: 1px solid #33373e; height: 30px; box-sizing: border-box; overflow: hidden; }
+  #bar button { background: #2f333a; color: #e6e6e6; border: 1px solid #3c414a; border-radius: 5px; padding: 0 8px; font: inherit; cursor: pointer; height: 22px;
+                display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0; }
+  #bar button svg { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #bar button svg.caret { width: 10px; height: 10px; margin-left: -2px; opacity: .7; }
+  /* Not enough room: icons only (the tooltip still says what each one does) */
+  #bar.compact .lb { display: none; }
+  #bar.compact button { padding: 0 6px; }
+  #full .ico-exit, #full.on .ico-enter { display: none; }
+  #full.on .ico-exit { display: inline; }
+  #qmenu { position: absolute; top: 28px; z-index: 10; display: none; background: #24272c; border: 1px solid #3c414a; border-radius: 6px;
+           padding: 4px 0; box-shadow: 0 6px 18px rgba(0,0,0,.45); min-width: 220px; }
+  #qmenu div { padding: 5px 12px 5px 28px; cursor: pointer; white-space: nowrap; position: relative; }
+  #qmenu div:hover { background: #3a3f47; }
+  #qmenu div.sel::before { content: "✓"; position: absolute; left: 10px; }
   #bar button:hover { background: #3a3f47; }
   #bar button.on { background: #3f6680; border-color: #5b8db0; }
   #bar button:disabled { opacity: .45; cursor: default; }
   #bar .sep { width: 1px; height: 18px; background: #3c414a; margin: 0 4px; }
-  #bar select { background: #2f333a; color: #e6e6e6; border: 1px solid #3c414a; border-radius: 5px; height: 22px; font: inherit; padding: 0 4px; }
-  #name { margin-left: auto; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+  #name { margin-left: auto; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; min-width: 0; padding-left: 6px; }
   #screen { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; background: #111316; }
   #overlay { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
   #overlay .box { pointer-events: auto; background: rgba(36,39,44,.95); border: 1px solid #3c414a; border-radius: 10px; padding: 16px 20px; max-width: 70%; text-align: center; }
@@ -26,24 +38,20 @@
 </head>
 <body>
 <div id="bar">
-  <button id="cad"></button>
+  <button id="cad"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span class="lb"></span></button>
   <span class="sep"></span>
-  <button id="scale" class="on"></button>
-  <button id="resize"></button>
-  <select id="quality">
-    <option value="0" id="qLan"></option>
-    <option value="1" id="qBalanced"></option>
-    <option value="2" id="qSlow"></option>
-    <option value="3" id="qCustom"></option>
-  </select>
-  <button id="view"></button>
+  <button id="scale" class="on"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span class="lb"></span></button>
+  <button id="resize"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M7 10h10M7 10l2-2M7 10l2 2M17 10l-2-2M17 10l-2 2"/></svg><span class="lb"></span></button>
+  <button id="quality"><svg viewBox="0 0 24 24"><path d="M3.3 17a10 10 0 1 1 17.4 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.5"/></svg><span class="lb"></span><svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button id="view"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lb"></span></button>
   <span class="sep"></span>
-  <button id="files" style="display:none"></button>
-  <button id="clip"></button>
-  <button id="shot"></button>
-  <button id="full"></button>
+  <button id="files" style="display:none"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="lb"></span></button>
+  <button id="clip"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 10v7M9 14l3 3 3-3"/></svg><span class="lb"></span></button>
+  <button id="shot"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg><span class="lb"></span></button>
+  <button id="full"><svg class="ico-enter" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><svg class="ico-exit" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg><span class="lb"></span></button>
   <span id="name"></span>
 </div>
+<div id="qmenu"><div data-v="0" id="qLan"></div><div data-v="1" id="qBalanced"></div><div data-v="2" id="qSlow"></div><div data-v="3" id="qCustom"></div></div>
 <div id="screen"></div>
 <div id="overlay"><div class="box"><div id="msg">…</div><button id="again"></button></div></div>
 
@@ -77,9 +85,26 @@
   let custom = { jpeg: 6, compression: 2 };
   // Picture settings: JPEG quality and compression level (0–9) for LAN / balanced / slow link / custom
   const levels = (p) => p == 0 ? { jpeg: 8, compression: 1 } : p == 2 ? { jpeg: 3, compression: 8 } : p == 3 ? custom : { jpeg: 6, compression: 2 };
+  let preset = 1;
+  const presetName = () => (L[['qLan', 'qBalanced', 'qSlow', 'qCustom'][preset]] || '');
+  // A button's text and tooltip; in compact mode only the icon shows, so the tooltip names it too.
+  const label = (id, text, tip) => {
+    const b = $(id); b.querySelector('.lb').textContent = text || '';
+    b.title = tip ? (text ? text + ' \u2013 ' + tip : tip) : (text || '');
+    b.setAttribute('aria-label', text || '');
+  };
+  const fit = () => {
+    const bar = $('bar'); bar.classList.remove('compact');
+    if (bar.scrollWidth > bar.clientWidth + 1) bar.classList.add('compact');
+  };
+  new ResizeObserver(fit).observe(document.body);
+  const qShow = () => {
+    for (const d of $('qmenu').children) d.classList.toggle('sel', Number(d.dataset.v) === preset);
+    label('quality', L.quality, (L.qTip ? L.qTip + '\n' : '') + '\u2192 ' + presetName());
+  };
   const applyQuality = () => {
     if (!rfb) return;
-    const l = levels(Number($('quality').value));
+    const l = levels(preset);
     rfb.qualityLevel = l.jpeg;
     rfb.compressionLevel = l.compression;
   };
@@ -113,7 +138,7 @@
     resize = !!m.resize;
     noClip = !!m.noClip;
     custom = { jpeg: m.jpeg ?? 6, compression: m.compression ?? 2 };
-    $('quality').value = String(m.preset ?? 1);
+    preset = Number(m.preset ?? 1); qShow();
     setButtons();
     show(L.connecting || 'Connecting…', false);
     const creds = {};
@@ -151,15 +176,14 @@
     switch (m.t) {
       case 'labels':
         L = m;
-        $('cad').textContent = m.cad; $('scale').textContent = m.scale; $('view').textContent = m.view;
-        $('clip').textContent = m.clip; $('shot').textContent = m.shot; $('full').textContent = m.full;
-        $('cad').title = m.cadTip; $('scale').title = m.scaleTip; $('view').title = m.viewTip;
-        $('resize').textContent = m.resize; $('resize').title = m.resizeTip;
+        label('cad', m.cad, m.cadTip); label('scale', m.scale, m.scaleTip); label('resize', m.resize, m.resizeTip);
+        label('view', m.view, m.viewTip); label('files', m.files, m.filesTip); label('clip', m.clip, m.clipTip);
+        label('shot', m.shot, m.shotTip); label('full', $('full').classList.contains('on') ? (m.fullExit || m.full) : m.full, m.fullTip);
         $('qLan').textContent = m.qLan; $('qBalanced').textContent = m.qBalanced; $('qSlow').textContent = m.qSlow; $('qCustom').textContent = m.qCustom;
-        $('quality').title = m.qTip;
-        $('files').textContent = m.files; $('files').title = m.filesTip; $('files').style.display = m.hasFiles ? '' : 'none';
-        $('clip').title = m.clipTip; $('shot').title = m.shotTip; $('full').title = m.fullTip;
+        qShow();
+        $('files').style.display = m.hasFiles ? '' : 'none';
         again.textContent = m.again;
+        fit();
         break;
       case 'connect': connect(m); break;
       case 'creds':
@@ -173,7 +197,7 @@
       case 'focus': if (rfb && connected) rfb.focus(); break;
       case 'fullscreen':
         $('full').classList.toggle('on', !!m.on);
-        $('full').textContent = m.on ? (L.fullExit || L.full) : L.full;
+        label('full', m.on ? (L.fullExit || L.full) : L.full, L.fullTip); fit();
         if (rfb) setTimeout(() => { rfb.scaleViewport = false; rfb.scaleViewport = scale; }, 150); // fit the new size
         break;
     }
@@ -184,7 +208,20 @@
   $('cad').onclick = () => { if (rfb && connected) { rfb.sendCtrlAltDel(); rfb.focus(); } };
   $('scale').onclick = () => { scale = !scale; if (rfb) rfb.scaleViewport = scale; setButtons(); };
   $('resize').onclick = () => { resize = !resize; if (rfb) rfb.resizeSession = resize; setButtons(); post({ t: 'resize', v: resize }); };
-  $('quality').onchange = () => { applyQuality(); post({ t: 'quality', preset: Number($('quality').value) }); if (rfb) rfb.focus(); };
+  // Picture quality: the button opens a small menu under itself
+  const qmenu = $('qmenu');
+  $('quality').onclick = (e) => {
+    e.stopPropagation();
+    if (qmenu.style.display === 'block') { qmenu.style.display = 'none'; return; }
+    const r = $('quality').getBoundingClientRect();
+    qmenu.style.left = Math.max(0, Math.min(r.left, window.innerWidth - 230)) + 'px';
+    qmenu.style.display = 'block';
+  };
+  for (const d of qmenu.children) d.onclick = () => {
+    preset = Number(d.dataset.v); qShow(); qmenu.style.display = 'none';
+    applyQuality(); post({ t: 'quality', preset }); if (rfb) rfb.focus();
+  };
+  document.addEventListener('mousedown', (e) => { if (!qmenu.contains(e.target) && e.target.closest('#quality') == null) qmenu.style.display = 'none'; }, true);
   $('files').onclick = () => post({ t: 'files' });
   $('view').onclick = () => { viewOnly = !viewOnly; if (rfb) rfb.viewOnly = viewOnly; setButtons(); post({ t: 'viewOnly', v: viewOnly }); };
   $('clip').onclick = () => post({ t: 'getclip' });  // the host reads the local clipboard and sends 'paste'

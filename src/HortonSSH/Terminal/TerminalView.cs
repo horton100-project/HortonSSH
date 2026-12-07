@@ -661,12 +661,13 @@ public sealed partial class TerminalView : Grid, IDisposable
             if (retry && Session.AutoReconnect && _vncWasConnected && _autoAttempt < MaxAutoAttempts)
             {
                 var wait = Math.Min(60, 5 << Math.Min(_autoAttempt, 4));
-                WriteLocal(msg + "\n\n" + Loc.T("Auto_Waiting", wait, _autoAttempt + 1, MaxAutoAttempts));
+                WriteLocal(msg + "\n\n" + Loc.T("Vnc_AutoWaiting", wait, _autoAttempt + 1, MaxAutoAttempts));
                 _ = AutoReconnectAsync(wait);
                 return;
             }
+            bool vncGaveUp = retry && Session.AutoReconnect && _vncWasConnected && _autoAttempt >= MaxAutoAttempts;
             _autoAttempt = 0;
-            WriteLocal(msg);
+            WriteLocal(vncGaveUp ? msg + "\n\n" + Loc.T("Auto_GaveUp") : msg);
             return;
         }
 

@@ -269,6 +269,8 @@ public sealed class AppSettings
     public bool AutoKeys { get; set; }
     /// <summary>The file panel (SFTP) reads its folder again every few seconds while it is shown.</summary>
     public bool SftpAutoRefresh { get; set; } = true;
+    /// <summary>VNC tabs write a step-by-step log (vnc-debug.log), for finding connection problems. Off by default.</summary>
+    public bool VncDebugLog { get; set; }
     /// <summary>Keyboard shortcuts changed by the user: command id -> "Ctrl+Shift+S" ("" = none). See Keymap.</summary>
     public Dictionary<string, string> KeyBindings { get; set; } = new();
     /// <summary>Session folders (and the Favorites / Recent groups) the user closed in the side panel.</summary>

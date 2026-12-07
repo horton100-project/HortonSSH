@@ -97,6 +97,8 @@
     <sys:String x:Key="Session_GroupPick" xml:space="preserve">Meglévő mappák</sys:String>
     <sys:String x:Key="Session_NoGroup" xml:space="preserve">(mappa nélkül)</sys:String>
     <sys:String x:Key="Mn_AutoKeys" xml:space="preserve">SSH agent és ~/.ssh kulcsok automatikus használata</sys:String>
+    <sys:String x:Key="Mn_VncLog" xml:space="preserve">VNC hibanapló (vnc-debug.log)</sys:String>
+    <sys:String x:Key="VncLog_On" xml:space="preserve">Bekapcsolva. A VNC-fülek ide írják, mi történik csatlakozáskor (jelszó és képernyőtartalom nélkül):&#x0a;{0}&#x0a;&#x0a;A program minden indításakor új napló kezdődik, az előző .old végződéssel megmarad.</sys:String>
     <sys:String x:Key="AutoKeys_Confirm" xml:space="preserve">Ha egy kapcsolathoz nincs kulcsfájl megadva, a program először a futó ssh-agent (Windows OpenSSH agent, Pageant, Linux / macOS ssh-agent) kulcsaival és a jelmondat nélküli ~/.ssh/id_* kulcsokkal próbál belépni, mint az ssh parancs.&#x0a;&#x0a;Ilyenkor MINDEN szerver megkapja ezeknek a kulcsoknak a nyilvános részét, és felismerheti őket (például egy GitHub-fiókhoz tartozót). Hardveres vagy megerősítést kérő kulcsnál minden csatlakozáskor érintés / jóváhagyás kellhet. Kapcsolatonként ki is kapcsolható.&#x0a;&#x0a;Bekapcsolod?</sys:String>
     <sys:String x:Key="Imp_Risky" xml:space="preserve">A fájlban lévő kapcsolatok közül ezek tunneleket vagy indító parancsot is hoznak. A tunnelek csatlakozáskor elindulnak (egy távoli -R tunnel a te hálózatodat nyitja a szerver felé), az indító parancs minden belépéskor lefut:&#x0a;&#x0a;{0}&#x0a;&#x0a;Igen: átveszem ezekkel együtt&#x0a;Nem: átveszem a kapcsolatokat, de tunnelek és indító parancs nélkül&#x0a;Mégse: a kapcsolatokat nem veszem át</sys:String>
     <sys:String x:Key="Paste_Title" xml:space="preserve">Többsoros beillesztés</sys:String>
@@ -290,7 +292,10 @@
     <sys:String x:Key="Vnc_Closed" xml:space="preserve">A VNC-kapcsolat lezárult.</sys:String>
     <sys:String x:Key="Vnc_Lost" xml:space="preserve">A VNC-kapcsolat megszakadt.</sys:String>
     <sys:String x:Key="Vnc_NotConnected" xml:space="preserve">A VNC-szerver bontotta a kapcsolatot a bejelentkezés előtt.</sys:String>
-    <sys:String x:Key="Vnc_SecTypeHint" xml:space="preserve">A szerver olyan titkosítást kér, amit a beépített VNC nem ismer. RealVNC Servernél: Beállítások → Security → Encryption: „Prefer on” vagy „Prefer off” (nem „Always maximum”), Authentication: „VNC password”.</sys:String>
+    <sys:String x:Key="Vnc_SecTypeHint" xml:space="preserve">A szerver olyan biztonsági típust kér, amit a beépített VNC nem ismer. RealVNC Servernél: Options → Security → Encryption: „Prefer on” vagy „Prefer off” (ne „Always on” / „Always maximum”), Authentication: „VNC password”.</sys:String>
+    <sys:String x:Key="Vnc_RealVncHint" xml:space="preserve">Ez RealVNC Server, és csak ezeket engedi: {0}. A beépített VNC ezek közül egyiket sem ismeri (az RA2ne-t és a sima VNC-jelszót igen).&#x0a;&#x0a;A RealVNC Serveren: Options → Security →&#x0a;• Encryption: „Prefer on” vagy „Prefer off” (ne „Always on” / „Always maximum”)&#x0a;• Authentication: „VNC password”&#x0a;&#x0a;Így a bejelentkezés titkosított, a kép viszont nem: nyílt hálózaton használd SSH-alagúton keresztül.</sys:String>
+    <sys:String x:Key="Vnc_SecTypesHint" xml:space="preserve">A szerver csak ezeket a biztonsági típusokat kínálja: {0}. Ezek közül egyiket sem ismeri a beépített VNC.&#x0a;&#x0a;Állíts be a szerveren sima VNC-jelszavas hitelesítést, kapcsold ki a titkosító bővítményt (UltraVNC-nél: Encryption plugin), és a védelemről gondoskodj SSH-alagúttal.</sys:String>
+    <sys:String x:Key="Vnc_AutoWaiting" xml:space="preserve">Újracsatlakozás {0} mp múlva ({1}/{2}) … A gombbal azonnal.</sys:String>
     <sys:String x:Key="Vnc_AuthFailed" xml:space="preserve">A VNC-bejelentkezés nem sikerült (hibás jelszó?).</sys:String>
     <sys:String x:Key="Vnc_User" xml:space="preserve">Felhasználónév a VNC-szerverhez:</sys:String>
     <sys:String x:Key="Vnc_Password" xml:space="preserve">VNC-jelszó ({0}):</sys:String>
@@ -309,6 +314,8 @@
     <sys:String x:Key="Vnc_Jpeg" xml:space="preserve">JPEG-minőség (0 rossz – 9 legjobb)</sys:String>
     <sys:String x:Key="Vnc_Compression" xml:space="preserve">Tömörítés (0 gyors – 9 legerősebb)</sys:String>
     <sys:String x:Key="Vnc_Resize" xml:space="preserve">Távoli felbontás a fülhöz</sys:String>
+    <sys:String x:Key="Vnc_ResizeShort" xml:space="preserve">Felbontás</sys:String>
+    <sys:String x:Key="Vnc_Quality" xml:space="preserve">Képminőség</sys:String>
     <sys:String x:Key="Vnc_ResizeTip" xml:space="preserve">A szerver a fül méretére állítja a saját felbontását (ha tudja – pl. TigerVNC igen), így nem kell kicsinyíteni.</sys:String>
     <sys:String x:Key="Vnc_NoClip" xml:space="preserve">Vágólap tiltása</sys:String>
     <sys:String x:Key="Vnc_NoClipTip" xml:space="preserve">Semmilyen irányban nem megy szöveg a vágólapon a két gép között.</sys:String>

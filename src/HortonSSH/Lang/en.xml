@@ -97,6 +97,8 @@
     <sys:String x:Key="Session_GroupPick" xml:space="preserve">Existing folders</sys:String>
     <sys:String x:Key="Session_NoGroup" xml:space="preserve">(no folder)</sys:String>
     <sys:String x:Key="Mn_AutoKeys" xml:space="preserve">Use SSH agent and ~/.ssh keys automatically</sys:String>
+    <sys:String x:Key="Mn_VncLog" xml:space="preserve">VNC debug log (vnc-debug.log)</sys:String>
+    <sys:String x:Key="VncLog_On" xml:space="preserve">Switched on. VNC tabs write here what happens while connecting (no passwords, no screen content):&#x0a;{0}&#x0a;&#x0a;Each start of the program begins a new log; the previous one is kept with an .old ending.</sys:String>
     <sys:String x:Key="AutoKeys_Confirm" xml:space="preserve">When a session has no key file, the keys of a running ssh-agent (Windows OpenSSH agent, Pageant, Linux / macOS ssh-agent) and the ~/.ssh/id_* keys without a passphrase are tried first, like the ssh command does.&#x0a;&#x0a;EVERY server then gets the public half of these keys and can recognize them (e.g. one that belongs to a GitHub account). Hardware or confirm-on-use keys may ask for a touch / approval at every connection. Can also be turned off per session.&#x0a;&#x0a;Turn it on?</sys:String>
     <sys:String x:Key="Imp_Risky" xml:space="preserve">Of the sessions in the file, these also bring tunnels or a startup command. Tunnels start at connection (a remote -R tunnel opens your network to the server), the startup command runs at every login:&#x0a;&#x0a;{0}&#x0a;&#x0a;Yes: import them with these&#x0a;No: import the sessions without tunnels and startup commands&#x0a;Cancel: do not import the sessions</sys:String>
     <sys:String x:Key="Paste_Title" xml:space="preserve">Multi-line paste</sys:String>
@@ -290,7 +292,10 @@
     <sys:String x:Key="Vnc_Closed" xml:space="preserve">The VNC connection was closed.</sys:String>
     <sys:String x:Key="Vnc_Lost" xml:space="preserve">The VNC connection was lost.</sys:String>
     <sys:String x:Key="Vnc_NotConnected" xml:space="preserve">The VNC server closed the connection before logging in.</sys:String>
-    <sys:String x:Key="Vnc_SecTypeHint" xml:space="preserve">The server asks for an encryption the built-in VNC does not know. With RealVNC Server: Options → Security → Encryption: "Prefer on" or "Prefer off" (not "Always maximum"), Authentication: "VNC password".</sys:String>
+    <sys:String x:Key="Vnc_SecTypeHint" xml:space="preserve">The server asks for a security type the built-in VNC does not know. With RealVNC Server: Options → Security → Encryption: "Prefer on" or "Prefer off" (not "Always on" / "Always maximum"), Authentication: "VNC password".</sys:String>
+    <sys:String x:Key="Vnc_RealVncHint" xml:space="preserve">This is RealVNC Server, and it only allows: {0}. The built-in VNC knows none of these (it does know RA2ne and the plain VNC password).&#x0a;&#x0a;On the RealVNC Server: Options → Security →&#x0a;• Encryption: "Prefer on" or "Prefer off" (not "Always on" / "Always maximum")&#x0a;• Authentication: "VNC password"&#x0a;&#x0a;Then the login is encrypted but the picture is not: on an open network use it through an SSH tunnel.</sys:String>
+    <sys:String x:Key="Vnc_SecTypesHint" xml:space="preserve">The server only offers these security types: {0}. The built-in VNC knows none of them.&#x0a;&#x0a;Set plain VNC password authentication on the server, switch off the encryption plugin (UltraVNC: Encryption plugin), and protect it with an SSH tunnel instead.</sys:String>
+    <sys:String x:Key="Vnc_AutoWaiting" xml:space="preserve">Reconnecting in {0} s ({1}/{2}) … The button: now.</sys:String>
     <sys:String x:Key="Vnc_AuthFailed" xml:space="preserve">VNC login failed (wrong password?).</sys:String>
     <sys:String x:Key="Vnc_User" xml:space="preserve">User name for the VNC server:</sys:String>
     <sys:String x:Key="Vnc_Password" xml:space="preserve">VNC password ({0}):</sys:String>
@@ -309,6 +314,8 @@
     <sys:String x:Key="Vnc_Jpeg" xml:space="preserve">JPEG quality (0 poor – 9 best)</sys:String>
     <sys:String x:Key="Vnc_Compression" xml:space="preserve">Compression (0 fast – 9 strongest)</sys:String>
     <sys:String x:Key="Vnc_Resize" xml:space="preserve">Remote resolution to fit</sys:String>
+    <sys:String x:Key="Vnc_ResizeShort" xml:space="preserve">Resolution</sys:String>
+    <sys:String x:Key="Vnc_Quality" xml:space="preserve">Picture</sys:String>
     <sys:String x:Key="Vnc_ResizeTip" xml:space="preserve">The server sets its own resolution to the size of the tab (if it can – e.g. TigerVNC), so nothing needs to be scaled down.</sys:String>
     <sys:String x:Key="Vnc_NoClip" xml:space="preserve">No clipboard</sys:String>
     <sys:String x:Key="Vnc_NoClipTip" xml:space="preserve">No clipboard text goes between the two computers in either direction.</sys:String>

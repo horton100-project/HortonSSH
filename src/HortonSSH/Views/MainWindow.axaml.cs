@@ -102,6 +102,7 @@ public partial class MainWindow : Window
         BtnEmptyPutty.IsVisible = MiImportPutty.IsVisible;
         MiUpdAuto.IsChecked = st.UpdateCheck && st.UpdateCheckAsked;
         MiAutoKeys.IsChecked = st.AutoKeys;
+        MiVncLog.IsChecked = st.VncDebugLog;
         UpdateMenuGestures();
         Opened += async (_, _) =>
         {
@@ -1741,6 +1742,16 @@ public partial class MainWindow : Window
         st.AutoKeys = !st.AutoKeys;
         MiAutoKeys.IsChecked = st.AutoKeys;
         AppData.SaveSettings();
+    }
+
+    /// <summary>Tools > VNC debug log on / off (says where the file is when switched on).</summary>
+    async void MiVncLog_Click(object? sender, RoutedEventArgs e)
+    {
+        var st = AppData.Settings;
+        st.VncDebugLog = !st.VncDebugLog;
+        MiVncLog.IsChecked = st.VncDebugLog;
+        AppData.SaveSettings();
+        if (st.VncDebugLog) await Dialogs.Message(Loc.T("Mn_VncLog"), Loc.T("VncLog_On", HortonSSH.Terminal.VncLog.FilePath), this);
     }
 
     /// <summary>Tools > import ~/.ssh/known_hosts (another file can be chosen when there is none).</summary>
