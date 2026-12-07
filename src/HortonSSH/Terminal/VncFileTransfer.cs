@@ -1,6 +1,5 @@
 using System.IO;
 using System.Net.Sockets;
-using System.Security.Cryptography;
 using System.Text;
 using HortonSSH.Services;
 using HortonSSH.Views;
@@ -43,55 +42,22 @@ public sealed class TightVncFs : IRemoteFs
     /// <summary>The server refused one request (the connection is still fine): its message.</summary>
     sealed class FtRefused(string message) : Exception(message);
 
-    TightVncFs(TcpClient tcp)
+    internal TightVncFs(TcpClient tcp)
     {
         _tcp = tcp;
         _ns = tcp.GetStream();
     }
 
-    /// <summary>
-    /// Connects and logs in like a viewer. <paramref name="getPassword"/> is called only when the server
-    /// asks for a password (null = cancelled). Throws NotSupportedException when the server has no
-    /// TightVNC file transfer. Blocking.
-    /// </summary>
-    public static TightVncFs Connect(string host, int port, Func<string?> getPassword)
+    /// <summary>After the TightVNC security type (16) was chosen (VncFiles.Connect): log in, check the file transfer.</summary>
+    internal void Start(bool v38, Func<string?> getPassword)
     {
-        var tcp = new TcpClient { NoDelay = true };
-        try
-        {
-            try { tcp.ConnectAsync(host, port).WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult(); }
-            catch (TimeoutException) { throw new TimeoutException(Loc.T("Vnc_Timeout")); }
-            var fs = new TightVncFs(tcp);
-            fs.Handshake(getPassword);
-            VncLog.Write("file transfer: TightVNC connection ready");
-            try { fs.Home = fs.UserFolders() is { Count: 1 } u ? u[0] : "/"; } catch (FtRefused) { }
-            return fs;
-        }
-        catch
-        {
-            tcp.Dispose();
-            throw;
-        }
+        Handshake(v38, getPassword);
+        VncLog.Write("file transfer: TightVNC connection ready");
+        try { Home = UserFolders() is { Count: 1 } u ? u[0] : "/"; } catch (FtRefused) { }
     }
 
-    void Handshake(Func<string?> getPassword)
+    void Handshake(bool v38, Func<string?> getPassword)
     {
-        _ns.ReadTimeout = _ns.WriteTimeout = 15000;
-        var ver = Encoding.ASCII.GetString(Read(12));
-        if (!ver.StartsWith("RFB ") || !int.TryParse(ver.AsSpan(4, 3), out var major) || !int.TryParse(ver.AsSpan(8, 3), out var minor))
-            throw new IOException("not a VNC server");
-        VncLog.Write("file transfer: server " + ver.Trim());
-        // TightVNC's own messages need its security type, which comes with RFB 3.7 / 3.8.
-        if (major != 3 || minor < 7) throw new NotSupportedException(Loc.T("VncFt_NotSupported"));
-        bool v38 = minor >= 8;
-        _ns.Write(Encoding.ASCII.GetBytes(v38 ? "RFB 003.008\n" : "RFB 003.007\n"));
-
-        int n = Read(1)[0];
-        if (n == 0) throw new IOException(ReadReason());
-        var types = Read(n);
-        if (!types.Contains((byte)16)) throw new NotSupportedException(Loc.T("VncFt_NotSupported"));
-        _ns.WriteByte(16);
-
         uint tunnels = U32();
         if (tunnels > 0)
         {
@@ -109,7 +75,7 @@ public sealed class TightVncFs : IRemoteFs
             {
                 var challenge = Read(16);
                 var pw = getPassword() ?? throw new OperationCanceledException(Loc.T("Conn_Cancelled"));
-                _ns.Write(VncAuthResponse(pw, challenge));
+                _ns.Write(VncFiles.VncAuthResponse(pw, challenge));
             }
         }
         if (U32() != 0)
@@ -136,24 +102,6 @@ public sealed class TightVncFs : IRemoteFs
     {
         var len = U32();
         return len is > 0 and < 65536 ? Encoding.UTF8.GetString(Read((int)len)) : "";
-    }
-
-    /// <summary>Classic VNC password login: the challenge encrypted with DES, the password's bits mirrored as the key.</summary>
-    static byte[] VncAuthResponse(string password, byte[] challenge)
-    {
-        var key = new byte[8];
-        var pb = Encoding.Latin1.GetBytes(password);
-        for (int i = 0; i < 8 && i < pb.Length; i++)
-        {
-            byte b = pb[i], r = 0;
-            for (int k = 0; k < 8; k++) if ((b & (1 << k)) != 0) r |= (byte)(1 << (7 - k));
-            key[i] = r;
-        }
-#pragma warning disable SYSLIB0021, CA5351 // DES is what VNC password login is
-        using var des = DES.Create();
-#pragma warning restore SYSLIB0021, CA5351
-        des.Key = key;
-        return des.EncryptEcb(challenge, PaddingMode.None);
     }
 
     // ---------- IRemoteFs ----------

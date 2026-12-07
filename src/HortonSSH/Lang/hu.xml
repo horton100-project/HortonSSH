@@ -323,13 +323,19 @@
     <sys:String x:Key="Vnc_SharedTip" xml:space="preserve">A gépre már csatlakozott többi VNC-néző kapcsolatban marad (kikapcsolva a szerver lebonthatja őket).</sys:String>
     <sys:String x:Key="Vnc_Files" xml:space="preserve">Fájlok</sys:String>
     <sys:String x:Key="Vnc_FilesTip" xml:space="preserve">Fájlpanel (SFTP) a gép SSH-kapcsolatán át: fel- és letöltés, mappák is</sys:String>
-    <sys:String x:Key="Vnc_FilesTipVnc" xml:space="preserve">Fájlpanel a VNC-szerver saját fájlátvitelével (TightVNC 2.x): fel- és letöltés, mappák is. Fájlokat a képre húzva is küldhetsz: a távoli Asztalra kerülnek.</sys:String>
+    <sys:String x:Key="Vnc_FilesTipVnc" xml:space="preserve">Fájlpanel a VNC-szerver saját fájlátvitelével (TightVNC 2.x, UltraVNC): fel- és letöltés, mappák is. Fájlokat a képre húzva is küldhetsz: a távoli Asztalra kerülnek.</sys:String>
     <sys:String x:Key="VncFt_DropHere" xml:space="preserve">Engedd el: másolás a távoli Asztalra</sys:String>
-    <sys:String x:Key="VncFt_NotSupported" xml:space="preserve">Ez a VNC-szerver nem kínál olyan fájlátvitelt, amit a Horton SSH ismer.&#x0a;&#x0a;Működik: TightVNC 2.x (Windows), ha a szerver beállításaiban engedélyezve van a fájlátvitel. UltraVNC hamarosan.&#x0a;Más szervernél (TigerVNC, RealVNC, Linux): add meg a kapcsolat szerkesztésénél az SSH-kapcsolatot, akkor SFTP-n megy.</sys:String>
+    <sys:String x:Key="VncFt_NotSupported" xml:space="preserve">Ez a VNC-szerver nem kínál olyan fájlátvitelt, amit a Horton SSH ismer.&#x0a;&#x0a;Működik: TightVNC 2.x és UltraVNC (Windows), ha a szerver beállításaiban engedélyezve van a fájlátvitel.&#x0a;Más szervernél (TigerVNC, RealVNC, Linux): add meg a kapcsolat szerkesztésénél az SSH-kapcsolatot, akkor SFTP-n megy.</sys:String>
     <sys:String x:Key="VncFt_Lost" xml:space="preserve">Megszakadt a fájlátviteli kapcsolat.</sys:String>
     <sys:String x:Key="VncFt_WhichDesktop" xml:space="preserve">Melyik mappába kerüljenek a képre húzott fájlok? Ezeket az Asztalokat találtam:&#x0a;{0}&#x0a;&#x0a;A választást ennél a kapcsolatnál megjegyzem.</sys:String>
     <sys:String x:Key="VncFt_NoDesktop" xml:space="preserve">Nem találtam Asztal mappát a távoli gépen. Melyik mappába kerüljenek a képre húzott fájlok? (például /C:/Users/név/Desktop)&#x0a;&#x0a;A választást ennél a kapcsolatnál megjegyzem.</sys:String>
     <sys:String x:Key="VncFt_Busy" xml:space="preserve">A fájlpanel épp egy másik műveleten dolgozik. Várd meg vagy állítsd le, aztán húzd rá újra a fájlokat.</sys:String>
+    <sys:String x:Key="VncFt_DownloadRefused" xml:space="preserve">A szerver nem küldte el a fájlt: {0}</sys:String>
+    <sys:String x:Key="VncFt_UploadRefused" xml:space="preserve">A szerver nem fogadta a fájlt: {0}</sys:String>
+    <sys:String x:Key="VncFt_CmdFailed" xml:space="preserve">A szerver nem hajtotta végre: {0}</sys:String>
+    <sys:String x:Key="VncFt_NoAccess" xml:space="preserve">A mappa nem olvasható: {0}</sys:String>
+    <sys:String x:Key="VncFt_UltraAuth" xml:space="preserve">Ez az UltraVNC-szerver csak Windows-bejelentkezést (MS-Logon) enged, a fájlátvitelhez VNC-jelszó kell. A szerveren: Admin Properties → a „Require MS Logon” legyen kikapcsolva, és legyen VNC-jelszó megadva.</sys:String>
+    <sys:String x:Key="VncFt_UltraOff" xml:space="preserve">Az UltraVNC-szerver nem engedi a fájlátvitelt.&#x0a;&#x0a;A szerveren (Admin Properties): File Transfer → Enable legyen bepipálva, a távoli egér és billentyű ne legyen letiltva, és szolgáltatásként futtatva legyen bejelentkezett, nem zárolt felhasználó.</sys:String>
     <sys:String x:Key="Serial_Port" xml:space="preserve">Port:</sys:String>
     <sys:String x:Key="Serial_Refresh" xml:space="preserve">Portok újraolvasása (ha most dugtad be a kábelt)</sys:String>
     <sys:String x:Key="Serial_Baud" xml:space="preserve">Sebesség (baud):</sys:String>

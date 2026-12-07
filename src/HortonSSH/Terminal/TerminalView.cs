@@ -805,7 +805,7 @@ public sealed partial class TerminalView : Grid, IDisposable
     /// <summary>The file panel's connection: SFTP, or for a VNC tab without SSH the VNC server's file transfer. Blocking.</summary>
     public IRemoteFs ConnectFiles()
     {
-        if (VncFilesDirect) return TightVncFs.Connect(Session.Host.Trim(), Session.Port, VncFtPassword);
+        if (VncFilesDirect) return VncFiles.Connect(Session.Host.Trim(), Session.Port, VncFtPassword);
         var (client, route) = ConnectSftp();
         return new SftpFs(client, route);
     }

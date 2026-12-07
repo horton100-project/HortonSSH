@@ -323,13 +323,19 @@
     <sys:String x:Key="Vnc_SharedTip" xml:space="preserve">Other VNC viewers already connected stay connected (off: the server may disconnect them).</sys:String>
     <sys:String x:Key="Vnc_Files" xml:space="preserve">Files</sys:String>
     <sys:String x:Key="Vnc_FilesTip" xml:space="preserve">File panel (SFTP) over the computer's SSH connection: upload and download, folders too</sys:String>
-    <sys:String x:Key="Vnc_FilesTipVnc" xml:space="preserve">File panel over the VNC server's own file transfer (TightVNC 2.x): upload and download, folders too. You can also drag files onto the picture: they go to the remote desktop.</sys:String>
+    <sys:String x:Key="Vnc_FilesTipVnc" xml:space="preserve">File panel over the VNC server's own file transfer (TightVNC 2.x, UltraVNC): upload and download, folders too. You can also drag files onto the picture: they go to the remote desktop.</sys:String>
     <sys:String x:Key="VncFt_DropHere" xml:space="preserve">Drop to copy to the remote desktop</sys:String>
-    <sys:String x:Key="VncFt_NotSupported" xml:space="preserve">This VNC server offers no file transfer that Horton SSH knows.&#x0a;&#x0a;Works with: TightVNC 2.x (Windows) when file transfer is allowed in the server's settings. UltraVNC coming soon.&#x0a;Other servers (TigerVNC, RealVNC, Linux): set an SSH connection when editing this connection, then files go over SFTP.</sys:String>
+    <sys:String x:Key="VncFt_NotSupported" xml:space="preserve">This VNC server offers no file transfer that Horton SSH knows.&#x0a;&#x0a;Works with: TightVNC 2.x and UltraVNC (Windows) when file transfer is allowed in the server's settings.&#x0a;Other servers (TigerVNC, RealVNC, Linux): set an SSH connection when editing this connection, then files go over SFTP.</sys:String>
     <sys:String x:Key="VncFt_Lost" xml:space="preserve">The file transfer connection was lost.</sys:String>
     <sys:String x:Key="VncFt_WhichDesktop" xml:space="preserve">Which folder should files dropped on the picture go to? Desktops found:&#x0a;{0}&#x0a;&#x0a;The choice is remembered for this connection.</sys:String>
     <sys:String x:Key="VncFt_NoDesktop" xml:space="preserve">No desktop folder found on the remote computer. Which folder should files dropped on the picture go to? (e.g. /C:/Users/name/Desktop)&#x0a;&#x0a;The choice is remembered for this connection.</sys:String>
     <sys:String x:Key="VncFt_Busy" xml:space="preserve">The file panel is busy with another job. Wait for it or stop it, then drop the files again.</sys:String>
+    <sys:String x:Key="VncFt_DownloadRefused" xml:space="preserve">The server did not send the file: {0}</sys:String>
+    <sys:String x:Key="VncFt_UploadRefused" xml:space="preserve">The server did not accept the file: {0}</sys:String>
+    <sys:String x:Key="VncFt_CmdFailed" xml:space="preserve">The server did not do it: {0}</sys:String>
+    <sys:String x:Key="VncFt_NoAccess" xml:space="preserve">The folder cannot be read: {0}</sys:String>
+    <sys:String x:Key="VncFt_UltraAuth" xml:space="preserve">This UltraVNC server only allows Windows logins (MS-Logon); file transfer needs a VNC password. On the server: Admin Properties → untick "Require MS Logon" and set a VNC password.</sys:String>
+    <sys:String x:Key="VncFt_UltraOff" xml:space="preserve">The UltraVNC server does not allow file transfer.&#x0a;&#x0a;On the server (Admin Properties): File Transfer → Enable must be ticked, remote mouse and keyboard must not be disabled, and when it runs as a service a user must be logged in, not locked.</sys:String>
     <sys:String x:Key="Serial_Port" xml:space="preserve">Port:</sys:String>
     <sys:String x:Key="Serial_Refresh" xml:space="preserve">Rescan ports (if you just plugged in the cable)</sys:String>
     <sys:String x:Key="Serial_Baud" xml:space="preserve">Speed (baud):</sys:String>

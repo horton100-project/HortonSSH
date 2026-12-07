@@ -163,7 +163,14 @@ int Probe()
     enc.AddRange(BE(0));            // Raw
     enc.AddRange(BE(0xFFFF8002));   // pseudo-encoding: file transfer protocol version (UltraVNC)
     W(enc.ToArray());
-    W(FT(14, 0, 0, Array.Empty<byte>()));   // rfbFileTransferAccess
+    ReadMessages(1500, (ct, param, size, data) => { });                     // the server's file transfer version (17)
+    // Permission, as UltraVNC's own viewer asks: AbortFileTransfer with the protocol version (3) as param.
+    // Answer: FileTransferAccess (14), size 1 = allowed, -1 = not allowed.
+    W(FT(7, 3, 0, Array.Empty<byte>()));
+    int access = 0;
+    ReadMessages(3000, (ct, param, size, data) => { if (ct == 14) access = (int)size; });
+    P(access == 1 ? "  Permission: ALLOWED" : access == -1 ? "  Permission: REFUSED (file transfer off, view only, or no user logged in)" : "  Permission: no answer");
+    W(FT(15, 0, 0, Array.Empty<byte>()));   // rfbFileTransferSessionStart
     W(FT(1, 2, 0, Array.Empty<byte>()));    // rfbDirContentRequest / rfbRDrivesList
     string? firstDrive = null;
     ReadMessages(4000, (ct, param, size, data) =>
@@ -332,7 +339,7 @@ int Probe()
                     case 7:
                         var hd = Read(11);
                         byte ct = hd[0];
-                        ushort param = (ushort)(hd[1] << 8 | hd[2]);
+                        ushort param = (ushort)(hd[1] | hd[2] << 8); // little-endian, see FT()
                         uint size = BE32(hd, 3), len = BE32(hd, 7);
                         if (len > 10_000_000) { P($"  FileTransfer type {ct}: length {len} is not believable, stop"); return; }
                         var data = Read((int)len);
@@ -375,8 +382,8 @@ static string ReadSecret()
 
 static byte[] FT(byte contentType, ushort param, uint size, byte[] data)
 {
-    var m = new List<byte> { 7, contentType };
-    m.AddRange(BE16(param));
+    // UltraVNC quirk: contentParam goes in the sender's own (little-endian) byte order, size and length big-endian.
+    var m = new List<byte> { 7, contentType, (byte)param, (byte)(param >> 8) };
     m.AddRange(BE(size));
     m.AddRange(BE((uint)data.Length));
     m.AddRange(data);
