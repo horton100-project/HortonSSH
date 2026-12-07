@@ -37,6 +37,7 @@ public sealed class TightVncFs : IRemoteFs
 
     public string Home { get; private set; } = "/";
     public bool IsConnected => !_broken && _tcp.Connected;
+    public bool IsEncrypted => false;
     public event Action<string>? Error;
 
     /// <summary>The server refused one request (the connection is still fine): its message.</summary>
@@ -302,7 +303,8 @@ public sealed class TightVncFs : IRemoteFs
                     var head = Read(9);                             // UINT8 level, UINT32 compressed, UINT32 size
                     if (head[0] != 0) throw new InvalidDataException("compressed reply (not asked for)");
                     var size = BE32(head, 1);
-                    if (size > 256 * 1024 * 1024) throw new InvalidDataException("reply too large");
+                    // We ask for 64 KB pieces; a folder list of 32 MB is about 300 000 files. More: not a sane server.
+                    if (size > 32 * 1024 * 1024) throw new InvalidDataException("reply too large");
                     return (id, head.Concat(Read((int)size)).ToArray());
                 }
                 case DownloadEndReply: return (id, Read(9));        // UINT8 flags, UINT64 modified

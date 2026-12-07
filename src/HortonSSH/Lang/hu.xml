@@ -315,7 +315,6 @@
     <sys:String x:Key="Vnc_Compression" xml:space="preserve">Tömörítés (0 gyors – 9 legerősebb)</sys:String>
     <sys:String x:Key="Vnc_Resize" xml:space="preserve">Távoli felbontás a fülhöz</sys:String>
     <sys:String x:Key="Vnc_ResizeShort" xml:space="preserve">Felbontás</sys:String>
-    <sys:String x:Key="Vnc_Quality" xml:space="preserve">Képminőség</sys:String>
     <sys:String x:Key="Vnc_ResizeTip" xml:space="preserve">A szerver a fül méretére állítja a saját felbontását (ha tudja – pl. TigerVNC igen), így nem kell kicsinyíteni.</sys:String>
     <sys:String x:Key="Vnc_NoClip" xml:space="preserve">Vágólap tiltása</sys:String>
     <sys:String x:Key="Vnc_NoClipTip" xml:space="preserve">Semmilyen irányban nem megy szöveg a vágólapon a két gép között.</sys:String>
@@ -330,6 +329,14 @@
     <sys:String x:Key="VncFt_WhichDesktop" xml:space="preserve">Melyik mappába kerüljenek a képre húzott fájlok? Ezeket az Asztalokat találtam:&#x0a;{0}&#x0a;&#x0a;A választást ennél a kapcsolatnál megjegyzem.</sys:String>
     <sys:String x:Key="VncFt_NoDesktop" xml:space="preserve">Nem találtam Asztal mappát a távoli gépen. Melyik mappába kerüljenek a képre húzott fájlok? (például /C:/Users/név/Desktop)&#x0a;&#x0a;A választást ennél a kapcsolatnál megjegyzem.</sys:String>
     <sys:String x:Key="VncFt_Busy" xml:space="preserve">A fájlpanel épp egy másik műveleten dolgozik. Várd meg vagy állítsd le, aztán húzd rá újra a fájlokat.</sys:String>
+    <sys:String x:Key="Vnc_PlainWarn" xml:space="preserve">Ez a VNC-kapcsolat ({0}) nem titkosított, mert nem SSH-alagúton megy.&#x0a;&#x0a;A hálózaton bárki, aki lehallgatja, láthatja a képet, minden leütést (a távoli gépen beírt jelszavakat is) és az átvitt fájlokat, a VNC-jelszó pedig a felvett bejelentkezésből kitalálható.&#x0a;&#x0a;Biztonságos: add meg a kapcsolat szerkesztésénél az SSH-kapcsolatot, és pipáld be az alagutat; vagy csak megbízható hálózaton / VPN-en használd.&#x0a;&#x0a;Csatlakozol így is? (Ennél a kapcsolatnál többet nem kérdezem.)</sys:String>
+    <sys:String x:Key="VncFt_PlainPanel" xml:space="preserve">⚠ A VNC-szerver fájlátvitele nem titkosított: a fájlok úgy mennek a hálózaton, ahogy vannak.</sys:String>
+    <sys:String x:Key="VncFt_ReservedName" xml:space="preserve">Ezt a nevet az UltraVNC-szerver különlegesen kezeli, ezért nem használható: {0}</sys:String>
+    <sys:String x:Key="Sftp_TooDeep" xml:space="preserve">A mappa túl mélyen ágazik (több mint 40 szint), a letöltést leállítottam. Valószínűleg egy önmagára mutató hivatkozás (link vagy junction): {0}</sys:String>
+    <sys:String x:Key="Sftp_TooMany" xml:space="preserve">Túl sok fájl (több mint 200 000), a letöltést leállítottam. Válassz kisebb mappát.</sys:String>
+    <sys:String x:Key="Vnc_DropFolder" xml:space="preserve">Célmappa</sys:String>
+    <sys:String x:Key="Vnc_DropFolderAuto" xml:space="preserve">automatikus (a távoli Asztal)</sys:String>
+    <sys:String x:Key="Vnc_DropFolderTip" xml:space="preserve">Ide kerülnek a VNC-képre húzott fájlok, például /C:/Users/név/Desktop. Üresen hagyva a program maga keresi meg az Asztalt (ha nem egyértelmű, egyszer megkérdezi).</sys:String>
     <sys:String x:Key="VncFt_DownloadRefused" xml:space="preserve">A szerver nem küldte el a fájlt: {0}</sys:String>
     <sys:String x:Key="VncFt_UploadRefused" xml:space="preserve">A szerver nem fogadta a fájlt: {0}</sys:String>
     <sys:String x:Key="VncFt_CmdFailed" xml:space="preserve">A szerver nem hajtotta végre: {0}</sys:String>

@@ -11,6 +11,7 @@ namespace HortonSSH.Views;
 public partial class SessionDialog : Window
 {
     public SessionEntry Result { get; }
+    readonly string _origHost;
 
     List<TunnelEntry> _tunnels;
     bool _ready;
@@ -28,6 +29,7 @@ public partial class SessionDialog : Window
     {
         InitializeComponent();
         Result = entry.Clone();
+        _origHost = entry.Host;
         _tunnels = Result.Tunnels.Select(t => t.Clone()).ToList();
         UpdateTunnelSummary();
 
@@ -112,6 +114,7 @@ public partial class SessionDialog : Window
         VncResizeBox.IsChecked = entry.VncResizeRemote;
         VncNoClipBox.IsChecked = entry.VncNoClipboard;
         VncSharedBox.IsChecked = entry.VncShared;
+        VncDropBox.Text = entry.VncDropFolder ?? "";
         void UpdateVncFields()
         {
             VncTunnelBox.IsEnabled = (VncSshBox.SelectedItem as JumpChoice)?.Id != null;
@@ -366,6 +369,10 @@ public partial class SessionDialog : Window
             Result.VncResizeRemote = VncResizeBox.IsChecked == true;
             Result.VncNoClipboard = VncNoClipBox.IsChecked == true;
             Result.VncShared = VncSharedBox.IsChecked == true;
+            var drop = (VncDropBox.Text ?? "").Trim().Replace('\\', '/').TrimEnd('/');
+            Result.VncDropFolder = drop.Length == 0 ? null : drop.StartsWith('/') ? drop : "/" + drop;
+            // Another address: tell again that a connection without SSH is not encrypted
+            if (!string.Equals(Result.Host, _origHost, StringComparison.OrdinalIgnoreCase)) Result.VncPlainOk = false;
             if (ForgetPassword.IsChecked == true) Result.ProtectedPassword = null;
             var vpw = PasswordBox.Text ?? "";
             if (vpw.Length > 0) Result.ProtectedPassword = Secrets.Protect(vpw);

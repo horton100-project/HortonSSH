@@ -112,6 +112,15 @@ Ha egy Linuxos asztalon nincs kulcstartó, a program nem ment semmit, és minden
 - Kapcsolatonként tiltható; a beszélgetés jelszóval titkosítva menthető, a munka dokumentálásához
 - Bekapcsoláskor egy rövid nyilatkozatot kell elfogadni: saját felelősségre és a céged szabályzata szerint használod
 
+**VNC távoli asztal (újdonság a 0.5-ben)**
+- VNC-kapcsolatok saját fülön, külön néző telepítése nélkül (noVNC alapon); működik TightVNC, UltraVNC, TigerVNC, RealVNC (*Encryption: Prefer on/off* beállítással) és más szerverekkel
+- Közvetlenül, vagy egy mentett SSH-kapcsolaton át titkosított alagútban (ugróhostokkal is)
+- Eszköztár: Ctrl+Alt+Del, méretezés, távoli felbontás, képminőség (helyi hálózat / kiegyensúlyozott / lassú kapcsolat / egyéni), csak nézés, vágólap, képernyőkép, teljes képernyő csak a távoli asztallal
+- Fájlok: húzd a fájlokat és mappákat a képre – a távoli Asztalra kerülnek; fájlpanel böngészéshez, fel- és letöltéshez
+  - TightVNC 2.x és UltraVNC (Windows): a VNC-szerver saját fájlátvitelén, SSH nélkül
+  - bármilyen szerver (Linux is), ha meg van adva SSH-kapcsolat: SFTP-n
+- SSH nélkül a VNC-kapcsolat nem titkosított (ilyen maga a VNC-protokoll): kapcsolatonként egyszer szól; ahol számít, használd az SSH-alagutat vagy VPN-t
+
 **Megjelenés**
 - Négy elrendezés (Fluent, Kártyás, Kompakt, Klasszikus); a felugró ablakok is a választottat követik
 - Világos és sötét mód (vagy a rendszer szerint), magyar és angol felület
@@ -164,4 +173,6 @@ A Horton SSH az [MIT licenc](LICENSE) alatt érhető el.
 - [SSH.NET](https://github.com/sshnet/SSH.NET) – MIT
 - [xterm.js](https://github.com/xtermjs/xterm.js) – MIT
 - [Avalonia UI](https://avaloniaui.net/) – MIT
+- [noVNC](https://github.com/novnc/noVNC) 1.7.0 (VNC-fülek) – MPL-2.0; egy apró módosítással beépítve (időkorlát egy böngészőellenőrzésen), lásd `src/HortonSSH/Web/vendor` (licenc, javítás)
+- A TightVNC 2.x és UltraVNC szerverek fájlátvitele a Horton SSH saját kódja: a kompatibilitás kedvéért, a két projekt (GPL-es) forrásában leírt protokoll alapján készült, kódot nem vettünk át belőlük.
 - A rendszer böngészőmotorja: Microsoft Edge WebView2 (Windows), WebKitGTK (Linux), WebKit (macOS)

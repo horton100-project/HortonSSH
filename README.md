@@ -111,6 +111,15 @@ If a Linux desktop has no keyring, nothing is saved and the password is asked at
 - Can be blocked per connection; conversations can be saved encrypted with a password, for documenting your work
 - Turning it on needs accepting a short notice: you use it at your own responsibility and within your company's policies
 
+**VNC remote desktop (new in 0.5)**
+- VNC connections in their own tab, no separate viewer to install (built on noVNC); works with TightVNC, UltraVNC, TigerVNC, RealVNC (with *Encryption: Prefer on/off*) and others
+- Directly, or through a saved SSH connection as an encrypted tunnel (jump hosts included)
+- Toolbar: Ctrl+Alt+Del, scaling, remote resolution, picture quality (LAN / balanced / slow link / custom), view only, clipboard, screenshot, full screen of the remote desktop only
+- Files: drag files and folders onto the picture – they go to the remote desktop; file panel for browsing, upload and download
+  - TightVNC 2.x and UltraVNC (Windows): over the VNC server's own file transfer, no SSH needed
+  - any server (Linux too) with an SSH connection set: over SFTP
+- Without SSH a VNC connection is not encrypted (this is how the VNC protocol works): you are told once per connection; use the SSH tunnel or a VPN where it matters
+
 **Look**
 - Four layouts (Fluent, Cards, Compact, Classic); dialogs follow the chosen one
 - Light and dark mode (or follow the system), English and Hungarian interface
@@ -163,4 +172,6 @@ Horton SSH is released under the [MIT License](LICENSE).
 - [SSH.NET](https://github.com/sshnet/SSH.NET) – MIT
 - [xterm.js](https://github.com/xtermjs/xterm.js) – MIT
 - [Avalonia UI](https://avaloniaui.net/) – MIT
+- [noVNC](https://github.com/novnc/noVNC) 1.7.0 (VNC tabs) – MPL-2.0; bundled with one small change (a time limit on a browser check), see `src/HortonSSH/Web/vendor` (license, patch)
+- The file transfer of TightVNC 2.x and UltraVNC servers is Horton SSH's own code, written for compatibility from the protocol as described in those projects' (GPL) sources; no code was taken over from them.
 - System web view: Microsoft Edge WebView2 (Windows), WebKitGTK (Linux), WebKit (macOS)

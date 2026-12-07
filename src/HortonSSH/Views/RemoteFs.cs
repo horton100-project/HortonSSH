@@ -12,6 +12,8 @@ namespace HortonSSH.Views;
 public interface IRemoteFs : IDisposable
 {
     bool IsConnected { get; }
+    /// <summary>False for a VNC server's own file transfer: files go over the network as they are.</summary>
+    bool IsEncrypted { get; }
     /// <summary>Where the panel opens.</summary>
     string Home { get; }
     /// <summary>The connection was lost (message for the user). May come on any thread.</summary>
@@ -46,6 +48,7 @@ public sealed class SftpFs : IRemoteFs
     }
 
     public bool IsConnected => _sftp.IsConnected;
+    public bool IsEncrypted => true;
     public string Home { get; }
     public event Action<string>? Error;
 

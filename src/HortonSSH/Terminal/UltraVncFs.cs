@@ -132,6 +132,7 @@ public sealed class UltraVncFs : IRemoteFs
 
     public string Home { get; private set; } = "/";
     public bool IsConnected => !_broken && _tcp.Connected;
+    public bool IsEncrypted => false;
     public event Action<string>? Error;
 
     sealed class FtRefused(string message) : Exception(message);
@@ -246,11 +247,14 @@ public sealed class UltraVncFs : IRemoteFs
             long size = (long)((ulong)BitConverter.ToUInt32(m.Data, 28) << 32 | BitConverter.ToUInt32(m.Data, 32));
             DateTime when;
             try { when = DateTime.FromFileTimeUtc(BitConverter.ToInt64(m.Data, 20)).ToLocalTime(); } catch { when = DateTime.MinValue; }
+            // Reparse points (junctions, symbolic links) are shown as links: not followed when downloading folders
+            bool link = (BitConverter.ToUInt32(m.Data, 0) & 0x400) != 0;
             items?.Add(new RemoteItem
             {
                 Name = name,
                 FullName = Join(panelDir, name),
                 IsDir = dir,
+                IsLink = link,
                 Length = dir ? 0 : size,
                 Modified = when
             });
@@ -283,10 +287,23 @@ public sealed class UltraVncFs : IRemoteFs
         catch (FtRefused) { return false; }
     }
 
-    public void CreateDirectory(string path) => Cmd(CDirCreate, ToWin(path));
+    public void CreateDirectory(string path) => Cmd(CDirCreate, ToWin(CheckName(path)));
     public void DeleteFile(string path) => Cmd(CFileDelete, ToWin(path));
     public void DeleteDirectory(string path) => Cmd(CFileDelete, ToWin(path));
-    public void Rename(string from, string to) => Cmd(CFileRename, ToWin(from) + "*" + ToWin(to));
+    public void Rename(string from, string to) => Cmd(CFileRename, ToWin(from) + "*" + ToWin(CheckName(to)));
+
+    /// <summary>
+    /// Names the server treats specially: "!UVNCDIR-..." is unzipped into a folder when it arrives,
+    /// "!UVNCPFT-..." is its own half-received file. Such a name is refused here.
+    /// </summary>
+    static string CheckName(string path)
+    {
+        var name = path.TrimEnd('/');
+        name = name[(name.LastIndexOf('/') + 1)..];
+        if (name.StartsWith("!UVNCDIR-", StringComparison.OrdinalIgnoreCase) || name.StartsWith("!UVNCPFT-", StringComparison.OrdinalIgnoreCase))
+            throw new FtRefused(Loc.T("VncFt_ReservedName", name));
+        return path;
+    }
 
     void Cmd(ushort command, string arg)
     {
@@ -306,7 +323,7 @@ public sealed class UltraVncFs : IRemoteFs
             try { total = source.Length; } catch (NotSupportedException) { total = 0; }
             // The server cuts the name at its last comma (for the time): always give the time, so a comma
             // in the file name stays.
-            var name = ToWin(remote) + "," + DateTime.UtcNow.ToString("MM/dd/yyyy HH:mm", CultureInfo.InvariantCulture);
+            var name = ToWin(CheckName(remote)) + "," + DateTime.UtcNow.ToString("MM/dd/yyyy HH:mm", CultureInfo.InvariantCulture);
             var nb = Encoding.UTF8.GetBytes(name);
             Send(FileTransferOffer, 0, nb, (uint)total, VncFiles.BE((uint)((ulong)total >> 32)));
             var accept = Wait(m => m.Type == FileAcceptHeader); // (checksums of an existing file before it are skipped)
@@ -386,9 +403,11 @@ public sealed class UltraVncFs : IRemoteFs
 
     public void Dispose()
     {
-        if (!_broken)
+        // Polite goodbye only if no other work is waiting on the server (Cancel closes a stuck connection)
+        if (!_broken && Monitor.TryEnter(_lock))
         {
-            try { lock (_lock) Send(SessionEnd, 0); } catch { }
+            try { Send(SessionEnd, 0); } catch { }
+            finally { Monitor.Exit(_lock); }
         }
         _broken = true;
         try { _tcp.Dispose(); } catch { }
@@ -435,7 +454,8 @@ public sealed class UltraVncFs : IRemoteFs
                     var h = VncFiles.ReadExact(_ns, 11);
                     ushort param = (ushort)(h[1] | h[2] << 8);
                     uint size = VncFiles.BE32(h, 3), len = VncFiles.BE32(h, 7);
-                    if (len > 64 * 1024 * 1024) throw new InvalidDataException("file transfer message too large");
+                    // Packets are 32 KB, folder entries a few hundred bytes; checksums of a huge file a few MB
+                    if (len > 16 * 1024 * 1024) throw new InvalidDataException("file transfer message too large");
                     var data = VncFiles.ReadExact(_ns, (int)len);
                     uint size2 = h[0] == FileHeader ? VncFiles.BE32(VncFiles.ReadExact(_ns, 4), 0) : 0; // size high after the name
                     return new Msg(h[0], param, size, data, size2);
@@ -490,12 +510,15 @@ public sealed class UltraVncFs : IRemoteFs
         return ms.ToArray();
     }
 
+    /// <summary>One packet, at most 32 KB once unpacked (more: a "zip bomb", not a real packet).</summary>
     static byte[] Inflate(byte[] data)
     {
         using var z = new ZLibStream(new MemoryStream(data), CompressionMode.Decompress);
-        using var ms = new MemoryStream();
-        z.CopyTo(ms);
-        return ms.ToArray();
+        var buf = new byte[Block + 1];
+        int n = 0, r;
+        while (n < buf.Length && (r = z.Read(buf, n, buf.Length - n)) > 0) n += r;
+        if (n > Block) throw new InvalidDataException("file packet too large");
+        return buf.AsSpan(0, n).ToArray();
     }
 
     static int ReadFull(Stream s, byte[] buf)

@@ -106,6 +106,8 @@ public sealed class SessionEntry
     public bool VncShared { get; set; } = true;
     /// <summary>Where files dropped on the VNC picture go (remote path, e.g. "/C:/Users/x/Desktop"); asked once if not clear.</summary>
     public string? VncDropFolder { get; set; }
+    /// <summary>The user was told (and agreed) that this connection without SSH is not encrypted.</summary>
+    public bool VncPlainOk { get; set; }
 
     /// <summary>(JPEG quality, compression) for the chosen picture setting.</summary>
     [JsonIgnore] public (int Jpeg, int Compression) VncLevels => VncQuality switch

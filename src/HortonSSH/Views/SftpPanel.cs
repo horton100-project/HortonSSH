@@ -27,7 +27,14 @@ public sealed class RemoteItem
     public DateTime Modified { get; init; }
     public string Perms { get; init; } = "";
 
-    public string Display => (IsDir ? "📁 " : IsLink ? "🔗 " : "📄 ") + Name;
+    public string Display => (IsDir ? "📁 " : IsLink ? "🔗 " : "📄 ") + Visible(Name);
+
+    /// <summary>
+    /// A name for showing: control and invisible formatting characters (e.g. U+202E, which turns
+    /// "invoice\u202Efdp.exe" into "invoiceexe.pdf" on screen) become "?", so a name cannot pretend to be another.
+    /// </summary>
+    public static string Visible(string name) =>
+        string.Concat(name.Select(c => char.IsControl(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format ? '?' : c));
     public string SizeText => IsDir ? "" : SftpPanel.FormatSize(Length);
     public string ModifiedText => Modified.ToString("yyyy-MM-dd HH:mm");
 
@@ -65,6 +72,11 @@ public sealed class SftpPanel : UserControl, IDisposable
     readonly TextBox _pathBox = new() { VerticalContentAlignment = VerticalAlignment.Center };
     readonly ListBox _list = new() { SelectionMode = SelectionMode.Multiple };
     readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 4, 2, 0) };
+    readonly TextBlock _plainWarn = new()
+    {
+        Text = Loc.T("VncFt_PlainPanel"), TextWrapping = TextWrapping.Wrap, FontSize = 11,
+        Foreground = Brushes.DarkOrange, Margin = new Thickness(2, 0, 2, 4), IsVisible = false
+    };
     readonly ProgressBar _progress = new() { Height = 4, Margin = new Thickness(0, 4, 0, 0), Maximum = 100, IsVisible = false };
     readonly Border _overlay = new() { Padding = new Thickness(16), IsVisible = false };
     readonly TextBlock _overlayText = new() { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
@@ -77,6 +89,7 @@ public sealed class SftpPanel : UserControl, IDisposable
     /// <summary>Automatic refresh: the list is read again every few seconds while the panel is shown.</summary>
     readonly DispatcherTimer _autoTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     bool _autoBusy;
+    DateTime _lastAuto;
     string _sig = ""; // what the list shows now (names, sizes, times): rebuilt only when it changed
 
     static string Signature(List<RemoteItem> items) =>
@@ -144,6 +157,10 @@ public sealed class SftpPanel : UserControl, IDisposable
         DockPanel.SetDock(actions, Dock.Top);
         root.Children.Add(actions);
 
+        // A VNC server's own file transfer is not encrypted: said once, above the list
+        DockPanel.SetDock(_plainWarn, Dock.Top);
+        root.Children.Add(_plainWarn);
+
         // Bottom: progress and status
         var bottom = new StackPanel();
         var progRow = new DockPanel();
@@ -153,6 +170,15 @@ public sealed class SftpPanel : UserControl, IDisposable
             _cts?.Cancel();
             _cancelBtn.IsEnabled = false;
             SetStatus(Loc.T("Sftp_Cancelling"));
+            // A server that does not answer would keep the work waiting: after a few seconds the
+            // connection is closed (the work then ends; "Reconnect" opens a new one).
+            var fs = _fs;
+            var cts = _cts;
+            DispatcherTimer.RunOnce(() =>
+            {
+                if (_busy && cts != null && ReferenceEquals(_cts, cts) && ReferenceEquals(_fs, fs))
+                    ShowDisconnected(Loc.T("Sftp_Cancelled"));
+            }, TimeSpan.FromSeconds(5));
         };
         DockPanel.SetDock(_cancelBtn, Dock.Right);
         progRow.Children.Add(_cancelBtn);
@@ -336,6 +362,28 @@ public sealed class SftpPanel : UserControl, IDisposable
         return i <= 0 ? "/" : p[..i];
     }
 
+    /// <summary>
+    /// "Does this remote path exist?", listing each folder only once (uploads of many files). Folders created
+    /// during the upload are not in the cache: that is fine, they are created once, in order.
+    /// </summary>
+    static Func<string, bool> ExistsCache(IRemoteFs fs)
+    {
+        var cmp = fs is SftpFs ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase; // Windows servers: any case
+        var cache = new Dictionary<string, HashSet<string>?>();
+        return path =>
+        {
+            var p = path.TrimEnd('/');
+            var i = p.LastIndexOf('/');
+            var dir = i <= 0 ? "/" : p[..i];
+            if (!cache.TryGetValue(dir, out var names))
+            {
+                try { names = fs.List(dir).Select(x => x.Name).ToHashSet(cmp); } catch { names = null; }
+                cache[dir] = names;
+            }
+            return names?.Contains(p[(i + 1)..]) ?? false;
+        };
+    }
+
     static bool ValidName(string n) => n.Length > 0 && !n.Contains('/') && n != "." && n != "..";
 
     /// <summary>
@@ -345,6 +393,8 @@ public sealed class SftpPanel : UserControl, IDisposable
     static string LocalSafe(string name)
     {
         foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+        // No control or invisible direction characters (a name could look like another type of file)
+        name = string.Concat(name.Select(c => char.IsControl(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format ? '_' : c));
         name = name.Replace('/', '_').Replace('\\', '_');
         if (OperatingSystem.IsWindows())
         {
@@ -458,6 +508,7 @@ public sealed class SftpPanel : UserControl, IDisposable
             _fs = fs;
             fs.Error += msg => Dispatcher.UIThread.Post(() => { if (ReferenceEquals(_fs, fs)) ShowDisconnected(msg); });
             _home = fs.Home;
+            _plainWarn.IsVisible = !fs.IsEncrypted;
             _overlay.IsVisible = false;
             await Navigate(_home);
             return true;
@@ -485,6 +536,7 @@ public sealed class SftpPanel : UserControl, IDisposable
     {
         var c = _fs;
         _fs = null;
+        _plainWarn.IsVisible = false;
         try { c?.Dispose(); } catch { }
     }
 
@@ -495,6 +547,9 @@ public sealed class SftpPanel : UserControl, IDisposable
     async Task AutoRefresh()
     {
         if (!AppData.Settings.SftpAutoRefresh || _autoBusy || _busy || _disposed || !IsEffectivelyVisible) return;
+        // Over a VNC server's own file transfer only every 15 s: listing there holds up the server's picture updates
+        if (_fs is not SftpFs && DateTime.UtcNow - _lastAuto < TimeSpan.FromSeconds(15)) return;
+        _lastAuto = DateTime.UtcNow;
         var fs = _fs;
         if (fs == null) return;
         var path = _cwd;
@@ -599,7 +654,10 @@ public sealed class SftpPanel : UserControl, IDisposable
 
         var existing = new List<string>();
         if (!await RunAsync(Loc.T("Sftp_Checking"), () =>
-                existing = tops.Select(p => Path.GetFileName(p)).Where(n => fs.Exists(Join(cwd, n))).ToList()))
+            {
+                var exists = ExistsCache(fs);
+                existing = tops.Select(p => Path.GetFileName(p)).Where(n => exists(Join(cwd, n))).ToList();
+            }))
             return;
 
         bool overwrite = true;
@@ -624,10 +682,11 @@ public sealed class SftpPanel : UserControl, IDisposable
             }
 
             // 2. Folders (existing ones are merged into).
+            var exists = ExistsCache(fs);
             foreach (var d in dirs)
             {
                 ct.ThrowIfCancellationRequested();
-                if (!fs.Exists(d)) fs.CreateDirectory(d);
+                if (!exists(d)) fs.CreateDirectory(d);
             }
 
             // 3. Files.
@@ -635,7 +694,7 @@ public sealed class SftpPanel : UserControl, IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 var (local, remote, size) = plan[k];
-                if (!overwrite && fs.Exists(remote)) { skipped++; continue; }
+                if (!overwrite && exists(remote)) { skipped++; continue; }
                 var label = $"{Path.GetFileName(local)} ({k + 1}/{plan.Count})";
                 using var s = new CancelStream(File.OpenRead(local), ct);
                 try
@@ -672,7 +731,11 @@ public sealed class SftpPanel : UserControl, IDisposable
         var tops = dirs.Select(d => d.Split('/')[0]).Concat(files.Select(f => f.Rel.Split('/')[0])).Distinct().ToList();
 
         var existing = new List<string>();
-        if (!await RunAsync(Loc.T("Sftp_Checking"), () => existing = tops.Where(n => fs.Exists(Join(cwd, n))).ToList()))
+        if (!await RunAsync(Loc.T("Sftp_Checking"), () =>
+            {
+                var exists = ExistsCache(fs);
+                existing = tops.Where(n => exists(Join(cwd, n))).ToList();
+            }))
             return;
         bool overwrite = true;
         if (existing.Count > 0)
@@ -685,18 +748,19 @@ public sealed class SftpPanel : UserControl, IDisposable
         int done = 0, skipped = 0;
         var ok = await RunAsync(Loc.T("Sftp_Uploading"), ct =>
         {
+            var exists = ExistsCache(fs);
             foreach (var d in dirs)
             {
                 ct.ThrowIfCancellationRequested();
                 var rd = Join(cwd, d);
-                if (!fs.Exists(rd)) fs.CreateDirectory(rd);
+                if (!exists(rd)) fs.CreateDirectory(rd);
             }
             for (int k = 0; k < files.Count; k++)
             {
                 ct.ThrowIfCancellationRequested();
                 var (rel, size, open) = files[k];
                 var remote = Join(cwd, rel);
-                if (!overwrite && fs.Exists(remote)) { skipped++; continue; }
+                if (!overwrite && exists(remote)) { skipped++; continue; }
                 var label = $"{Path.GetFileName(rel)} ({k + 1}/{files.Count})";
                 using var s = new CancelStream(open(), ct);
                 try
@@ -769,6 +833,7 @@ public sealed class SftpPanel : UserControl, IDisposable
         }
 
         int done = 0, skipped = 0, links = 0;
+        var limits = (Deep: Loc.T("Sftp_TooDeep"), Many: Loc.T("Sftp_TooMany")); // read on the UI thread
         var ok = await RunAsync(Loc.T("Sftp_Downloading"), ct =>
         {
             // 1. Plan (lists the remote folders).
@@ -780,7 +845,7 @@ public sealed class SftpPanel : UserControl, IDisposable
                 foreach (var i in items)
                 {
                     var local = Path.Combine(folder!, LocalSafe(i.Name));
-                    if (i.IsDir) PlanRemoteDir(fs, i.FullName, local, dirs, plan, ref links, ct);
+                    if (i.IsDir) PlanRemoteDir(fs, i.FullName, local, dirs, plan, ref links, ct, 0, limits);
                     else plan.Add((i.FullName, local, i.Length));
                 }
             }
@@ -819,17 +884,24 @@ public sealed class SftpPanel : UserControl, IDisposable
         else if (_cancelled) SetStatus(Loc.T("Sftp_CancelledDone", done));
     }
 
+    /// <summary>
+    /// Lists a remote folder for downloading, recursively. Links are skipped (they can point outside or loop
+    /// back); because a server may not say what a link is (VNC file transfer, Windows junctions) there are
+    /// limits too: at most 40 folders deep and 200 000 entries.
+    /// </summary>
     static void PlanRemoteDir(IRemoteFs fs, string remote, string local, List<string> dirs,
-                              List<(string Remote, string Local, long Size)> plan, ref int links, CancellationToken ct)
+                              List<(string Remote, string Local, long Size)> plan, ref int links, CancellationToken ct,
+                              int depth, (string Deep, string Many) limits)
     {
         ct.ThrowIfCancellationRequested();
+        if (depth > 40) throw new InvalidOperationException(string.Format(limits.Deep, remote));
+        if (dirs.Count + plan.Count > 200_000) throw new InvalidOperationException(limits.Many);
         dirs.Add(local);
         foreach (var f in fs.List(remote))
         {
-            // Symbolic links are skipped: they can point outside the folder or loop back into it.
             if (f.IsLink) { links++; continue; }
             var lp = Path.Combine(local, LocalSafe(f.Name));
-            if (f.IsDir) PlanRemoteDir(fs, f.FullName, lp, dirs, plan, ref links, ct);
+            if (f.IsDir) PlanRemoteDir(fs, f.FullName, lp, dirs, plan, ref links, ct, depth + 1, limits);
             else plan.Add((f.FullName, lp, f.Length));
         }
     }

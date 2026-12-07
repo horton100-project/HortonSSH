@@ -103,12 +103,16 @@
         <StackPanel Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="3" x:Name="VncPanel" IsVisible="False" Margin="0,0,0,8" Spacing="6">
             <TextBlock Text="{DynamicResource Vnc_SessionHint}" Foreground="Gray" FontSize="11" TextWrapping="Wrap"/>
             <!-- The SSH session of this desktop: file panel, and optionally the tunnel for VNC itself -->
-            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
                 <TextBlock Classes="lbl" Text="{DynamicResource Vnc_Ssh}" VerticalAlignment="Center"/>
                 <ComboBox Grid.Column="1" x:Name="VncSshBox" HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Vnc_SshTip}"/>
                 <CheckBox Grid.Row="1" Grid.Column="1" x:Name="VncTunnelBox" Margin="0,4,0,0" ToolTip.Tip="{DynamicResource Vnc_TunnelTip}">
                     <TextBlock Text="{DynamicResource Vnc_Tunnel}" TextWrapping="Wrap"/>
                 </CheckBox>
+                <!-- Where files dragged onto the picture go (empty: found automatically / asked once) -->
+                <TextBlock Grid.Row="2" Classes="lbl" Text="{DynamicResource Vnc_DropFolder}" VerticalAlignment="Center" Margin="0,8,8,0"/>
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="VncDropBox" Margin="0,8,0,0"
+                         PlaceholderText="{DynamicResource Vnc_DropFolderAuto}" ToolTip.Tip="{DynamicResource Vnc_DropFolderTip}"/>
             </Grid>
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
                 <TextBlock Classes="lbl" Text="{DynamicResource Vnc_Quality}" VerticalAlignment="Center"/>

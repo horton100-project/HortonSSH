@@ -70,6 +70,10 @@ public sealed partial class TerminalView
         if (await EnsureSshCredsAsync() && !_disposed) ToggleFiles();
     }
 
+    static bool IsLoopbackHost(string host) =>
+        host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+        || (System.Net.IPAddress.TryParse(host.Trim('[', ']'), out var ip) && System.Net.IPAddress.IsLoopback(ip));
+
     /// <summary>No SSH connection set: the file panel uses the VNC server's own file transfer.</summary>
     bool VncFilesDirect => Session.IsVnc && SshTarget == null;
 
@@ -273,6 +277,19 @@ public sealed partial class TerminalView
             return;
         }
 
+        // Without SSH the picture, every key typed (passwords on the remote computer too) and the files go
+        // over the network unencrypted, and the VNC password can be guessed from a recorded login.
+        // Said once per connection (not for this computer itself).
+        if (!Session.VncPlainOk && !IsLoopbackHost(host))
+        {
+            if (!await Dialogs.Confirm(Session.Name, Loc.T("Vnc_PlainWarn", host), warning: true, owner: Owner))
+            {
+                Disconnected(Loc.T("Conn_Cancelled"));
+                return;
+            }
+            SaveSecret(Session, x => x.VncPlainOk = true);
+        }
+
         VncLog.Write("ConnectVncAsync: sending 'connect' to the page");
         _vnc.OpenTarget = async ct =>
         {
@@ -381,6 +398,13 @@ public sealed partial class TerminalView
 
             case "clip": // the remote computer copied text
                 if (Session.VncNoClipboard) return true;
+                // Only while this tab is in front and the window has the focus: otherwise the remote computer
+                // could change what you paste elsewhere (e.g. into a terminal) without you noticing.
+                if (!IsEffectivelyVisible || TopLevel.GetTopLevel(this) is not Window { IsActive: true })
+                {
+                    VncLog.Write("clipboard from the server ignored: tab not in front");
+                    return true;
+                }
                 var text = Str(m, "text");
                 if (text.Length > 0 && text.Length < 1_000_000) _ = SetClipboardAsync(text);
                 return true;

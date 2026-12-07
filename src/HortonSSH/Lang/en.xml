@@ -315,7 +315,6 @@
     <sys:String x:Key="Vnc_Compression" xml:space="preserve">Compression (0 fast – 9 strongest)</sys:String>
     <sys:String x:Key="Vnc_Resize" xml:space="preserve">Remote resolution to fit</sys:String>
     <sys:String x:Key="Vnc_ResizeShort" xml:space="preserve">Resolution</sys:String>
-    <sys:String x:Key="Vnc_Quality" xml:space="preserve">Picture</sys:String>
     <sys:String x:Key="Vnc_ResizeTip" xml:space="preserve">The server sets its own resolution to the size of the tab (if it can – e.g. TigerVNC), so nothing needs to be scaled down.</sys:String>
     <sys:String x:Key="Vnc_NoClip" xml:space="preserve">No clipboard</sys:String>
     <sys:String x:Key="Vnc_NoClipTip" xml:space="preserve">No clipboard text goes between the two computers in either direction.</sys:String>
@@ -330,6 +329,14 @@
     <sys:String x:Key="VncFt_WhichDesktop" xml:space="preserve">Which folder should files dropped on the picture go to? Desktops found:&#x0a;{0}&#x0a;&#x0a;The choice is remembered for this connection.</sys:String>
     <sys:String x:Key="VncFt_NoDesktop" xml:space="preserve">No desktop folder found on the remote computer. Which folder should files dropped on the picture go to? (e.g. /C:/Users/name/Desktop)&#x0a;&#x0a;The choice is remembered for this connection.</sys:String>
     <sys:String x:Key="VncFt_Busy" xml:space="preserve">The file panel is busy with another job. Wait for it or stop it, then drop the files again.</sys:String>
+    <sys:String x:Key="Vnc_PlainWarn" xml:space="preserve">This VNC connection ({0}) is not encrypted, because it does not go through an SSH tunnel.&#x0a;&#x0a;Anyone listening on the network can see the picture, every key typed (passwords typed on the remote computer too) and the files sent, and the VNC password can be guessed from a recorded login.&#x0a;&#x0a;Safe: set the SSH connection when editing this connection and tick the tunnel; or only use it on a trusted network / VPN.&#x0a;&#x0a;Connect anyway? (Not asked again for this connection.)</sys:String>
+    <sys:String x:Key="VncFt_PlainPanel" xml:space="preserve">⚠ The VNC server's file transfer is not encrypted: files go over the network as they are.</sys:String>
+    <sys:String x:Key="VncFt_ReservedName" xml:space="preserve">The UltraVNC server treats this name specially, so it cannot be used: {0}</sys:String>
+    <sys:String x:Key="Sftp_TooDeep" xml:space="preserve">The folder goes too deep (more than 40 levels), the download was stopped. Probably a link or junction pointing to itself: {0}</sys:String>
+    <sys:String x:Key="Sftp_TooMany" xml:space="preserve">Too many files (more than 200 000), the download was stopped. Choose a smaller folder.</sys:String>
+    <sys:String x:Key="Vnc_DropFolder" xml:space="preserve">Drop folder</sys:String>
+    <sys:String x:Key="Vnc_DropFolderAuto" xml:space="preserve">automatic (the remote desktop)</sys:String>
+    <sys:String x:Key="Vnc_DropFolderTip" xml:space="preserve">Files dragged onto the VNC picture go here, e.g. /C:/Users/name/Desktop. Empty: the desktop is found automatically (asked once if it is not clear).</sys:String>
     <sys:String x:Key="VncFt_DownloadRefused" xml:space="preserve">The server did not send the file: {0}</sys:String>
     <sys:String x:Key="VncFt_UploadRefused" xml:space="preserve">The server did not accept the file: {0}</sys:String>
     <sys:String x:Key="VncFt_CmdFailed" xml:space="preserve">The server did not do it: {0}</sys:String>
