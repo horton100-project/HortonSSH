@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Horton SSH developer tool: what file transfer a VNC server offers. Not part of the program. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- DES is what VNC password login uses; it is only used here for that. -->
+    <NoWarn>SYSLIB0021;CA5351</NoWarn>
+  </PropertyGroup>
+</Project>

@@ -33,6 +33,9 @@
   #overlay { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
   #overlay .box { pointer-events: auto; background: rgba(36,39,44,.95); border: 1px solid #3c414a; border-radius: 10px; padding: 16px 20px; max-width: 70%; text-align: center; }
   #msg { white-space: pre-wrap; line-height: 1.45; }
+  #dropzone { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; z-index: 5; display: none; align-items: center; justify-content: center;
+              border: 3px dashed #5b8db0; background: rgba(63,102,128,.28); pointer-events: none; box-sizing: border-box; }
+  #dropText { background: rgba(36,39,44,.92); border: 1px solid #5b8db0; border-radius: 8px; padding: 10px 18px; font-size: 15px; }
   #again { margin-top: 12px; background: #3f6680; color: #fff; border: 0; border-radius: 6px; padding: 6px 16px; font: inherit; cursor: pointer; display: none; }
 </style>
 </head>
@@ -53,6 +56,7 @@
 </div>
 <div id="qmenu"><div data-v="0" id="qLan"></div><div data-v="1" id="qBalanced"></div><div data-v="2" id="qSlow"></div><div data-v="3" id="qCustom"></div></div>
 <div id="screen"></div>
+<div id="dropzone"><div id="dropText"></div></div>
 <div id="overlay"><div class="box"><div id="msg">…</div><button id="again"></button></div></div>
 
 <script>
@@ -183,6 +187,7 @@
         qShow();
         $('files').style.display = m.hasFiles ? '' : 'none';
         again.textContent = m.again;
+        $('dropText').textContent = m.drop || '';
         fit();
         break;
       case 'connect': connect(m); break;
@@ -195,6 +200,18 @@
       case 'viewOnly': viewOnly = !!m.v; if (rfb) rfb.viewOnly = viewOnly; setButtons(); break;
       case 'out': { const p = plain(m.d); if (p) show(p, !connected); break; }
       case 'focus': if (rfb && connected) rfb.focus(); break;
+      case 'readFile': { // the host reads a dropped file piece by piece (base64)
+        const f = dropFiles.get(m.id);
+        if (!f) { post({ t: 'chunk', id: m.id, off: m.off, err: 'file not available' }); break; }
+        f.slice(m.off, m.off + m.len).arrayBuffer().then((buf) => {
+          const b = new Uint8Array(buf);
+          let s = '';
+          for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+          post({ t: 'chunk', id: m.id, off: m.off, d: btoa(s) });
+        }, (x) => post({ t: 'chunk', id: m.id, off: m.off, err: String((x && x.message) || x) }));
+        break;
+      }
+      case 'dropDone': dropFiles.clear(); break;
       case 'fullscreen':
         $('full').classList.toggle('on', !!m.on);
         label('full', m.on ? (L.fullExit || L.full) : L.full, L.fullTip); fit();
@@ -228,6 +245,40 @@
   $('shot').onclick = () => { if (rfb && connected) post({ t: 'shot', data: rfb.toDataURL('image/png') }); };
   $('full').onclick = () => post({ t: 'fullscreen' });
   again.onclick = () => post({ t: 'reconnect' });
+
+  // Files / folders dragged onto the picture: listed for the host (relative paths, sizes); the host
+  // then asks for them piece by piece ('readFile') and uploads them to the remote desktop.
+  const dropFiles = new Map();
+  let dropId = 0, dragDepth = 0;
+  const hasFiles = (e) => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+  const dropzone = $('dropzone');
+  document.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; dropzone.style.display = 'flex'; });
+  document.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; dropzone.style.display = 'none'; } });
+  document.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  document.addEventListener('drop', async (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();               // never let the web view open the file itself
+    dragDepth = 0; dropzone.style.display = 'none';
+    // The items are only readable right now (before any await)
+    const entries = Array.from(e.dataTransfer.items || []).map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    const plain = Array.from(e.dataTransfer.files || []);
+    const files = [], dirs = [];
+    const add = (file, rel) => { const id = ++dropId; dropFiles.set(id, file); files.push({ id, rel, size: file.size }); };
+    const fileOf = (en) => new Promise((res, rej) => en.file(res, rej));
+    const readAll = (dir) => new Promise((res) => {
+      const r = dir.createReader(), all = [];
+      const next = () => r.readEntries((b) => { if (!b.length) res(all); else { all.push(...b); next(); } }, () => res(all));
+      next();
+    });
+    const walk = async (en, base) => {
+      const rel = base ? base + '/' + en.name : en.name;
+      if (en.isFile) { try { add(await fileOf(en), rel); } catch (x) {} }
+      else if (en.isDirectory) { dirs.push(rel); for (const c of await readAll(en)) await walk(c, rel); }
+    };
+    if (entries.length) { for (const en of entries) await walk(en, ''); }
+    else for (const f of plain) add(f, f.name);
+    if (files.length || dirs.length) post({ t: 'drop', files, dirs });
+  });
 
   setButtons();
   // The noVNC module loads on its own (it waits for a browser check inside): tell the host "ready"

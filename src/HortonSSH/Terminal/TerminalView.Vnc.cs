@@ -70,6 +70,126 @@ public sealed partial class TerminalView
         if (await EnsureSshCredsAsync() && !_disposed) ToggleFiles();
     }
 
+    /// <summary>No SSH connection set: the file panel uses the VNC server's own file transfer.</summary>
+    bool VncFilesDirect => Session.IsVnc && SshTarget == null;
+
+    /// <summary>The VNC password for the file transfer connection (background thread): the one in use, the saved one, or asked.</summary>
+    string? VncFtPassword()
+    {
+        var pw = _vncAskPassword ? null : _vncPassword ?? Secrets.Unprotect(Session.ProtectedPassword);
+        if (!string.IsNullOrEmpty(pw)) return pw;
+        var owner = Dialogs.MainWindow;
+        var label = Loc.T("Vnc_Password", Session.Host + ":" + Session.Port);
+        pw = Dialogs.OnUi(() => Dialogs.Prompt(Session.Name, label, secret: true, owner: owner));
+        if (pw != null) _vncPassword = pw;
+        return pw;
+    }
+
+    // ---------- files dropped on the picture ----------
+
+    readonly Dictionary<string, TaskCompletionSource<byte[]>> _chunkWaits = new();
+
+    /// <summary>
+    /// The page lists what was dropped (relative paths, sizes); the files themselves are read from the
+    /// page piece by piece while uploading. They go to the remote desktop through the file panel
+    /// (which opens, shows the progress and can cancel).
+    /// </summary>
+    async Task HandleDropAsync(JsonElement m)
+    {
+        try
+        {
+            var dirs = new List<string>();
+            var files = new List<(string Rel, long Size, Func<Stream> Open)>();
+            if (m.TryGetProperty("dirs", out var d) && d.ValueKind == JsonValueKind.Array)
+                foreach (var x in d.EnumerateArray())
+                    if (SafeRel(x.ValueKind == JsonValueKind.String ? x.GetString() : null) is { } r) dirs.Add(r);
+            if (m.TryGetProperty("files", out var f) && f.ValueKind == JsonValueKind.Array)
+                foreach (var x in f.EnumerateArray())
+                {
+                    if (SafeRel(Str(x, "rel")) is not { } rel) continue;
+                    if (!x.TryGetProperty("id", out var xi) || !xi.TryGetInt32(out var id)) continue;
+                    if (!x.TryGetProperty("size", out var xs) || !xs.TryGetInt64(out var size) || size < 0) continue;
+                    files.Add((rel, size, () => new PageFileStream(FetchDropChunk, id, size)));
+                }
+            if (files.Count + dirs.Count == 0) return;
+            VncLog.Write($"drop: {files.Count} files, {dirs.Count} folders");
+
+            if (SshTarget != null && !await EnsureSshCredsAsync()) return;
+            if (_disposed) return;
+            if (!FilesVisible) ToggleFiles();
+            var panel = _files;
+            if (panel == null || !await panel.ConnectAsync()) return;
+            if (panel.Busy || panel.Fs is not { } fs)
+            {
+                await Dialogs.Message(Session.Name, Loc.T("VncFt_Busy"), Owner);
+                return;
+            }
+            var folder = await DropFolderAsync(fs);
+            if (folder == null) return;
+            await panel.UploadDropped(folder, dirs, files);
+        }
+        finally
+        {
+            Post(new { t = "dropDone" }); // the page lets go of the files
+        }
+    }
+
+    /// <summary>A relative path from the page, or null if it could leave the target folder.</summary>
+    static string? SafeRel(string? rel)
+    {
+        if (string.IsNullOrEmpty(rel)) return null;
+        var parts = rel.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0 || parts.Any(p => p is "." or ".." || p.Contains(':') || p.Any(char.IsControl))) return null;
+        return string.Join("/", parts);
+    }
+
+    /// <summary>
+    /// The remote desktop folder: the one chosen before (if it still exists), the only user's desktop,
+    /// or asked (several users, or none found) and remembered for this connection.
+    /// </summary>
+    async Task<string?> DropFolderAsync(IRemoteFs fs)
+    {
+        List<string> found;
+        try { found = await Task.Run(() => fs.DesktopFolders()); } catch { found = new(); }
+        var saved = Session.VncDropFolder;
+        if (!string.IsNullOrEmpty(saved)
+            && (found.Contains(saved) || await Task.Run(() => { try { return fs.Exists(saved); } catch { return false; } })))
+            return saved;
+        if (found.Count == 1) return found[0];
+
+        var text = found.Count > 1 ? Loc.T("VncFt_WhichDesktop", string.Join("\n", found)) : Loc.T("VncFt_NoDesktop");
+        var r = await Dialogs.Prompt(Session.Name, text, initial: found.FirstOrDefault() ?? fs.Home, owner: Owner);
+        if (string.IsNullOrWhiteSpace(r)) return null;
+        var folder = r.Trim().Replace('\\', '/').TrimEnd('/');
+        if (!folder.StartsWith('/')) folder = "/" + folder; // "C:/Users/x/Desktop" -> "/C:/Users/x/Desktop"
+        SaveSecret(Session, x => x.VncDropFolder = folder);
+        return folder;
+    }
+
+    /// <summary>One piece of a dropped file, asked from the page (background thread, waits at most a minute).</summary>
+    byte[] FetchDropChunk(int id, long off, int len)
+    {
+        var key = id + ":" + off;
+        var tcs = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_chunkWaits) _chunkWaits[key] = tcs;
+        Dispatcher.UIThread.Post(() => Post(new { t = "readFile", id, off, len }));
+        try { return tcs.Task.WaitAsync(TimeSpan.FromSeconds(60)).GetAwaiter().GetResult(); }
+        finally { lock (_chunkWaits) _chunkWaits.Remove(key); }
+    }
+
+    void OnDropChunk(JsonElement m)
+    {
+        long id = m.TryGetProperty("id", out var ci) && ci.TryGetInt64(out var cv) ? cv : -1;
+        long off = m.TryGetProperty("off", out var co) && co.TryGetInt64(out var ov) ? ov : -1;
+        TaskCompletionSource<byte[]>? wait;
+        lock (_chunkWaits) _chunkWaits.TryGetValue(id + ":" + off, out wait);
+        if (wait == null) return;
+        var err = Str(m, "err");
+        if (err.Length > 0) { wait.TrySetException(new IOException(err)); return; }
+        try { wait.TrySetResult(Convert.FromBase64String(Str(m, "d"))); }
+        catch (FormatException ex) { wait.TrySetException(ex); }
+    }
+
     void LoadVncPage()
     {
         VncLog.Write($"--- VNC tab {Session.Host}:{Session.Port}, page html {App.VncHtml.Length} chars");
@@ -99,8 +219,8 @@ public sealed partial class TerminalView
         qLan = Loc.T("Vnc_QLan"), qBalanced = Loc.T("Vnc_QBalanced"), qSlow = Loc.T("Vnc_QSlow"), qCustom = Loc.T("Vnc_QCustom"),
         quality = Loc.T("Vnc_Quality"), qTip = Loc.T("Vnc_QualityTip"),
         resize = Loc.T("Vnc_ResizeShort"), resizeTip = Loc.T("Vnc_ResizeTip"),
-        files = Loc.T("Vnc_Files"), filesTip = Loc.T("Vnc_FilesTip"),
-        hasFiles = SshTarget != null
+        files = Loc.T("Vnc_Files"), filesTip = Loc.T(SshTarget != null ? "Vnc_FilesTip" : "Vnc_FilesTipVnc"),
+        hasFiles = true, drop = Loc.T("VncFt_DropHere")
     });
 
     async Task ConnectVncAsync()
@@ -251,6 +371,14 @@ public sealed partial class TerminalView
                 ToggleFiles();
                 return true;
 
+            case "drop":
+                _ = HandleDropAsync(m.Clone());
+                return true;
+
+            case "chunk":
+                OnDropChunk(m);
+                return true;
+
             case "clip": // the remote computer copied text
                 if (Session.VncNoClipboard) return true;
                 var text = Str(m, "text");
@@ -386,4 +514,52 @@ public sealed partial class TerminalView
         try { await File.WriteAllBytesAsync(path, png); }
         catch (Exception ex) { await Dialogs.Message(Loc.T("Vnc_Shot"), ex.Message, w); }
     }
+}
+
+/// <summary>
+/// A file dropped on the VNC page, read piece by piece: each piece is asked from the page
+/// (it reads the browser's File object) and arrives as base64. Read only, forward only.
+/// </summary>
+sealed class PageFileStream : Stream
+{
+    const int ChunkSize = 192 * 1024;
+    readonly Func<int, long, int, byte[]> _fetch;
+    readonly int _id;
+    readonly long _length;
+    long _pos;
+    byte[] _buf = Array.Empty<byte>();
+    int _bufPos;
+
+    public PageFileStream(Func<int, long, int, byte[]> fetch, int id, long length)
+    {
+        _fetch = fetch;
+        _id = id;
+        _length = length;
+    }
+
+    public override int Read(byte[] buffer, int offset, int count)
+    {
+        if (_bufPos >= _buf.Length)
+        {
+            if (_pos >= _length) return 0;
+            _buf = _fetch(_id, _pos, (int)Math.Min(ChunkSize, _length - _pos));
+            _bufPos = 0;
+            if (_buf.Length == 0) throw new IOException("the dropped file could not be read");
+            _pos += _buf.Length;
+        }
+        int n = Math.Min(count, _buf.Length - _bufPos);
+        Buffer.BlockCopy(_buf, _bufPos, buffer, offset, n);
+        _bufPos += n;
+        return n;
+    }
+
+    public override bool CanRead => true;
+    public override bool CanSeek => false;
+    public override bool CanWrite => false;
+    public override long Length => _length;
+    public override long Position { get => _pos - (_buf.Length - _bufPos); set => throw new NotSupportedException(); }
+    public override void Flush() { }
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+    public override void SetLength(long value) => throw new NotSupportedException();
+    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 }

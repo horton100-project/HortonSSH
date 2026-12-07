@@ -104,6 +104,8 @@ public sealed class SessionEntry
     public bool VncNoClipboard { get; set; }
     /// <summary>Shared session: other viewers already connected stay connected.</summary>
     public bool VncShared { get; set; } = true;
+    /// <summary>Where files dropped on the VNC picture go (remote path, e.g. "/C:/Users/x/Desktop"); asked once if not clear.</summary>
+    public string? VncDropFolder { get; set; }
 
     /// <summary>(JPEG quality, compression) for the chosen picture setting.</summary>
     [JsonIgnore] public (int Jpeg, int Compression) VncLevels => VncQuality switch

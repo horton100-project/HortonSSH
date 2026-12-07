@@ -159,7 +159,7 @@ public sealed partial class TerminalView : Grid, IDisposable
         if (Session.IsVnc)
         {
             var vt = Str(m, "t");
-            VncLog.Write("page -> host: " + vt + (vt is "disconnected" or "secfail" or "log" ? " " + body : ""));
+            if (vt != "chunk") VncLog.Write("page -> host: " + vt + (vt is "disconnected" or "secfail" or "log" ? " " + body : ""));
             OnVncMessage(vt, m);
             return;
         }
@@ -796,8 +796,19 @@ public sealed partial class TerminalView : Grid, IDisposable
 
     public bool FilesVisible => _files?.IsVisible == true;
 
-    /// <summary>True once the terminal has logged in (the file panel reuses those credentials).</summary>
-    public bool CanOpenSftp => _creds != null && !_disposed;
+    /// <summary>
+    /// True once the terminal has logged in (the file panel reuses those credentials); a VNC tab without
+    /// an SSH connection uses the VNC server's own file transfer (it asks for the password if needed).
+    /// </summary>
+    public bool CanOpenFiles => !_disposed && (_creds != null || VncFilesDirect);
+
+    /// <summary>The file panel's connection: SFTP, or for a VNC tab without SSH the VNC server's file transfer. Blocking.</summary>
+    public IRemoteFs ConnectFiles()
+    {
+        if (VncFilesDirect) return TightVncFs.Connect(Session.Host.Trim(), Session.Port, VncFtPassword);
+        var (client, route) = ConnectSftp();
+        return new SftpFs(client, route);
+    }
 
     public void ToggleFiles()
     {
@@ -808,9 +819,9 @@ public sealed partial class TerminalView : Grid, IDisposable
         }
         if (Session.IsVnc && !FilesVisible)
         {
-            // The files of a VNC desktop come over its SSH session: log in to that first (asks if needed).
-            if (SshTarget == null) { _ = Dialogs.Message(Session.Name, Loc.T("Vnc_NoFiles"), Owner); return; }
-            if (_creds == null) { _ = OpenVncFilesAsync(); return; }
+            // With an SSH connection set, the files come over it (log in to that first, asks if needed);
+            // without one, over the VNC server's own file transfer (TightVNC 2.x).
+            if (SshTarget != null && _creds == null) { _ = OpenVncFilesAsync(); return; }
         }
         if (FilesVisible)
         {

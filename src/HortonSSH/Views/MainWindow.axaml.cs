@@ -668,7 +668,7 @@ public partial class MainWindow : Window
         var miDup = Item(Loc.T("Menu_DuplicateTab"), () => OpenTab(view.Session), "dup");
         var miSearch = Item(Loc.T("Menu_Search"), () => { Tabs.SelectedItem = tab; view.OpenSearch(); }, "search");
         var miFiles = Item(Loc.T("Menu_Files"), () => { Tabs.SelectedItem = tab; view.ToggleFiles(); }, "files");
-        miFiles.IsEnabled = !s.IsSerial && (!s.IsVnc || s.VncViaSessionId != null); // VNC: over its SSH session
+        miFiles.IsEnabled = !s.IsSerial; // VNC: over its SSH session, or the VNC server's own file transfer
         var miAi = Item(Loc.T("Mn_Ai"), () => { Tabs.SelectedItem = tab; view.FocusedPane.ToggleAi(); }, "ai");
         // A VNC tab is a picture: no terminal tools there
         miAi.IsEnabled = miSearch.IsEnabled = !s.IsVnc;
@@ -1207,7 +1207,7 @@ public partial class MainWindow : Window
     void UpdateTerminalMenu()
     {
         var t = ActiveTerminal;
-        MiFiles.IsEnabled = t != null && !t.Session.IsSerial && (!t.Session.IsVnc || t.Session.VncViaSessionId != null);
+        MiFiles.IsEnabled = t != null && !t.Session.IsSerial;
         MiSearch.IsEnabled = t != null && !t.Session.IsVnc;
         MiLog.IsEnabled = t != null && !t.Session.IsVnc;
         MiAi.IsEnabled = t != null && !t.Session.IsVnc;
