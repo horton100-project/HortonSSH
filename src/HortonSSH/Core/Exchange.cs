@@ -48,6 +48,9 @@ public sealed class ExportSession
     public bool? UseAgent { get; set; }         // only written when false
     public bool? AiDisabled { get; set; }       // only written when true
     public bool? LegacyAlgorithms { get; set; } // only written when true
+    public bool? VncViewOnly { get; set; }      // VNC: only written when true
+    /// <summary>VNC through this SSH session (by name, like Jump).</summary>
+    public string? VncVia { get; set; }
     public int? KeepAliveSeconds { get; set; }  // only written when not 30
 
     public string? TabColor { get; set; }
@@ -185,6 +188,7 @@ public static class Exchange
 
         var p = new Preview { SecretsInfo = f.Secrets };
         var jumpNames = new List<(SessionEntry Session, string Jump)>();
+        var viaNames = new List<(SessionEntry Session, string Via)>();
 
         foreach (var s in f.Sessions ?? new())
         {
@@ -196,7 +200,8 @@ public static class Exchange
             {
                 Host = host,
                 Name = string.IsNullOrWhiteSpace(s.Name) ? (serial ? s.ComPort!.Trim() : host) : s.Name.Trim(),
-                Protocol = serial ? ConnProtocol.Serial : ConnProtocol.Ssh,
+                Protocol = serial ? ConnProtocol.Serial : s.Protocol == ConnProtocol.Vnc ? ConnProtocol.Vnc : ConnProtocol.Ssh,
+                VncViewOnly = s.VncViewOnly ?? false,
                 TabColor = string.IsNullOrWhiteSpace(s.TabColor) ? null : s.TabColor.Trim(),
                 Icon = SessionIcons.Shape(s.Icon) != null ? s.Icon : null,
                 Favorite = s.Favorite ?? false,
@@ -212,7 +217,7 @@ public static class Exchange
                 Handshake = s.Handshake ?? System.IO.Ports.Handshake.None,
                 Group = s.Group?.Trim() ?? "",
                 User = s.User?.Trim() ?? "",
-                Port = s.Port is > 0 and <= 65535 ? s.Port : 22,
+                Port = s.Port is > 0 and <= 65535 ? s.Port : s.Protocol == ConnProtocol.Vnc ? 5900 : 22,
                 Auth = s.Auth,
                 KeyPath = string.IsNullOrWhiteSpace(s.KeyPath) ? null : s.KeyPath.Trim(),
                 Notes = string.IsNullOrWhiteSpace(s.Notes) ? null : s.Notes,
@@ -233,7 +238,14 @@ public static class Exchange
                 if (f.Secrets != null && (s.EncPassword ?? s.EncKeyPassphrase ?? s.EncProxyPassword) != null)
                     p.Encrypted[c] = (s.EncPassword, s.EncKeyPassphrase, s.EncProxyPassword);
                 if (!string.IsNullOrWhiteSpace(s.Jump)) jumpNames.Add((c, s.Jump.Trim()));
+                if (!string.IsNullOrWhiteSpace(s.VncVia)) viaNames.Add((c, s.VncVia.Trim()));
             }
+        }
+        foreach (var (c, via) in viaNames)
+        {
+            var v = p.NewSessions.FirstOrDefault(x => x != c && !x.IsVnc && !x.IsSerial && x.Name.Equals(via, StringComparison.CurrentCultureIgnoreCase))
+                 ?? AppData.Sessions.FirstOrDefault(x => !x.IsVnc && !x.IsSerial && x.Name.Equals(via, StringComparison.CurrentCultureIgnoreCase));
+            c.VncViaSessionId = v?.Id;
         }
 
         // Jump hosts are referenced by name: look in the file first, then in what is already saved.
@@ -297,7 +309,9 @@ public static class Exchange
         ProxyHost = s.ProxyType != ProxyKind.None ? s.ProxyHost : null,
         ProxyPort = s.ProxyType != ProxyKind.None ? s.ProxyPort : null,
         ProxyUser = s.ProxyType != ProxyKind.None ? NullIfEmpty(s.ProxyUser) : null,
-        Protocol = s.IsSerial ? ConnProtocol.Serial : null,
+        Protocol = s.IsSerial ? ConnProtocol.Serial : s.IsVnc ? ConnProtocol.Vnc : null,
+        VncViewOnly = s.IsVnc && s.VncViewOnly ? true : null,
+        VncVia = s.IsVnc && s.VncViaSessionId is Guid vv ? AppData.Sessions.FirstOrDefault(x => x.Id == vv)?.Name : null,
         ComPort = s.IsSerial ? s.ComPort : null,
         BaudRate = s.IsSerial ? s.BaudRate : null,
         DataBits = s.IsSerial ? s.DataBits : null,

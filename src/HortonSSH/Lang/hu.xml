@@ -270,6 +270,31 @@
     <sys:String x:Key="Bc_TabTip" xml:space="preserve">Ez a fül is megkapja a gépelést</sys:String>
     <sys:String x:Key="Session_Protocol" xml:space="preserve">Típus:</sys:String>
     <sys:String x:Key="Session_ProtoSerial" xml:space="preserve">Soros port (COM)</sys:String>
+    <sys:String x:Key="Vnc_CadTip" xml:space="preserve">Ctrl+Alt+Del küldése a távoli gépnek (Windows bejelentkezés, feladatkezelő)</sys:String>
+    <sys:String x:Key="Vnc_Scale" xml:space="preserve">Méretezés</sys:String>
+    <sys:String x:Key="Vnc_ScaleTip" xml:space="preserve">Be: a távoli képernyő belefér a fülbe. Ki: eredeti méret (görgethető).</sys:String>
+    <sys:String x:Key="Vnc_ViewOnly" xml:space="preserve">Csak nézés</sys:String>
+    <sys:String x:Key="Vnc_ViewOnlyTip" xml:space="preserve">Be: csak nézed a képernyőt, kattintani és gépelni nem lehet (pl. felügyelethez).</sys:String>
+    <sys:String x:Key="Vnc_ViewOnlyDefault" xml:space="preserve">Csak nézés (indításkor)</sys:String>
+    <sys:String x:Key="Vnc_Clip" xml:space="preserve">Vágólap küldése</sys:String>
+    <sys:String x:Key="Vnc_ClipTip" xml:space="preserve">A gépeden lévő vágólap szövegét átküldi a távoli gép vágólapjára (onnan beillesztheted). A távoli gépen másolt szöveg magától a te vágólapodra kerül.</sys:String>
+    <sys:String x:Key="Vnc_Shot" xml:space="preserve">Képernyőkép</sys:String>
+    <sys:String x:Key="Vnc_ShotTip" xml:space="preserve">A távoli képernyő mentése PNG-képként</sys:String>
+    <sys:String x:Key="Vnc_Full" xml:space="preserve">Teljes képernyő</sys:String>
+    <sys:String x:Key="Vnc_FullExit" xml:space="preserve">Kilépés a teljes képernyőből</sys:String>
+    <sys:String x:Key="Vnc_FullTip" xml:space="preserve">Csak a távoli asztal tölti ki a képernyőt (az eszköztár felül marad). Még egyszer: vissza.</sys:String>
+    <sys:String x:Key="Vnc_Reconnect" xml:space="preserve">Újracsatlakozás</sys:String>
+    <sys:String x:Key="Vnc_Connecting" xml:space="preserve">Csatlakozás: {0} …</sys:String>
+    <sys:String x:Key="Vnc_ConnectFailed" xml:space="preserve">Nem sikerült csatlakozni: {0}:{1}&#x0a;{2}</sys:String>
+    <sys:String x:Key="Vnc_Timeout" xml:space="preserve">nem válaszol (időtúllépés)</sys:String>
+    <sys:String x:Key="Vnc_Closed" xml:space="preserve">A VNC-kapcsolat lezárult.</sys:String>
+    <sys:String x:Key="Vnc_Lost" xml:space="preserve">A VNC-kapcsolat megszakadt.</sys:String>
+    <sys:String x:Key="Vnc_NotConnected" xml:space="preserve">A VNC-szerver bontotta a kapcsolatot a bejelentkezés előtt.</sys:String>
+    <sys:String x:Key="Vnc_SecTypeHint" xml:space="preserve">A szerver olyan titkosítást kér, amit a beépített VNC nem ismer. RealVNC Servernél: Beállítások → Security → Encryption: „Prefer on” vagy „Prefer off” (nem „Always maximum”), Authentication: „VNC password”.</sys:String>
+    <sys:String x:Key="Vnc_AuthFailed" xml:space="preserve">A VNC-bejelentkezés nem sikerült (hibás jelszó?).</sys:String>
+    <sys:String x:Key="Vnc_User" xml:space="preserve">Felhasználónév a VNC-szerverhez:</sys:String>
+    <sys:String x:Key="Vnc_Password" xml:space="preserve">VNC-jelszó ({0}):</sys:String>
+    <sys:String x:Key="Vnc_SessionHint" xml:space="preserve">A cím és a port a VNC-szerveré (alapból 5900). A felhasználónév csak akkor kell, ha a szerver kéri (pl. RealVNC rendszer-hitelesítés, Mac).</sys:String>
     <sys:String x:Key="Serial_Port" xml:space="preserve">Port:</sys:String>
     <sys:String x:Key="Serial_Refresh" xml:space="preserve">Portok újraolvasása (ha most dugtad be a kábelt)</sys:String>
     <sys:String x:Key="Serial_Baud" xml:space="preserve">Sebesség (baud):</sys:String>

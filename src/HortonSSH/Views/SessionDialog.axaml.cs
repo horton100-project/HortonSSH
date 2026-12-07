@@ -62,7 +62,7 @@ public partial class SessionDialog : Window
 
         var jumps = new List<JumpChoice> { new(null, Loc.T("Jump_None")) };
         jumps.AddRange(AppData.Sessions
-            .Where(s => s.Id != entry.Id && !s.IsSerial)
+            .Where(s => s.Id != entry.Id && !s.IsSerial && !s.IsVnc)
             .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(s => new JumpChoice(s.Id, $"{s.Name}  ({(s.User.Length > 0 ? s.User + "@" : "")}{s.Host}:{s.Port})")));
         JumpBox.ItemsSource = jumps;
@@ -91,12 +91,15 @@ public partial class SessionDialog : Window
         ProxyPortBox.Text = entry.ProxyPort.ToString();
         ProxyUserBox.Text = entry.ProxyUser;
 
-        ProtoSsh.IsChecked = !entry.IsSerial;
+        ProtoSsh.IsChecked = !entry.IsSerial && !entry.IsVnc;
         ProtoSerial.IsChecked = entry.IsSerial;
+        ProtoVnc.IsChecked = entry.IsVnc;
+        VncViewOnlyBox.IsChecked = entry.VncViewOnly;
 
         _ready = true;
         ProtoSsh.IsCheckedChanged += (_, _) => UpdateProtocol();
         ProtoSerial.IsCheckedChanged += (_, _) => UpdateProtocol();
+        ProtoVnc.IsCheckedChanged += (_, _) => UpdateProtocol();
         AuthPassword.IsCheckedChanged += (_, _) => UpdateAuthFields();
         AuthKey.IsCheckedChanged += (_, _) => UpdateAuthFields();
         ProxyTypeBox.SelectionChanged += (_, _) => UpdateProxy();
@@ -177,17 +180,35 @@ public partial class SessionDialog : Window
 
     static readonly int[] SshOnlyRows = { 3, 4, 5, 6, 7, 8, 9, 10, 11 };
 
+    // VNC uses host / port, user, password (and its hint row) of the SSH rows; the rest is SSH only.
+    static readonly int[] VncRows = { 3, 4, 6, 8 };
+    bool _wasVnc;
+
     void UpdateProtocol()
     {
         if (!_ready) return;
         bool serial = ProtoSerial.IsChecked == true;
+        bool vnc = ProtoVnc.IsChecked == true;
         foreach (var el in Form.Children)
         {
-            if (ReferenceEquals(el, SerialPanel)) continue;
-            if (SshOnlyRows.Contains(Grid.GetRow(el))) el.IsVisible = !serial;
+            if (ReferenceEquals(el, SerialPanel) || ReferenceEquals(el, VncPanel)) continue;
+            var row = Grid.GetRow(el);
+            if (SshOnlyRows.Contains(row)) el.IsVisible = !serial && (!vnc || VncRows.Contains(row));
+            else if (row == 12) el.IsVisible = !vnc; // startup command
         }
         SerialPanel.IsVisible = serial;
-        KeepAlivePanel.IsVisible = !serial;
+        VncPanel.IsVisible = vnc;
+        KeepAlivePanel.IsVisible = !serial && !vnc;
+        LogBox.IsVisible = !vnc;
+        UseAgentBox.IsVisible = AppData.Settings.AutoKeys && !vnc;
+        AiDisabledBox.IsVisible = LegacyBox.IsVisible = !vnc;
+        if (vnc)
+        {
+            AuthPassword.IsChecked = true; // VNC: a password (no key files)
+            if ((PortBox.Text ?? "").Trim() == "22") PortBox.Text = "5900";
+        }
+        else if (_wasVnc && (PortBox.Text ?? "").Trim() == "5900") PortBox.Text = "22";
+        _wasVnc = vnc;
     }
 
     void SerialRefresh_Click(object? sender, RoutedEventArgs e) => FillPorts(SelectedPort());
@@ -288,6 +309,33 @@ public partial class SessionDialog : Window
         }
         if (host.Length == 0) { await Warn("Session_ErrHost"); HostBox.Focus(); return; }
         if (!int.TryParse((PortBox.Text ?? "").Trim(), out var port) || port < 1 || port > 65535) { await Warn("Session_ErrPort"); PortBox.Focus(); return; }
+
+        if (ProtoVnc.IsChecked == true)
+        {
+            Result.Protocol = ConnProtocol.Vnc;
+            Result.Name = name.Length > 0 ? name : host;
+            Result.Icon = _icon;
+            Result.Group = (GroupBox.Text ?? "").Trim();
+            Result.Host = host;
+            Result.Port = port;
+            Result.User = (UserBox.Text ?? "").Trim();
+            Result.Auth = AuthKind.Password;
+            Result.KeyPath = null;
+            Result.Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+            Result.JumpSessionId = null;
+            Result.Tunnels = new();
+            Result.StartupCommand = null;
+            Result.LogToFile = false;
+            Result.AutoReconnect = AutoReconnectBox.IsChecked == true;
+            Result.ProxyType = ProxyKind.None;
+            Result.VncViewOnly = VncViewOnlyBox.IsChecked == true;
+            if (ForgetPassword.IsChecked == true) Result.ProtectedPassword = null;
+            var vpw = PasswordBox.Text ?? "";
+            if (vpw.Length > 0) Result.ProtectedPassword = Secrets.Protect(vpw);
+            Close(true);
+            return;
+        }
+
         bool key = AuthKey.IsChecked == true;
         if (key && (KeyBox.Text ?? "").Trim().Length == 0) { await Warn("Session_ErrKey"); KeyBox.Focus(); return; }
         if (!int.TryParse((KeepAliveBox.Text ?? "").Trim(), out var keepAlive) || keepAlive < 0 || keepAlive > 3600)
@@ -302,6 +350,7 @@ public partial class SessionDialog : Window
         }
 
         Result.Protocol = ConnProtocol.Ssh;
+        Result.VncViewOnly = false;
         Result.Name = name.Length > 0 ? name : host;
         Result.Icon = _icon;
         Result.Group = (GroupBox.Text ?? "").Trim();

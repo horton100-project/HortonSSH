@@ -1,0 +1,12 @@
+noVNC 1.7.0 – one change before bundling (Horton SSH)
+
+core/util/browser.js, the line
+    supportsWebCodecsH264Decode = await _checkWebCodecsH264DecodeSupport();
+is replaced by
+    supportsWebCodecsH264Decode = await Promise.race([
+        _checkWebCodecsH264DecodeSupport().catch(() => false),
+        new Promise((resolve) => setTimeout(() => resolve(false), 1500)),
+    ]);
+
+Reason: in an embedded web view (WebView2) the H.264 test decoder may never answer; the module
+then never finishes loading and no VNC connection can start. With the timeout H.264 is simply not used.

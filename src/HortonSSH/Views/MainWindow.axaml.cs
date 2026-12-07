@@ -139,7 +139,7 @@ public partial class MainWindow : Window
     bool KindMatches(SessionEntry s) => _kindFilter switch
     {
         "fav" => s.Favorite,
-        "ssh" => !s.IsSerial,
+        "ssh" => !s.IsSerial && !s.IsVnc,
         "serial" => s.IsSerial,
         _ => true
     };
@@ -282,7 +282,7 @@ public partial class MainWindow : Window
             Res(mark, mark is PathIcon ? PathIcon.ForegroundProperty : TextBlock.ForegroundProperty, "Horton.AvatarText");
         }
 
-        var sub = new List<string> { s.IsSerial ? s.Address : (s.User.Length > 0 ? s.User + " · " : "") + $"{s.Host}:{s.Port}" };
+        var sub = new List<string> { s.IsSerial || s.IsVnc ? s.Address : (s.User.Length > 0 ? s.User + " · " : "") + $"{s.Host}:{s.Port}" };
         if (s.JumpSessionId is Guid jid && AppData.Sessions.FirstOrDefault(x => x.Id == jid) is { } j) sub.Add("↳ " + j.Name);
         if (!s.IsSerial && s.Tunnels.Count > 0) sub.Add("⇄ " + s.Tunnels.Count);
         var texts = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 8, 0) };
@@ -601,6 +601,7 @@ public partial class MainWindow : Window
 
         view.UserInput += MirrorInput;
         view.Shortcut += HandleShortcut;
+        view.FullscreenRequested += () => ToggleTabFullscreen(view);
         view.PaneCreated += pane => pane.Shortcut += HandleShortcut;
         view.BroadcastToggleRequested += () => SetBroadcast(!_broadcast);
         view.FocusedPaneChanged += () =>
@@ -666,8 +667,10 @@ public partial class MainWindow : Window
         var miDup = Item(Loc.T("Menu_DuplicateTab"), () => OpenTab(view.Session), "dup");
         var miSearch = Item(Loc.T("Menu_Search"), () => { Tabs.SelectedItem = tab; view.OpenSearch(); }, "search");
         var miFiles = Item(Loc.T("Menu_Files"), () => { Tabs.SelectedItem = tab; view.ToggleFiles(); }, "files");
-        miFiles.IsEnabled = !s.IsSerial;
+        miFiles.IsEnabled = !s.IsSerial && !s.IsVnc;
         var miAi = Item(Loc.T("Mn_Ai"), () => { Tabs.SelectedItem = tab; view.FocusedPane.ToggleAi(); }, "ai");
+        // A VNC tab is a picture: no terminal tools there
+        miAi.IsEnabled = miSearch.IsEnabled = !s.IsVnc;
         var miSave = Item(Loc.T("Menu_SaveSession"), async () =>
         {
             var r = await SessionDialog.Ask(this, view.Session.Clone()); // same Id: the menu item hides afterwards
@@ -696,8 +699,9 @@ public partial class MainWindow : Window
         ctx.Opening += (_, _) =>
         {
             bool split = view.Pane != null;
-            miSplitR.IsEnabled = miSplitD.IsEnabled = miSplitOther.IsEnabled = !split;
+            miSplitR.IsEnabled = miSplitD.IsEnabled = miSplitOther.IsEnabled = !split && !s.IsVnc;
             miSplitClose.IsVisible = split;
+            miLog.IsEnabled = !s.IsVnc;
             miRe.IsEnabled = view.State == TabState.Disconnected;
             miBreak.IsEnabled = view.State == TabState.Connected;
             miCloseOthers.IsEnabled = Tabs.Items.Count > 1;
@@ -733,8 +737,81 @@ public partial class MainWindow : Window
 
     async void CloseAllTabs_Click(object? sender, RoutedEventArgs e) => await CloseTabs(Tabs.Items.OfType<TabItem>());
 
+    // ----- one tab full screen (VNC): everything else is hidden, nothing is moved -----
+    // (Moving a web view to another window would reload it and break the connection, so the tab stays
+    // where it is: its siblings are hidden, its cells widened, margins removed, the window full screen.)
+
+    List<Action>? _fullscreenUndo;
+    TerminalView? _fullscreenView;
+
+    void ToggleTabFullscreen(TerminalView view)
+    {
+        if (_fullscreenUndo != null)
+        {
+            var was = _fullscreenView;
+            for (int i = _fullscreenUndo.Count - 1; i >= 0; i--) _fullscreenUndo[i]();
+            _fullscreenUndo = null;
+            _fullscreenView = null;
+            was?.SetFullscreenState(false);
+            was?.FocusTerminal();
+            return;
+        }
+        var undo = new List<Action>();
+        var state = WindowState;
+        WindowState = WindowState.FullScreen;
+        undo.Add(() => WindowState = state);
+
+        Control child = view;
+        while (child.Parent is Control parent && parent is not Window)
+        {
+            if (parent is Panel panel)
+                foreach (var sib in panel.Children.ToList())
+                    if (!ReferenceEquals(sib, child) && sib.IsVisible)
+                    {
+                        sib.IsVisible = false;
+                        undo.Add(() => sib.IsVisible = true);
+                    }
+            if (parent is Grid grid)
+            {
+                var c = child;
+                int r = Grid.GetRow(c), col = Grid.GetColumn(c), rs = Grid.GetRowSpan(c), cs = Grid.GetColumnSpan(c);
+                Grid.SetRow(c, 0); Grid.SetColumn(c, 0);
+                Grid.SetRowSpan(c, Math.Max(1, grid.RowDefinitions.Count));
+                Grid.SetColumnSpan(c, Math.Max(1, grid.ColumnDefinitions.Count));
+                undo.Add(() => { Grid.SetRow(c, r); Grid.SetColumn(c, col); Grid.SetRowSpan(c, rs); Grid.SetColumnSpan(c, cs); });
+            }
+            if (parent is Border b)
+            {
+                var (pad, bt, cr) = (b.Padding, b.BorderThickness, b.CornerRadius);
+                b.Padding = default; b.BorderThickness = default; b.CornerRadius = default;
+                undo.Add(() => { b.Padding = pad; b.BorderThickness = bt; b.CornerRadius = cr; });
+            }
+            else if (parent is Avalonia.Controls.Primitives.TemplatedControl tc)
+            {
+                var pad = tc.Padding;
+                tc.Padding = default;
+                undo.Add(() => tc.Padding = pad);
+            }
+            var ch = child;
+            var m = ch.Margin;
+            ch.Margin = default;
+            undo.Add(() => ch.Margin = m);
+            child = parent;
+        }
+        var top = child;
+        var tm = top.Margin;
+        top.Margin = default;
+        undo.Add(() => top.Margin = tm);
+
+        _fullscreenUndo = undo;
+        _fullscreenView = view;
+        view.SetFullscreenState(true);
+        view.FocusTerminal();
+    }
+
     async Task CloseTab(TabItem tab, bool ask = true)
     {
+        if (_views.TryGetValue(tab, out var vf) && ReferenceEquals(vf, _fullscreenView)) ToggleTabFullscreen(vf);
         if (_views.TryGetValue(tab, out var v))
         {
             if (ask && v.State == TabState.Connected &&
@@ -769,7 +846,7 @@ public partial class MainWindow : Window
         var s = t.Session;
         var state = Loc.T(t.State switch { TabState.Connected => "St_Connected", TabState.Connecting => "St_Connecting", _ => "St_Disconnected" });
         var user = t.LoginUser ?? s.User;
-        var where = s.IsSerial ? s.Address : "SSH " + (string.IsNullOrEmpty(user) ? "" : user + "@") + $"{s.Host}:{s.Port}";
+        var where = s.IsSerial || s.IsVnc ? s.Address : "SSH " + (string.IsNullOrEmpty(user) ? "" : user + "@") + $"{s.Host}:{s.Port}";
         var parts = new List<string> { "● " + state, where };
         if (!s.IsSerial && s.Tunnels.Count > 0) parts.Add("⇄ " + Loc.T("St_Tunnels", s.Tunnels.Count));
         if (ActiveTab?.IsSplit == true) parts.Add(Loc.T("St_Split"));
@@ -1129,14 +1206,15 @@ public partial class MainWindow : Window
     void UpdateTerminalMenu()
     {
         var t = ActiveTerminal;
-        MiFiles.IsEnabled = t != null && !t.Session.IsSerial;
-        MiSearch.IsEnabled = t != null;
-        MiLog.IsEnabled = t != null;
+        MiFiles.IsEnabled = t != null && !t.Session.IsSerial && !t.Session.IsVnc;
+        MiSearch.IsEnabled = t != null && !t.Session.IsVnc;
+        MiLog.IsEnabled = t != null && !t.Session.IsVnc;
+        MiAi.IsEnabled = t != null && !t.Session.IsVnc;
         MiLog.IsChecked = t?.IsLogging == true;
         MiReconnect.IsEnabled = t?.State == TabState.Disconnected;
         MiBroadcast.IsChecked = _broadcast;
         bool split = ActiveTab?.Pane != null;
-        MiSplitRight.IsEnabled = MiSplitDown.IsEnabled = ActiveTab != null && !split;
+        MiSplitRight.IsEnabled = MiSplitDown.IsEnabled = ActiveTab != null && !split && !ActiveTab.Session.IsVnc;
         MiSplitClose.IsEnabled = split;
     }
 

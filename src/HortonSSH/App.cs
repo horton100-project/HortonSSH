@@ -13,6 +13,7 @@ public sealed class App : Application
 {
     /// <summary>The terminal page (xterm.js inlined), shared with the WPF version.</summary>
     public static string TerminalHtml { get; private set; } = "";
+    public static string VncHtml { get; private set; } = "";
 
     public override void Initialize()
     {
@@ -53,6 +54,9 @@ public sealed class App : Application
         using var s = typeof(App).Assembly.GetManifestResourceStream("HortonSSH.terminal.html")!;
         using var r = new StreamReader(s);
         TerminalHtml = r.ReadToEnd();
+        using var vs = typeof(App).Assembly.GetManifestResourceStream("HortonSSH.vnc.html")!;
+        using var vr = new StreamReader(vs);
+        VncHtml = vr.ReadToEnd();
     }
 
     public static void Log(Exception ex)

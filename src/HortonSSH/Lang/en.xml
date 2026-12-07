@@ -270,6 +270,31 @@
     <sys:String x:Key="Bc_TabTip" xml:space="preserve">This tab receives the typing too</sys:String>
     <sys:String x:Key="Session_Protocol" xml:space="preserve">Type:</sys:String>
     <sys:String x:Key="Session_ProtoSerial" xml:space="preserve">Serial port (COM)</sys:String>
+    <sys:String x:Key="Vnc_CadTip" xml:space="preserve">Send Ctrl+Alt+Del to the remote computer (Windows logon, task manager)</sys:String>
+    <sys:String x:Key="Vnc_Scale" xml:space="preserve">Scale</sys:String>
+    <sys:String x:Key="Vnc_ScaleTip" xml:space="preserve">On: the remote screen fits the tab. Off: original size (scrollable).</sys:String>
+    <sys:String x:Key="Vnc_ViewOnly" xml:space="preserve">View only</sys:String>
+    <sys:String x:Key="Vnc_ViewOnlyTip" xml:space="preserve">On: you only watch the screen, no clicks or typing (e.g. for monitoring).</sys:String>
+    <sys:String x:Key="Vnc_ViewOnlyDefault" xml:space="preserve">View only (when opened)</sys:String>
+    <sys:String x:Key="Vnc_Clip" xml:space="preserve">Send clipboard</sys:String>
+    <sys:String x:Key="Vnc_ClipTip" xml:space="preserve">Sends the text on your clipboard to the remote computer's clipboard (paste it there). Text copied on the remote computer comes to your clipboard by itself.</sys:String>
+    <sys:String x:Key="Vnc_Shot" xml:space="preserve">Screenshot</sys:String>
+    <sys:String x:Key="Vnc_ShotTip" xml:space="preserve">Save the remote screen as a PNG image</sys:String>
+    <sys:String x:Key="Vnc_Full" xml:space="preserve">Full screen</sys:String>
+    <sys:String x:Key="Vnc_FullExit" xml:space="preserve">Exit full screen</sys:String>
+    <sys:String x:Key="Vnc_FullTip" xml:space="preserve">Only the remote desktop fills the screen (this toolbar stays on top). Again: back.</sys:String>
+    <sys:String x:Key="Vnc_Reconnect" xml:space="preserve">Reconnect</sys:String>
+    <sys:String x:Key="Vnc_Connecting" xml:space="preserve">Connecting: {0} …</sys:String>
+    <sys:String x:Key="Vnc_ConnectFailed" xml:space="preserve">Could not connect: {0}:{1}&#x0a;{2}</sys:String>
+    <sys:String x:Key="Vnc_Timeout" xml:space="preserve">no answer (timed out)</sys:String>
+    <sys:String x:Key="Vnc_Closed" xml:space="preserve">The VNC connection was closed.</sys:String>
+    <sys:String x:Key="Vnc_Lost" xml:space="preserve">The VNC connection was lost.</sys:String>
+    <sys:String x:Key="Vnc_NotConnected" xml:space="preserve">The VNC server closed the connection before logging in.</sys:String>
+    <sys:String x:Key="Vnc_SecTypeHint" xml:space="preserve">The server asks for an encryption the built-in VNC does not know. With RealVNC Server: Options → Security → Encryption: "Prefer on" or "Prefer off" (not "Always maximum"), Authentication: "VNC password".</sys:String>
+    <sys:String x:Key="Vnc_AuthFailed" xml:space="preserve">VNC login failed (wrong password?).</sys:String>
+    <sys:String x:Key="Vnc_User" xml:space="preserve">User name for the VNC server:</sys:String>
+    <sys:String x:Key="Vnc_Password" xml:space="preserve">VNC password ({0}):</sys:String>
+    <sys:String x:Key="Vnc_SessionHint" xml:space="preserve">Address and port of the VNC server (default 5900). The user name is only needed if the server asks for it (e.g. RealVNC system authentication, Mac).</sys:String>
     <sys:String x:Key="Serial_Port" xml:space="preserve">Port:</sys:String>
     <sys:String x:Key="Serial_Refresh" xml:space="preserve">Rescan ports (if you just plugged in the cable)</sys:String>
     <sys:String x:Key="Serial_Baud" xml:space="preserve">Speed (baud):</sys:String>

@@ -32,6 +32,7 @@
         <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="16" Margin="0,0,0,8">
             <RadioButton x:Name="ProtoSsh" GroupName="Proto" Content="SSH"/>
             <RadioButton x:Name="ProtoSerial" GroupName="Proto" Content="{DynamicResource Session_ProtoSerial}"/>
+            <RadioButton x:Name="ProtoVnc" GroupName="Proto" Content="VNC"/>
         </StackPanel>
 
         <!-- Serial settings: shown instead of the SSH rows -->
@@ -98,6 +99,11 @@
             </CheckBox>
         </StackPanel>
 
+        <!-- VNC options: shown instead of the jump host row -->
+        <StackPanel Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" x:Name="VncPanel" IsVisible="False" Margin="0,0,0,8" Spacing="4">
+            <CheckBox x:Name="VncViewOnlyBox" Content="{DynamicResource Vnc_ViewOnlyDefault}" ToolTip.Tip="{DynamicResource Vnc_ViewOnlyTip}"/>
+            <TextBlock Text="{DynamicResource Vnc_SessionHint}" Foreground="Gray" FontSize="11" TextWrapping="Wrap"/>
+        </StackPanel>
         <TextBlock Grid.Row="9" Classes="lbl" Text="{DynamicResource Session_Jump}"/>
         <ComboBox Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" Classes="f" x:Name="JumpBox" HorizontalAlignment="Stretch"
                   ToolTip.Tip="{DynamicResource Session_JumpHint}"/>

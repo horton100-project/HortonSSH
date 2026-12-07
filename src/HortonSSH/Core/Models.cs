@@ -7,7 +7,9 @@ public enum ConnProtocol
 {
     Ssh = 0,
     /// <summary>COM port console (router, switch).</summary>
-    Serial = 1
+    Serial = 1,
+    /// <summary>Remote desktop (VNC / RFB), shown with noVNC.</summary>
+    Vnc = 2
 }
 
 public enum AuthKind
@@ -79,10 +81,17 @@ public sealed class SessionEntry
     public Handshake Handshake { get; set; } = Handshake.None;
 
     [JsonIgnore] public bool IsSerial => Protocol == ConnProtocol.Serial;
+    [JsonIgnore] public bool IsVnc => Protocol == ConnProtocol.Vnc;
+
+    /// <summary>VNC: only watch, no mouse or keyboard (can be switched in the tab).</summary>
+    public bool VncViewOnly { get; set; }
+    /// <summary>VNC through this saved SSH session (tunnel); Host / Port are then as seen from that server. Null = direct.</summary>
+    public Guid? VncViaSessionId { get; set; }
 
     /// <summary>"user@host:22" or "COM3 · 115200".</summary>
     [JsonIgnore] public string Address => IsSerial
         ? $"{ComPort} · {BaudRate}"
+        : IsVnc ? $"VNC {Host}:{Port}"
         : $"{(User.Length > 0 ? User + "@" : "")}{Host}:{Port}";
 
     /// <summary>Write the terminal output to a log file (Documents\\HortonSSH\\Logs by default).</summary>

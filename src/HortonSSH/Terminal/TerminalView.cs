@@ -24,11 +24,16 @@ public enum TabState { Connecting, Connected, Disconnected }
 /// WebKit on macOS, WebKitGTK on Linux), wired to an SSH shell or a serial port.
 /// Page → host: invokeCSharpAction(json). Host → page: hostMsg(obj).
 /// </summary>
-public sealed class TerminalView : Grid, IDisposable
+public sealed partial class TerminalView : Grid, IDisposable
 {
     public SessionEntry Session { get; }
     public TabState State { get; private set; } = TabState.Connecting;
     public event Action? StateChanged;
+    /// <summary>The VNC page's "full screen" button: only this tab should fill the screen (MainWindow does it).</summary>
+    public event Action? FullscreenRequested;
+    void RequestFullscreen() => FullscreenRequested?.Invoke();
+    /// <summary>MainWindow tells the page whether the tab is full screen (button state).</summary>
+    public void SetFullscreenState(bool on) => Post(new { t = "fullscreen", on });
 
     /// <summary>Text the user sent to this tab (keys, paste). Used to mirror it in broadcast mode.</summary>
     public event Action<TerminalView, string>? UserInput;
@@ -94,13 +99,19 @@ public sealed class TerminalView : Grid, IDisposable
             if (_loaded) return;
             _pageShown = false;
             _loaded = true;
-            _web.NavigateToString(App.TerminalHtml);
+            if (Session.IsVnc) LoadVncPage(); // the VNC page, served by this tab's bridge
+            else _web.NavigateToString(App.TerminalHtml);
         };
         // Only our own page may ever be shown: once it is loaded, every further navigation (a dropped
         // link or file, a script) is refused, so no other page can reach the page -> host bridge.
-        _web.NavigationStarted += (_, e) => { if (_pageShown) e.Cancel = true; };
-        _web.NavigationCompleted += async (_, _) =>
+        _web.NavigationStarted += (_, e) =>
         {
+            if (Session.IsVnc) VncLog.Write($"navigation started (page shown before: {_pageShown}) {e.Request}");
+            if (_pageShown) e.Cancel = true;
+        };
+        _web.NavigationCompleted += async (_, e) =>
+        {
+            if (Session.IsVnc) VncLog.Write($"navigation completed {e.Request} ok={e.IsSuccess}");
             _pageShown = true;
             // In case the first "ready" was sent before the bridge existed.
             await Js("window.__avalonia = true; if (window.hostReady) window.hostReady();");
@@ -144,6 +155,14 @@ public sealed class TerminalView : Grid, IDisposable
             else m = root.Clone();
         }
         catch { return; }
+
+        if (Session.IsVnc)
+        {
+            var vt = Str(m, "t");
+            VncLog.Write("page -> host: " + vt + (vt is "disconnected" or "secfail" or "log" ? " " + body : ""));
+            OnVncMessage(vt, m);
+            return;
+        }
 
         switch (Str(m, "t"))
         {
@@ -322,6 +341,7 @@ public sealed class TerminalView : Grid, IDisposable
         SetState(TabState.Connecting);
 
         if (Session.IsSerial) { await ConnectSerialAsync(); return; }
+        if (Session.IsVnc) { await ConnectVncAsync(); return; }
         if (await TryConnectSharedAsync()) return;
 
         List<JumpHop> jumps;
@@ -632,6 +652,21 @@ public sealed class TerminalView : Grid, IDisposable
         var msg = string.IsNullOrWhiteSpace(reason) ? Loc.T("Conn_Closed") : reason;
         if (IsLogging) LogLine($"[{msg}]");
         SetState(TabState.Disconnected);
+
+        if (Session.IsVnc)
+        {
+            // The VNC page shows one message (with a "reconnect" button)
+            if (retry && Session.AutoReconnect && _vncWasConnected && _autoAttempt < MaxAutoAttempts)
+            {
+                var wait = Math.Min(60, 5 << Math.Min(_autoAttempt, 4));
+                WriteLocal(msg + "\n\n" + Loc.T("Auto_Waiting", wait, _autoAttempt + 1, MaxAutoAttempts));
+                _ = AutoReconnectAsync(wait);
+                return;
+            }
+            _autoAttempt = 0;
+            WriteLocal(msg);
+            return;
+        }
 
         // Dropped connection (not a logout, not a wrong password): try again by itself, waiting longer each time.
         if (retry && Session.AutoReconnect && (_creds != null || Session.IsSerial) && _autoAttempt < MaxAutoAttempts)
@@ -1202,6 +1237,7 @@ public sealed class TerminalView : Grid, IDisposable
         AppTheme.Changed -= OnThemeChanged;
         _files?.Dispose();
         _ai?.Dispose();
+        _vnc?.Dispose();
         _pane?.Dispose();
         _creds = null;
         _conn?.Dispose();

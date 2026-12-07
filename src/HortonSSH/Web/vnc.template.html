@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Served by the program itself from 127.0.0.1 (a secure context, needed by noVNC's crypto).
+     Only this page and its WebSocket to the program's own bridge; nothing from the internet. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src ws://127.0.0.1:*">
+<title>VNC</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #1b1d21; color: #e6e6e6;
+               font: 13px "Segoe UI", system-ui, -apple-system, "Ubuntu", sans-serif; }
+  #bar { display: flex; align-items: center; gap: 4px; padding: 4px 6px; background: #24272c; border-bottom: 1px solid #33373e; height: 30px; box-sizing: border-box; }
+  #bar button { background: #2f333a; color: #e6e6e6; border: 1px solid #3c414a; border-radius: 5px; padding: 2px 9px; font: inherit; cursor: pointer; height: 22px; }
+  #bar button:hover { background: #3a3f47; }
+  #bar button.on { background: #3f6680; border-color: #5b8db0; }
+  #bar button:disabled { opacity: .45; cursor: default; }
+  #bar .sep { width: 1px; height: 18px; background: #3c414a; margin: 0 4px; }
+  #name { margin-left: auto; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+  #screen { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; background: #111316; }
+  #overlay { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  #overlay .box { pointer-events: auto; background: rgba(36,39,44,.95); border: 1px solid #3c414a; border-radius: 10px; padding: 16px 20px; max-width: 70%; text-align: center; }
+  #msg { white-space: pre-wrap; line-height: 1.45; }
+  #again { margin-top: 12px; background: #3f6680; color: #fff; border: 0; border-radius: 6px; padding: 6px 16px; font: inherit; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="cad"></button>
+  <span class="sep"></span>
+  <button id="scale" class="on"></button>
+  <button id="view"></button>
+  <span class="sep"></span>
+  <button id="clip"></button>
+  <button id="shot"></button>
+  <button id="full"></button>
+  <span id="name"></span>
+</div>
+<div id="screen"></div>
+<div id="overlay"><div class="box"><div id="msg">…</div><button id="again"></button></div></div>
+
+<script>
+  // Before the modules: any loading error is shown in the box (and sent to the host), not swallowed.
+  window.__vncErr = (t) => {
+    const m = document.getElementById('msg'); if (m) m.textContent = t;
+    try { if (typeof window.invokeCSharpAction === 'function') window.invokeCSharpAction(JSON.stringify({ t: 'log', d: String(t) })); } catch (e) {}
+  };
+  window.addEventListener('error', (e) => window.__vncErr('JS: ' + (e.message || e.error)));
+  window.addEventListener('unhandledrejection', (e) => window.__vncErr('JS: ' + (e.reason && e.reason.message || e.reason)));
+</script>
+<script type="module">
+/*NOVNC_JS*/
+</script>
+<script type="module">
+  // Host bridge (same as the terminal page): invokeCSharpAction(json) to the host, hostMsg(obj) back.
+  const wv = window.chrome && window.chrome.webview;
+  const post = (m) => {
+    if (typeof window.invokeCSharpAction === 'function') window.invokeCSharpAction(JSON.stringify(m));
+    else if (wv && !window.__avalonia) wv.postMessage(m);
+    else setTimeout(() => post(m), 30);
+  };
+  const $ = (id) => document.getElementById(id);
+  // noVNC tells why a connection failed only in the console (e.g. "Unsupported security types"): keep the last one.
+  let lastError = '';
+  const origError = console.error.bind(console);
+  console.error = (...a) => { lastError = a.map(String).join(' ').slice(0, 300); post({ t: 'log', d: 'console.error: ' + lastError }); origError(...a); };
+  const screen = $('screen'), overlay = $('overlay'), msg = $('msg'), again = $('again');
+  let rfb = null, viewOnly = false, scale = true, connected = false, L = {};
+
+  const show = (text, canRetry) => {
+    msg.textContent = text;
+    again.style.display = canRetry ? 'inline-block' : 'none';
+    overlay.style.display = 'flex';
+  };
+  const hide = () => { overlay.style.display = 'none'; };
+  const setButtons = () => {
+    $('scale').classList.toggle('on', scale);
+    $('view').classList.toggle('on', viewOnly);
+    for (const id of ['cad', 'clip']) $(id).disabled = !connected || viewOnly;
+    $('shot').disabled = !connected;
+  };
+  // Text the host writes "into the terminal" (connecting, errors): shown in the box, ANSI colors removed
+  const plain = (s) => String(s || '').replace(/\x1b\[[0-9;]*m/g, '').replace(/\r/g, '').trim();
+
+  function connect(m) {
+    try { connectNow(m); }
+    catch (e) { show(String(e && e.message || e), true); post({ t: 'disconnected', clean: false, was: false, reason: String(e && e.message || e) }); }
+  }
+
+  function connectNow(m) {
+    if (rfb) { try { rfb.disconnect(); } catch (e) {} rfb = null; }
+    connected = false;
+    viewOnly = !!m.viewOnly;
+    setButtons();
+    show(L.connecting || 'Connecting…', false);
+    const creds = {};
+    if (m.user) creds.username = m.user;
+    if (m.password) creds.password = m.password;
+    lastError = '';
+    post({ t: 'log', d: 'creating RFB' });
+    rfb = new window.RFB(screen, m.url, { credentials: creds, shared: true });
+    post({ t: 'log', d: 'RFB created' });
+    rfb.scaleViewport = scale;
+    rfb.resizeSession = false;
+    rfb.viewOnly = viewOnly;
+    rfb.focusOnClick = true;
+    rfb.background = '#111316';
+    rfb.addEventListener('connect', () => { connected = true; hide(); setButtons(); rfb.focus(); post({ t: 'connected' }); });
+    rfb.addEventListener('disconnect', (e) => {
+      const was = connected;
+      connected = false; setButtons();
+      post({ t: 'disconnected', clean: !!(e.detail && e.detail.clean), was, reason: lastError });
+    });
+    rfb.addEventListener('credentialsrequired', (e) => post({ t: 'creds', types: (e.detail && e.detail.types) || ['password'] }));
+    rfb.addEventListener('securityfailure', (e) => post({ t: 'secfail', status: e.detail && e.detail.status, reason: (e.detail && e.detail.reason) || '' }));
+    rfb.addEventListener('serververification', (e) => {
+      const d = e.detail || {};
+      const key = d.publickey ? btoa(String.fromCharCode(...d.publickey)) : '';
+      post({ t: 'verify', type: d.type || '', key });
+    });
+    rfb.addEventListener('clipboard', (e) => post({ t: 'clip', text: (e.detail && e.detail.text) || '' }));
+    rfb.addEventListener('desktopname', (e) => { $('name').textContent = (e.detail && e.detail.name) || ''; });
+  }
+
+  const onHost = (m) => {
+    if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
+    switch (m.t) {
+      case 'labels':
+        L = m;
+        $('cad').textContent = m.cad; $('scale').textContent = m.scale; $('view').textContent = m.view;
+        $('clip').textContent = m.clip; $('shot').textContent = m.shot; $('full').textContent = m.full;
+        $('cad').title = m.cadTip; $('scale').title = m.scaleTip; $('view').title = m.viewTip;
+        $('clip').title = m.clipTip; $('shot').title = m.shotTip; $('full').title = m.fullTip;
+        again.textContent = m.again;
+        break;
+      case 'connect': connect(m); break;
+      case 'creds':
+        if (rfb) rfb.sendCredentials({ username: m.user || '', password: m.password || '' });
+        break;
+      case 'approve': if (rfb) rfb.approveServer(); break;
+      case 'disconnect': if (rfb) { try { rfb.disconnect(); } catch (e) {} } break;
+      case 'paste': if (rfb && connected && !viewOnly) rfb.clipboardPasteFrom(String(m.text || '')); break;
+      case 'viewOnly': viewOnly = !!m.v; if (rfb) rfb.viewOnly = viewOnly; setButtons(); break;
+      case 'out': { const p = plain(m.d); if (p) show(p, !connected); break; }
+      case 'focus': if (rfb && connected) rfb.focus(); break;
+      case 'fullscreen':
+        $('full').classList.toggle('on', !!m.on);
+        $('full').textContent = m.on ? (L.fullExit || L.full) : L.full;
+        if (rfb) setTimeout(() => { rfb.scaleViewport = false; rfb.scaleViewport = scale; }, 150); // fit the new size
+        break;
+    }
+  };
+  window.hostMsg = onHost;
+  if (wv) wv.addEventListener('message', e => onHost(e.data));
+
+  $('cad').onclick = () => { if (rfb && connected) { rfb.sendCtrlAltDel(); rfb.focus(); } };
+  $('scale').onclick = () => { scale = !scale; if (rfb) rfb.scaleViewport = scale; setButtons(); };
+  $('view').onclick = () => { viewOnly = !viewOnly; if (rfb) rfb.viewOnly = viewOnly; setButtons(); post({ t: 'viewOnly', v: viewOnly }); };
+  $('clip').onclick = () => post({ t: 'getclip' });  // the host reads the local clipboard and sends 'paste'
+  $('shot').onclick = () => { if (rfb && connected) post({ t: 'shot', data: rfb.toDataURL('image/png') }); };
+  $('full').onclick = () => post({ t: 'fullscreen' });
+  again.onclick = () => post({ t: 'reconnect' });
+
+  setButtons();
+  // The noVNC module loads on its own (it waits for a browser check inside): tell the host "ready"
+  // only when window.RFB is really there, or the first "connect" would find nothing.
+  const whenRfb = () => new Promise((resolve) => { const t = () => window.RFB ? resolve() : setTimeout(t, 20); t(); });
+  show(L.loading || 'noVNC…', false);
+  setTimeout(() => { if (!window.RFB) { show('noVNC did not load (timeout).', false); post({ t: 'disconnected', clean: false, was: false, reason: 'noVNC did not load' }); } }, 8000);
+  window.hostReady = () => whenRfb().then(() => post({ t: 'ready' }));
+  post({ t: 'log', d: 'page script running, RFB loaded: ' + !!window.RFB + ', secure context: ' + window.isSecureContext });
+  whenRfb().then(() => { post({ t: 'log', d: 'RFB loaded' }); post({ t: 'ready' }); });
+</script>
+</body>
+</html>

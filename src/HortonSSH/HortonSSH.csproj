@@ -39,6 +39,8 @@
   <ItemGroup>
     <!-- The terminal page: xterm.js inlined by tools/build_terminal_html.py -->
     <EmbeddedResource Include="Web\terminal.html" LogicalName="HortonSSH.terminal.html" />
+    <!-- The VNC page: noVNC inlined by tools/build_vnc_html.py -->
+    <EmbeddedResource Include="Web\vnc.html" LogicalName="HortonSSH.vnc.html" />
     <None Remove="Web\**" />
     <!-- Language files: x:Key → text, read by Loc -->
     <EmbeddedResource Include="Lang\*.xml" LogicalName="HortonSSH.Lang.%(Filename).xml" />
