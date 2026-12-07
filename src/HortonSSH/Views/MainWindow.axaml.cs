@@ -151,8 +151,7 @@ public partial class MainWindow : Window
     void RefreshSessions()
     {
         var filter = (SessionFilter.Text ?? "").Trim();
-        var collapsed = SessionTree.Items.OfType<TreeViewItem>()
-            .Where(i => !i.IsExpanded).Select(i => i.Tag as string).ToHashSet();
+        var collapsed = _collapsedGroups; // remembered between starts (settings)
         var selectedId = SelectedSession?.Id;
         SessionTree.Items.Clear();
         SessionsEmpty.IsVisible = AppData.Sessions.Count == 0;
@@ -168,12 +167,22 @@ public partial class MainWindow : Window
             return item;
         }
 
-        TreeViewItem MakeGroup(string tag, string title, bool expanded) => new()
+        TreeViewItem MakeGroup(string tag, string title, bool expanded)
         {
-            Header = new TextBlock { Text = title, FontWeight = FontWeight.SemiBold },
-            Tag = tag,
-            IsExpanded = expanded
-        };
+            var gi = new TreeViewItem
+            {
+                Header = new TextBlock { Text = title, FontWeight = FontWeight.SemiBold },
+                Tag = tag,
+                IsExpanded = expanded
+            };
+            // Opened / closed by the user: remembered (not while filtering – then every folder is open)
+            gi.PropertyChanged += (_, e) =>
+            {
+                if (e.Property != TreeViewItem.IsExpandedProperty || (SessionFilter.Text ?? "").Trim().Length > 0) return;
+                SetGroupCollapsed(tag, !gi.IsExpanded);
+            };
+            return gi;
+        }
 
         // Shortcut groups on top (not while filtering, to avoid double hits)
         void AddShortcutGroup(string tag, string title, IEnumerable<SessionEntry> items)
@@ -343,6 +352,33 @@ public partial class MainWindow : Window
     }
 
     SessionEntry? SelectedSession => (SessionTree.SelectedItem as TreeViewItem)?.Tag as SessionEntry;
+
+    // ----- folders in the side panel: closed ones are remembered between starts -----
+
+    HashSet<string>? _collapsedSet;
+    HashSet<string> _collapsedGroups => _collapsedSet ??= new HashSet<string>(AppData.Settings.CollapsedGroups);
+
+    void SetGroupCollapsed(string tag, bool collapsed)
+    {
+        bool changed = collapsed ? _collapsedGroups.Add(tag) : _collapsedGroups.Remove(tag);
+        if (!changed) return;
+        AppData.Settings.CollapsedGroups = _collapsedGroups.OrderBy(t => t).ToList();
+        try { AppData.SaveSettings(); } catch { }
+    }
+
+    void SetAllGroups(bool expanded)
+    {
+        bool filtering = (SessionFilter.Text ?? "").Trim().Length > 0;
+        foreach (var gi in SessionTree.Items.OfType<TreeViewItem>().Where(i => i.Tag is string))
+        {
+            gi.IsExpanded = expanded;
+            // While filtering the change is not saved by the item itself: save it here.
+            if (filtering) SetGroupCollapsed((string)gi.Tag!, !expanded);
+        }
+    }
+
+    void CollapseAllGroups_Click(object? sender, RoutedEventArgs e) => SetAllGroups(false);
+    void ExpandAllGroups_Click(object? sender, RoutedEventArgs e) => SetAllGroups(true);
 
     static TreeViewItem? ItemOf(object? source) =>
         (source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);

@@ -95,7 +95,13 @@
         </StackPanel>
         <!-- Left: saved sessions -->
         <DockPanel x:Name="SessionsPart">
-            <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Pane_Sessions}" FontWeight="SemiBold" Margin="2,0,0,4"/>
+            <DockPanel DockPanel.Dock="Top" Margin="2,0,0,4">
+                <Button DockPanel.Dock="Right" Content="⊞" Padding="6,0" MinWidth="26" Margin="4,0,0,0" Click="ExpandAllGroups_Click"
+                        ToolTip.Tip="{DynamicResource Pane_ExpandAll}"/>
+                <Button DockPanel.Dock="Right" Content="⊟" Padding="6,0" MinWidth="26" Click="CollapseAllGroups_Click"
+                        ToolTip.Tip="{DynamicResource Pane_CollapseAll}"/>
+                <TextBlock Text="{DynamicResource Pane_Sessions}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
             <TextBox DockPanel.Dock="Top" x:Name="SessionFilter" Margin="0,0,0,4" ToolTip.Tip="{DynamicResource Pane_Filter}"/>
             <Grid>
             <TreeView x:Name="SessionTree">
@@ -109,6 +115,9 @@
                         <MenuItem x:Name="MiDelete" Header="{DynamicResource Menu_Delete}" Click="SessionDelete_Click"/>
                         <Separator/>
                         <MenuItem Header="{DynamicResource Tb_NewSession}" Click="NewSession_Click"/>
+                        <Separator/>
+                        <MenuItem Header="{DynamicResource Pane_CollapseAll}" Click="CollapseAllGroups_Click"/>
+                        <MenuItem Header="{DynamicResource Pane_ExpandAll}" Click="ExpandAllGroups_Click"/>
                     </ContextMenu>
                 </TreeView.ContextMenu>
             </TreeView>

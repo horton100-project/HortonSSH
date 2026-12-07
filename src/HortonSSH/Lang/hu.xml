@@ -11,6 +11,8 @@
     <sys:String x:Key="Pane_Sessions" xml:space="preserve">Mentett kapcsolatok</sys:String>
     <sys:String x:Key="Pane_Commands" xml:space="preserve">Kitűzött parancsok</sys:String>
     <sys:String x:Key="Pane_Filter" xml:space="preserve">Gépelj a szűréshez</sys:String>
+    <sys:String x:Key="Pane_CollapseAll" xml:space="preserve">Összes mappa becsukása</sys:String>
+    <sys:String x:Key="Pane_ExpandAll" xml:space="preserve">Összes mappa kinyitása</sys:String>
     <sys:String x:Key="Pane_CommandsHint" xml:space="preserve">Kattintás: beírja az aktív fülre (az Entert te nyomod). Jobb klikk: futtatás, másolás, szerkesztés.</sys:String>
     <sys:String x:Key="Menu_Connect" xml:space="preserve">Csatlakozás</sys:String>
     <sys:String x:Key="Menu_Edit" xml:space="preserve">Szerkesztés…</sys:String>

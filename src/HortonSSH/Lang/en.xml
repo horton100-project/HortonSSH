@@ -11,6 +11,8 @@
     <sys:String x:Key="Pane_Sessions" xml:space="preserve">Saved sessions</sys:String>
     <sys:String x:Key="Pane_Commands" xml:space="preserve">Pinned commands</sys:String>
     <sys:String x:Key="Pane_Filter" xml:space="preserve">Type to filter</sys:String>
+    <sys:String x:Key="Pane_CollapseAll" xml:space="preserve">Collapse all folders</sys:String>
+    <sys:String x:Key="Pane_ExpandAll" xml:space="preserve">Expand all folders</sys:String>
     <sys:String x:Key="Pane_CommandsHint" xml:space="preserve">Click: type into the active tab (Enter is up to you). Right click: run, copy, edit.</sys:String>
     <sys:String x:Key="Menu_Connect" xml:space="preserve">Connect</sys:String>
     <sys:String x:Key="Menu_Edit" xml:space="preserve">Edit…</sys:String>
