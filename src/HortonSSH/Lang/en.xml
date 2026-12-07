@@ -24,6 +24,9 @@
     <sys:String x:Key="Menu_Reconnect" xml:space="preserve">Reconnect</sys:String>
     <sys:String x:Key="Menu_DuplicateTab" xml:space="preserve">Open another tab to this host</sys:String>
     <sys:String x:Key="Menu_CloseTab" xml:space="preserve">Close tab</sys:String>
+    <sys:String x:Key="Menu_CloseOtherTabs" xml:space="preserve">Close other tabs</sys:String>
+    <sys:String x:Key="Menu_CloseAllTabs" xml:space="preserve">Close all tabs</sys:String>
+    <sys:String x:Key="Confirm_CloseTabs" xml:space="preserve">Closing {0} tab(s) – {1} of them connected; those connections will end.&#x0a;&#x0a;Close them?</sys:String>
     <sys:String x:Key="Empty_Hint" xml:space="preserve">Double-click a saved session on the left to open it in a new tab.&#x0a;&#x0a;No sessions yet? Use "+ New session", or import from ~/.ssh/config or PuTTY (Windows) in the Connection menu.</sys:String>
     <sys:String x:Key="Session_Title" xml:space="preserve">SSH session</sys:String>
     <sys:String x:Key="Session_Name" xml:space="preserve">Name:</sys:String>
@@ -514,7 +517,6 @@
     <sys:String x:Key="AiLog_K_error" xml:space="preserve">error</sys:String>
     <sys:String x:Key="AiLog_K_insert" xml:space="preserve">typed into the terminal (without Enter)</sys:String>
     <sys:String x:Key="AiLog_K_copy" xml:space="preserve">copied to the clipboard</sys:String>
-    <sys:String x:Key="Shortcuts_Text" xml:space="preserve">Tabs&#x0a;  Ctrl+Tab / Ctrl+Shift+Tab – next / previous tab (also Ctrl+PageDown / PageUp)&#x0a;  Ctrl+Shift+1…9 – go to that tab&#x0a;  Ctrl+Shift+W – close tab&#x0a;  Ctrl+Shift+PageUp / PageDown – move tab left / right (or drag the tab)&#x0a;  Ctrl+Shift+D – new tab for the same machine&#x0a;  Ctrl+Shift+S – split right (Ctrl+Shift+W closes the active half)&#x0a;  Ctrl+Shift+R – reconnect&#x0a;&#x0a;Sessions&#x0a;  Ctrl+Shift+T – quick connect&#x0a;  Ctrl+Shift+N – new session&#x0a;&#x0a;Terminal&#x0a;  Ctrl+Shift+F – search&#x0a;  Ctrl+Shift+B – type into several tabs on/off&#x0a;  Ctrl+Shift+E – file panel (SFTP)&#x0a;  Ctrl+Shift+C / Ctrl+Shift+V – copy / paste (selecting copies, right click pastes)&#x0a;  Ctrl + mouse wheel – font size&#x0a;&#x0a;Plain Ctrl+W, Ctrl+T etc. stay with the terminal (e.g. in bash Ctrl+W deletes the previous word).</sys:String>
     <sys:String x:Key="Tab_Rename" xml:space="preserve">Rename tab</sys:String>
     <sys:String x:Key="Tab_RenamePrompt" xml:space="preserve">New name of the tab (this tab only; empty = the session name):</sys:String>
     <sys:String x:Key="Tab_Color" xml:space="preserve">Tab color</sys:String>

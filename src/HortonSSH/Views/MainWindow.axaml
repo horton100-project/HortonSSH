@@ -28,6 +28,7 @@
                 <MenuItem x:Name="MiSearch" Header="{DynamicResource Menu_Search}" Click="MiSearch_Click"/>
                 <MenuItem x:Name="MiLog" Header="{DynamicResource Menu_Log}" ToggleType="CheckBox" Click="MiLog_Click"/>
                 <MenuItem x:Name="MiReconnect" Header="{DynamicResource Menu_Reconnect}" Click="MiReconnect_Click"/>
+                <MenuItem Header="{DynamicResource Menu_CloseAllTabs}" Click="CloseAllTabs_Click"/>
                 <Separator/>
                 <MenuItem x:Name="MiSplitRight" Header="{DynamicResource Split_Right}" Click="MiSplitRight_Click"/>
                 <MenuItem x:Name="MiSplitDown" Header="{DynamicResource Split_Down}" Click="MiSplitDown_Click"/>
@@ -155,7 +156,13 @@
         </Grid>
         <!-- Right: pinned commands -->
         <DockPanel x:Name="CommandsPart">
-            <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Pane_Commands}" FontWeight="SemiBold" Margin="2,0,0,4"/>
+            <DockPanel DockPanel.Dock="Top" Margin="2,0,0,4">
+                <Button DockPanel.Dock="Right" Content="⊞" Padding="6,0" MinWidth="26" Margin="4,0,0,0" Click="ExpandAllCmdGroups_Click"
+                        ToolTip.Tip="{DynamicResource Pane_ExpandAll}"/>
+                <Button DockPanel.Dock="Right" Content="⊟" Padding="6,0" MinWidth="26" Click="CollapseAllCmdGroups_Click"
+                        ToolTip.Tip="{DynamicResource Pane_CollapseAll}"/>
+                <TextBlock Text="{DynamicResource Pane_Commands}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
             <TextBox DockPanel.Dock="Top" x:Name="CommandFilter" Margin="0,0,0,4" ToolTip.Tip="{DynamicResource Pane_Filter}"/>
             <CheckBox DockPanel.Dock="Top" x:Name="CmdOnlyActive" Content="{DynamicResource Pane_OnlyActive}" Margin="2,0,0,4"
                       ToolTip.Tip="{DynamicResource Pane_OnlyActiveTip}"/>
@@ -172,6 +179,9 @@
                         <MenuItem x:Name="MiCmdDelete" Header="{DynamicResource Menu_Delete}" Click="CommandDelete_Click"/>
                         <Separator/>
                         <MenuItem Header="{DynamicResource Tb_NewCommand}" Click="NewCommand_Click"/>
+                        <Separator/>
+                        <MenuItem Header="{DynamicResource Pane_CollapseAll}" Click="CollapseAllCmdGroups_Click"/>
+                        <MenuItem Header="{DynamicResource Pane_ExpandAll}" Click="ExpandAllCmdGroups_Click"/>
                     </ContextMenu>
                 </TreeView.ContextMenu>
             </TreeView>

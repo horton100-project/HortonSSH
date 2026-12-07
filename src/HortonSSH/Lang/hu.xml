@@ -24,6 +24,9 @@
     <sys:String x:Key="Menu_Reconnect" xml:space="preserve">Újracsatlakozás</sys:String>
     <sys:String x:Key="Menu_DuplicateTab" xml:space="preserve">Új fül ugyanehhez a géphez</sys:String>
     <sys:String x:Key="Menu_CloseTab" xml:space="preserve">Fül bezárása</sys:String>
+    <sys:String x:Key="Menu_CloseOtherTabs" xml:space="preserve">A többi fül bezárása</sys:String>
+    <sys:String x:Key="Menu_CloseAllTabs" xml:space="preserve">Minden fül bezárása</sys:String>
+    <sys:String x:Key="Confirm_CloseTabs" xml:space="preserve">{0} fül bezárása – ebből {1} csatlakozva van, ezek a kapcsolatok megszakadnak.&#x0a;&#x0a;Bezárod őket?</sys:String>
     <sys:String x:Key="Empty_Hint" xml:space="preserve">Dupla kattintás egy mentett kapcsolatra a bal oldalon, és új fülön megnyílik.&#x0a;&#x0a;Még nincs kapcsolat? „+ Új kapcsolat”, vagy a Kapcsolat menüben importálás ~/.ssh/config fájlból vagy PuTTY-ból (Windows).</sys:String>
     <sys:String x:Key="Session_Title" xml:space="preserve">SSH kapcsolat</sys:String>
     <sys:String x:Key="Session_Name" xml:space="preserve">Név:</sys:String>
@@ -514,7 +517,6 @@
     <sys:String x:Key="AiLog_K_error" xml:space="preserve">hiba</sys:String>
     <sys:String x:Key="AiLog_K_insert" xml:space="preserve">beírva a terminálba (Enter nélkül)</sys:String>
     <sys:String x:Key="AiLog_K_copy" xml:space="preserve">vágólapra másolva</sys:String>
-    <sys:String x:Key="Shortcuts_Text" xml:space="preserve">Fülek&#x0a;  Ctrl+Tab / Ctrl+Shift+Tab – következő / előző fül (Ctrl+PageDown / PageUp is)&#x0a;  Ctrl+Shift+1…9 – ugrás az adott fülre&#x0a;  Ctrl+Shift+W – fül bezárása&#x0a;  Ctrl+Shift+PageUp / PageDown – fül mozgatása balra / jobbra (vagy húzd a fület)&#x0a;  Ctrl+Shift+D – új fül ugyanahhoz a géphez&#x0a;  Ctrl+Shift+S – osztás jobbra (Ctrl+Shift+W az aktív felét zárja)&#x0a;  Ctrl+Shift+R – újracsatlakozás&#x0a;&#x0a;Kapcsolatok&#x0a;  Ctrl+Shift+T – gyors csatlakozás&#x0a;  Ctrl+Shift+N – új kapcsolat&#x0a;&#x0a;Terminál&#x0a;  Ctrl+Shift+F – keresés&#x0a;  Ctrl+Shift+B – több fülre gépelés be/ki&#x0a;  Ctrl+Shift+E – fájlpanel (SFTP)&#x0a;  Ctrl+Shift+C / Ctrl+Shift+V – másolás / beillesztés (kijelölés = másolás, jobb klikk = beillesztés)&#x0a;  Ctrl + egérgörgő – betűméret&#x0a;&#x0a;A sima Ctrl+W, Ctrl+T stb. a terminálé marad (például a bashben Ctrl+W = előző szó törlése).</sys:String>
     <sys:String x:Key="Tab_Rename" xml:space="preserve">Fül átnevezése</sys:String>
     <sys:String x:Key="Tab_RenamePrompt" xml:space="preserve">A fül új neve (csak ezen a fülön; üresen hagyva a kapcsolat neve):</sys:String>
     <sys:String x:Key="Tab_Color" xml:space="preserve">Fül színe</sys:String>

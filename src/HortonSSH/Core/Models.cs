@@ -238,6 +238,8 @@ public sealed class AppSettings
     public Dictionary<string, string> KeyBindings { get; set; } = new();
     /// <summary>Session folders (and the Favorites / Recent groups) the user closed in the side panel.</summary>
     public List<string> CollapsedGroups { get; set; } = new();
+    /// <summary>Pinned command folders the user closed.</summary>
+    public List<string> CollapsedCommandGroups { get; set; } = new();
     /// <summary>AI assistant (off by default). See Services.Ai.</summary>
     public AiSettings Ai { get; set; } = new();
     /// <summary>Folder of the session logs. Empty = Documents\\HortonSSH\\Logs.</summary>

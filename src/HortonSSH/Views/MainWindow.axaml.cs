@@ -378,6 +378,31 @@ public partial class MainWindow : Window
     }
 
     void CollapseAllGroups_Click(object? sender, RoutedEventArgs e) => SetAllGroups(false);
+
+    // The same for the pinned command folders (right side)
+    HashSet<string>? _collapsedCmdSet;
+    HashSet<string> _collapsedCmdGroups => _collapsedCmdSet ??= new HashSet<string>(AppData.Settings.CollapsedCommandGroups);
+
+    void SetCmdGroupCollapsed(string tag, bool collapsed)
+    {
+        bool changed = collapsed ? _collapsedCmdGroups.Add(tag) : _collapsedCmdGroups.Remove(tag);
+        if (!changed) return;
+        AppData.Settings.CollapsedCommandGroups = _collapsedCmdGroups.OrderBy(t => t).ToList();
+        try { AppData.SaveSettings(); } catch { }
+    }
+
+    void SetAllCmdGroups(bool expanded)
+    {
+        bool filtering = (CommandFilter.Text ?? "").Trim().Length > 0;
+        foreach (var gi in CommandTree.Items.OfType<TreeViewItem>().Where(i => i.Tag is string))
+        {
+            gi.IsExpanded = expanded;
+            if (filtering) SetCmdGroupCollapsed((string)gi.Tag!, !expanded);
+        }
+    }
+
+    void CollapseAllCmdGroups_Click(object? sender, RoutedEventArgs e) => SetAllCmdGroups(false);
+    void ExpandAllCmdGroups_Click(object? sender, RoutedEventArgs e) => SetAllCmdGroups(true);
     void ExpandAllGroups_Click(object? sender, RoutedEventArgs e) => SetAllGroups(true);
 
     static TreeViewItem? ItemOf(object? source) =>
@@ -657,13 +682,15 @@ public partial class MainWindow : Window
         miLog.Click += (_, _) => { if (view.IsLogging) view.StopLog(); else view.StartLog(); };
         var miLogDir = Item(Loc.T("Menu_LogFolder"), OpenLogFolder);
         var miClose = Item(Loc.T("Menu_CloseTab"), () => _ = CloseTab(tab), "close");
+        var miCloseOthers = Item(Loc.T("Menu_CloseOtherTabs"), () => _ = CloseTabs(Tabs.Items.OfType<TabItem>().Where(t => !ReferenceEquals(t, tab))));
+        var miCloseAll = Item(Loc.T("Menu_CloseAllTabs"), () => _ = CloseTabs(Tabs.Items.OfType<TabItem>()));
 
         ctx.ItemsSource = new Control[]
         {
             miRename, miColor, miLeft, miRight, new Separator(),
             miSplitR, miSplitD, miSplitOther, miSplitClose, new Separator(),
             miRe, miDup, miFiles, miAi, miSearch, miSave, miBreak, new Separator(),
-            miLog, miLogDir, new Separator(), miClose
+            miLog, miLogDir, new Separator(), miClose, miCloseOthers, miCloseAll
         };
 
         ctx.Opening += (_, _) =>
@@ -673,6 +700,7 @@ public partial class MainWindow : Window
             miSplitClose.IsVisible = split;
             miRe.IsEnabled = view.State == TabState.Disconnected;
             miBreak.IsEnabled = view.State == TabState.Connected;
+            miCloseOthers.IsEnabled = Tabs.Items.Count > 1;
             miSave.IsVisible = !AppData.Sessions.Any(x => x.Id == view.Session.Id);
             miLog.IsChecked = view.IsLogging;
             for (int i = 0; i < colorItems.Count; i++)
@@ -690,11 +718,26 @@ public partial class MainWindow : Window
         return ctx;
     }
 
-    async Task CloseTab(TabItem tab)
+    /// <summary>
+    /// Closes several tabs; asks once when some of them are connected ("all" / "the others" in the tab menu).
+    /// </summary>
+    async Task CloseTabs(IEnumerable<TabItem> tabs)
+    {
+        var list = tabs.ToList();
+        if (list.Count == 0) return;
+        int connected = list.Count(t => _views.TryGetValue(t, out var v) && v.State == TabState.Connected);
+        if (connected > 0 && !await Dialogs.Confirm(AppInfo.Name, Loc.T("Confirm_CloseTabs", list.Count, connected), warning: true, owner: this))
+            return;
+        foreach (var t in list) await CloseTab(t, ask: false);
+    }
+
+    async void CloseAllTabs_Click(object? sender, RoutedEventArgs e) => await CloseTabs(Tabs.Items.OfType<TabItem>());
+
+    async Task CloseTab(TabItem tab, bool ask = true)
     {
         if (_views.TryGetValue(tab, out var v))
         {
-            if (v.State == TabState.Connected &&
+            if (ask && v.State == TabState.Connected &&
                 !await Dialogs.Confirm(AppInfo.Name, Loc.T("Confirm_CloseTab", v.Session.Name), owner: this))
                 return;
             v.Dispose();
@@ -901,8 +944,7 @@ public partial class MainWindow : Window
     void RefreshCommands()
     {
         var filter = (CommandFilter.Text ?? "").Trim();
-        var collapsed = CommandTree.Items.OfType<TreeViewItem>()
-            .Where(i => !i.IsExpanded).Select(i => i.Tag as string).ToHashSet();
+        var collapsed = _collapsedCmdGroups; // remembered between starts (settings)
         CommandTree.Items.Clear();
 
         // "Only for the active machine": commands bound to other machines/folders are hidden.
@@ -923,6 +965,13 @@ public partial class MainWindow : Window
                     Header = new TextBlock { Text = "📁 " + g.Key, FontWeight = FontWeight.SemiBold },
                     Tag = g.Key,
                     IsExpanded = filter.Length > 0 || !collapsed.Contains(g.Key)
+                };
+                var folder = parent;
+                var key = g.Key;
+                folder.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property != TreeViewItem.IsExpandedProperty || (CommandFilter.Text ?? "").Trim().Length > 0) return;
+                    SetCmdGroupCollapsed(key, !folder.IsExpanded);
                 };
                 CommandTree.Items.Add(parent);
             }
