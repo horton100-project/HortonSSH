@@ -355,7 +355,7 @@ public sealed partial class TerminalView : Grid, IDisposable
         }
         else
         {
-            var chain = BuildJumpChain(out var chainError);
+            var chain = BuildJumpChain(Session, out var chainError);
             if (chain == null) { Disconnected(chainError); return; }
 
             // Collect credentials up front (dialogs), outermost jump host first.
@@ -526,12 +526,13 @@ public sealed partial class TerminalView : Grid, IDisposable
     string HopPrefix(SessionEntry hop) => hop.Id == Session.Id ? "" : hop.Name + ": ";
 
     /// <summary>Jump hosts for this session, outermost first. Null (with error) if one is missing or there is a loop.</summary>
-    List<SessionEntry>? BuildJumpChain(out string? error)
+    /// <summary>The jump hosts in front of a session (outermost first). Null + error when one is missing or loops.</summary>
+    List<SessionEntry>? BuildJumpChain(SessionEntry start, out string? error)
     {
         error = null;
         var chain = new List<SessionEntry>();
-        var seen = new HashSet<Guid> { Session.Id };
-        var cur = Session;
+        var seen = new HashSet<Guid> { start.Id };
+        var cur = start;
         while (cur.JumpSessionId is Guid jid)
         {
             var j = AppData.Sessions.FirstOrDefault(x => x.Id == jid);
@@ -655,6 +656,7 @@ public sealed partial class TerminalView : Grid, IDisposable
 
         if (Session.IsVnc)
         {
+            VncDropTunnel();
             // The VNC page shows one message (with a "reconnect" button)
             if (retry && Session.AutoReconnect && _vncWasConnected && _autoAttempt < MaxAutoAttempts)
             {
@@ -803,6 +805,12 @@ public sealed partial class TerminalView : Grid, IDisposable
             _ = Dialogs.Message(Session.Name, Loc.T("Serial_NoFiles"), Owner);
             return;
         }
+        if (Session.IsVnc && !FilesVisible)
+        {
+            // The files of a VNC desktop come over its SSH session: log in to that first (asks if needed).
+            if (SshTarget == null) { _ = Dialogs.Message(Session.Name, Loc.T("Vnc_NoFiles"), Owner); return; }
+            if (_creds == null) { _ = OpenVncFilesAsync(); return; }
+        }
         if (FilesVisible)
         {
             _filesWidth = _filesCol.ActualWidth;
@@ -844,10 +852,11 @@ public sealed partial class TerminalView : Grid, IDisposable
             AskPassword = AskPasswordLater
         };
         route.Jumps.AddRange(c.Jumps);
-        route.KeepAlive = KeepAliveOf(Session);
+        var target = SshTarget ?? Session; // a VNC tab: its SSH session
+        route.KeepAlive = KeepAliveOf(target);
         try
         {
-            var sftp = route.Connect(Session, c.User, c.Password, c.Key, info => new SftpClient(info));
+            var sftp = route.Connect(target, c.User, c.Password, c.Key, info => new SftpClient(info));
             return (sftp, route);
         }
         catch
@@ -1238,6 +1247,7 @@ public sealed partial class TerminalView : Grid, IDisposable
         _files?.Dispose();
         _ai?.Dispose();
         _vnc?.Dispose();
+        VncDropTunnel();
         _pane?.Dispose();
         _creds = null;
         _conn?.Dispose();

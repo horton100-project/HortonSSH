@@ -295,6 +295,28 @@
     <sys:String x:Key="Vnc_User" xml:space="preserve">Felhasználónév a VNC-szerverhez:</sys:String>
     <sys:String x:Key="Vnc_Password" xml:space="preserve">VNC-jelszó ({0}):</sys:String>
     <sys:String x:Key="Vnc_SessionHint" xml:space="preserve">A cím és a port a VNC-szerveré (alapból 5900). A felhasználónév csak akkor kell, ha a szerver kéri (pl. RealVNC rendszer-hitelesítés, Mac).</sys:String>
+    <sys:String x:Key="Vnc_Ssh" xml:space="preserve">SSH-kapcsolat</sys:String>
+    <sys:String x:Key="Vnc_SshNone" xml:space="preserve">(nincs)</sys:String>
+    <sys:String x:Key="Vnc_SshTip" xml:space="preserve">Egy mentett SSH-kapcsolat ugyanahhoz a géphez: ezen át nyílik a fájlpanel (SFTP), és ha bepipálod, ezen megy maga a VNC is.</sys:String>
+    <sys:String x:Key="Vnc_Tunnel" xml:space="preserve">A VNC ezen az SSH-kapcsolaton át menjen (titkosított alagút)</sys:String>
+    <sys:String x:Key="Vnc_TunnelTip" xml:space="preserve">Ilyenkor a fenti cím és port a szerver felől nézve értendő – általában localhost és 5900 (vagy 5901, 5902 …). A VNC-portnak így nem kell kint lennie a hálózaton.</sys:String>
+    <sys:String x:Key="Vnc_Quality" xml:space="preserve">Képminőség</sys:String>
+    <sys:String x:Key="Vnc_QualityTip" xml:space="preserve">Gyorsabb kapcsolathoz kisebb képminőség és erősebb tömörítés. Menet közben az eszköztáron is átállítható.</sys:String>
+    <sys:String x:Key="Vnc_QLan" xml:space="preserve">Helyi hálózat (legjobb kép)</sys:String>
+    <sys:String x:Key="Vnc_QBalanced" xml:space="preserve">Kiegyensúlyozott</sys:String>
+    <sys:String x:Key="Vnc_QSlow" xml:space="preserve">Lassú kapcsolat (VPN, mobilnet)</sys:String>
+    <sys:String x:Key="Vnc_QCustom" xml:space="preserve">Egyéni</sys:String>
+    <sys:String x:Key="Vnc_Jpeg" xml:space="preserve">JPEG-minőség (0 rossz – 9 legjobb)</sys:String>
+    <sys:String x:Key="Vnc_Compression" xml:space="preserve">Tömörítés (0 gyors – 9 legerősebb)</sys:String>
+    <sys:String x:Key="Vnc_Resize" xml:space="preserve">Távoli felbontás a fülhöz</sys:String>
+    <sys:String x:Key="Vnc_ResizeTip" xml:space="preserve">A szerver a fül méretére állítja a saját felbontását (ha tudja – pl. TigerVNC igen), így nem kell kicsinyíteni.</sys:String>
+    <sys:String x:Key="Vnc_NoClip" xml:space="preserve">Vágólap tiltása</sys:String>
+    <sys:String x:Key="Vnc_NoClipTip" xml:space="preserve">Semmilyen irányban nem megy szöveg a vágólapon a két gép között.</sys:String>
+    <sys:String x:Key="Vnc_Shared" xml:space="preserve">Megosztott munkamenet</sys:String>
+    <sys:String x:Key="Vnc_SharedTip" xml:space="preserve">A gépre már csatlakozott többi VNC-néző kapcsolatban marad (kikapcsolva a szerver lebonthatja őket).</sys:String>
+    <sys:String x:Key="Vnc_Files" xml:space="preserve">Fájlok</sys:String>
+    <sys:String x:Key="Vnc_FilesTip" xml:space="preserve">Fájlpanel (SFTP) a gép SSH-kapcsolatán át: fel- és letöltés, mappák is</sys:String>
+    <sys:String x:Key="Vnc_NoFiles" xml:space="preserve">Ennél a VNC-kapcsolatnál nincs megadva SSH-kapcsolat. A fájlokhoz: Kapcsolat szerkesztése → SSH-kapcsolat.</sys:String>
     <sys:String x:Key="Serial_Port" xml:space="preserve">Port:</sys:String>
     <sys:String x:Key="Serial_Refresh" xml:space="preserve">Portok újraolvasása (ha most dugtad be a kábelt)</sys:String>
     <sys:String x:Key="Serial_Baud" xml:space="preserve">Sebesség (baud):</sys:String>

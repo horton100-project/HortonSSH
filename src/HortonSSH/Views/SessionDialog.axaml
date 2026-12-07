@@ -100,9 +100,34 @@
         </StackPanel>
 
         <!-- VNC options: shown instead of the jump host row -->
-        <StackPanel Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" x:Name="VncPanel" IsVisible="False" Margin="0,0,0,8" Spacing="4">
-            <CheckBox x:Name="VncViewOnlyBox" Content="{DynamicResource Vnc_ViewOnlyDefault}" ToolTip.Tip="{DynamicResource Vnc_ViewOnlyTip}"/>
+        <StackPanel Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="3" x:Name="VncPanel" IsVisible="False" Margin="0,0,0,8" Spacing="6">
             <TextBlock Text="{DynamicResource Vnc_SessionHint}" Foreground="Gray" FontSize="11" TextWrapping="Wrap"/>
+            <!-- The SSH session of this desktop: file panel, and optionally the tunnel for VNC itself -->
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                <TextBlock Classes="lbl" Text="{DynamicResource Vnc_Ssh}" VerticalAlignment="Center"/>
+                <ComboBox Grid.Column="1" x:Name="VncSshBox" HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Vnc_SshTip}"/>
+                <CheckBox Grid.Row="1" Grid.Column="1" x:Name="VncTunnelBox" Margin="0,4,0,0" ToolTip.Tip="{DynamicResource Vnc_TunnelTip}">
+                    <TextBlock Text="{DynamicResource Vnc_Tunnel}" TextWrapping="Wrap"/>
+                </CheckBox>
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+                <TextBlock Classes="lbl" Text="{DynamicResource Vnc_Quality}" VerticalAlignment="Center"/>
+                <ComboBox Grid.Column="1" x:Name="VncQualityBox" HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Vnc_QualityTip}"/>
+                <Grid Grid.Row="1" Grid.Column="1" x:Name="VncCustomPanel" ColumnDefinitions="Auto,*,30" RowDefinitions="Auto,Auto" Margin="0,4,0,0">
+                    <TextBlock Text="{DynamicResource Vnc_Jpeg}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <Slider Grid.Column="1" x:Name="VncJpegSlider" Minimum="0" Maximum="9" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBlock Grid.Column="2" x:Name="VncJpegText" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Row="1" Text="{DynamicResource Vnc_Compression}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <Slider Grid.Row="1" Grid.Column="1" x:Name="VncCompSlider" Minimum="0" Maximum="9" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBlock Grid.Row="1" Grid.Column="2" x:Name="VncCompText" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                </Grid>
+            </Grid>
+            <WrapPanel Margin="0,2,0,0">
+                <CheckBox x:Name="VncViewOnlyBox" Content="{DynamicResource Vnc_ViewOnlyDefault}" ToolTip.Tip="{DynamicResource Vnc_ViewOnlyTip}" Margin="0,0,16,4"/>
+                <CheckBox x:Name="VncResizeBox" Content="{DynamicResource Vnc_Resize}" ToolTip.Tip="{DynamicResource Vnc_ResizeTip}" Margin="0,0,16,4"/>
+                <CheckBox x:Name="VncNoClipBox" Content="{DynamicResource Vnc_NoClip}" ToolTip.Tip="{DynamicResource Vnc_NoClipTip}" Margin="0,0,16,4"/>
+                <CheckBox x:Name="VncSharedBox" Content="{DynamicResource Vnc_Shared}" ToolTip.Tip="{DynamicResource Vnc_SharedTip}" Margin="0,0,16,4"/>
+            </WrapPanel>
         </StackPanel>
         <TextBlock Grid.Row="9" Classes="lbl" Text="{DynamicResource Session_Jump}"/>
         <ComboBox Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" Classes="f" x:Name="JumpBox" HorizontalAlignment="Stretch"

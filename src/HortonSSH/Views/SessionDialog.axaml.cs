@@ -95,6 +95,35 @@ public partial class SessionDialog : Window
         ProtoSerial.IsChecked = entry.IsSerial;
         ProtoVnc.IsChecked = entry.IsVnc;
         VncViewOnlyBox.IsChecked = entry.VncViewOnly;
+        // VNC: its SSH session (files, tunnel) and the picture settings
+        var sshChoices = new List<JumpChoice> { new(null, Loc.T("Vnc_SshNone")) };
+        sshChoices.AddRange(AppData.Sessions
+            .Where(s => s.Id != entry.Id && !s.IsSerial && !s.IsVnc)
+            .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(s => new JumpChoice(s.Id, $"{s.Name}  ({(s.User.Length > 0 ? s.User + "@" : "")}{s.Host}:{s.Port})")));
+        VncSshBox.ItemsSource = sshChoices;
+        VncSshBox.SelectedIndex = Math.Max(0, sshChoices.FindIndex(j => j.Id == entry.VncViaSessionId));
+        VncTunnelBox.IsChecked = entry.VncTunnel;
+        Fill(VncQualityBox, entry.VncQuality,
+            new Choice<int>(0, Loc.T("Vnc_QLan")), new Choice<int>(1, Loc.T("Vnc_QBalanced")),
+            new Choice<int>(2, Loc.T("Vnc_QSlow")), new Choice<int>(3, Loc.T("Vnc_QCustom")));
+        VncJpegSlider.Value = Math.Clamp(entry.VncJpeg, 0, 9);
+        VncCompSlider.Value = Math.Clamp(entry.VncCompression, 0, 9);
+        VncResizeBox.IsChecked = entry.VncResizeRemote;
+        VncNoClipBox.IsChecked = entry.VncNoClipboard;
+        VncSharedBox.IsChecked = entry.VncShared;
+        void UpdateVncFields()
+        {
+            VncTunnelBox.IsEnabled = (VncSshBox.SelectedItem as JumpChoice)?.Id != null;
+            VncCustomPanel.IsVisible = Value(VncQualityBox, 1) == 3;
+            VncJpegText.Text = ((int)VncJpegSlider.Value).ToString();
+            VncCompText.Text = ((int)VncCompSlider.Value).ToString();
+        }
+        VncSshBox.SelectionChanged += (_, _) => UpdateVncFields();
+        VncQualityBox.SelectionChanged += (_, _) => UpdateVncFields();
+        VncJpegSlider.ValueChanged += (_, _) => UpdateVncFields();
+        VncCompSlider.ValueChanged += (_, _) => UpdateVncFields();
+        UpdateVncFields();
 
         _ready = true;
         ProtoSsh.IsCheckedChanged += (_, _) => UpdateProtocol();
@@ -329,6 +358,14 @@ public partial class SessionDialog : Window
             Result.AutoReconnect = AutoReconnectBox.IsChecked == true;
             Result.ProxyType = ProxyKind.None;
             Result.VncViewOnly = VncViewOnlyBox.IsChecked == true;
+            Result.VncViaSessionId = (VncSshBox.SelectedItem as JumpChoice)?.Id;
+            Result.VncTunnel = VncTunnelBox.IsChecked == true;
+            Result.VncQuality = Value(VncQualityBox, 1);
+            Result.VncJpeg = (int)VncJpegSlider.Value;
+            Result.VncCompression = (int)VncCompSlider.Value;
+            Result.VncResizeRemote = VncResizeBox.IsChecked == true;
+            Result.VncNoClipboard = VncNoClipBox.IsChecked == true;
+            Result.VncShared = VncSharedBox.IsChecked == true;
             if (ForgetPassword.IsChecked == true) Result.ProtectedPassword = null;
             var vpw = PasswordBox.Text ?? "";
             if (vpw.Length > 0) Result.ProtectedPassword = Secrets.Protect(vpw);

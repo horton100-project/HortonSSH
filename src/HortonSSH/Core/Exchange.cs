@@ -51,6 +51,13 @@ public sealed class ExportSession
     public bool? VncViewOnly { get; set; }      // VNC: only written when true
     /// <summary>VNC through this SSH session (by name, like Jump).</summary>
     public string? VncVia { get; set; }
+    public bool? VncTunnel { get; set; }
+    public int? VncQuality { get; set; }
+    public int? VncJpeg { get; set; }
+    public int? VncCompression { get; set; }
+    public bool? VncResizeRemote { get; set; }
+    public bool? VncNoClipboard { get; set; }
+    public bool? VncShared { get; set; }
     public int? KeepAliveSeconds { get; set; }  // only written when not 30
 
     public string? TabColor { get; set; }
@@ -202,6 +209,13 @@ public static class Exchange
                 Name = string.IsNullOrWhiteSpace(s.Name) ? (serial ? s.ComPort!.Trim() : host) : s.Name.Trim(),
                 Protocol = serial ? ConnProtocol.Serial : s.Protocol == ConnProtocol.Vnc ? ConnProtocol.Vnc : ConnProtocol.Ssh,
                 VncViewOnly = s.VncViewOnly ?? false,
+                VncTunnel = s.VncTunnel ?? true,
+                VncQuality = s.VncQuality is >= 0 and <= 3 ? s.VncQuality.Value : 1,
+                VncJpeg = s.VncJpeg is >= 0 and <= 9 ? s.VncJpeg.Value : 6,
+                VncCompression = s.VncCompression is >= 0 and <= 9 ? s.VncCompression.Value : 2,
+                VncResizeRemote = s.VncResizeRemote ?? false,
+                VncNoClipboard = s.VncNoClipboard ?? false,
+                VncShared = s.VncShared ?? true,
                 TabColor = string.IsNullOrWhiteSpace(s.TabColor) ? null : s.TabColor.Trim(),
                 Icon = SessionIcons.Shape(s.Icon) != null ? s.Icon : null,
                 Favorite = s.Favorite ?? false,
@@ -311,6 +325,13 @@ public static class Exchange
         ProxyUser = s.ProxyType != ProxyKind.None ? NullIfEmpty(s.ProxyUser) : null,
         Protocol = s.IsSerial ? ConnProtocol.Serial : s.IsVnc ? ConnProtocol.Vnc : null,
         VncViewOnly = s.IsVnc && s.VncViewOnly ? true : null,
+        VncTunnel = s.IsVnc && s.VncViaSessionId != null ? s.VncTunnel : null,
+        VncQuality = s.IsVnc ? s.VncQuality : null,
+        VncJpeg = s.IsVnc && s.VncQuality == 3 ? s.VncJpeg : null,
+        VncCompression = s.IsVnc && s.VncQuality == 3 ? s.VncCompression : null,
+        VncResizeRemote = s.IsVnc && s.VncResizeRemote ? true : null,
+        VncNoClipboard = s.IsVnc && s.VncNoClipboard ? true : null,
+        VncShared = s.IsVnc && !s.VncShared ? false : null,
         VncVia = s.IsVnc && s.VncViaSessionId is Guid vv ? AppData.Sessions.FirstOrDefault(x => x.Id == vv)?.Name : null,
         ComPort = s.IsSerial ? s.ComPort : null,
         BaudRate = s.IsSerial ? s.BaudRate : null,

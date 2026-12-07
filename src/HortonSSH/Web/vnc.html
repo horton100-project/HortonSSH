@@ -15,6 +15,7 @@
   #bar button.on { background: #3f6680; border-color: #5b8db0; }
   #bar button:disabled { opacity: .45; cursor: default; }
   #bar .sep { width: 1px; height: 18px; background: #3c414a; margin: 0 4px; }
+  #bar select { background: #2f333a; color: #e6e6e6; border: 1px solid #3c414a; border-radius: 5px; height: 22px; font: inherit; padding: 0 4px; }
   #name { margin-left: auto; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
   #screen { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; background: #111316; }
   #overlay { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
@@ -28,8 +29,16 @@
   <button id="cad"></button>
   <span class="sep"></span>
   <button id="scale" class="on"></button>
+  <button id="resize"></button>
+  <select id="quality">
+    <option value="0" id="qLan"></option>
+    <option value="1" id="qBalanced"></option>
+    <option value="2" id="qSlow"></option>
+    <option value="3" id="qCustom"></option>
+  </select>
   <button id="view"></button>
   <span class="sep"></span>
+  <button id="files" style="display:none"></button>
   <button id="clip"></button>
   <button id="shot"></button>
   <button id="full"></button>
@@ -69,7 +78,16 @@ function ji(i){return i>>>0}function it(i){return i|0}var qi="warn",L=()=>{},V=(
   const origError = console.error.bind(console);
   console.error = (...a) => { lastError = a.map(String).join(' ').slice(0, 300); post({ t: 'log', d: 'console.error: ' + lastError }); origError(...a); };
   const screen = $('screen'), overlay = $('overlay'), msg = $('msg'), again = $('again');
-  let rfb = null, viewOnly = false, scale = true, connected = false, L = {};
+  let rfb = null, viewOnly = false, scale = true, resize = false, noClip = false, connected = false, L = {};
+  let custom = { jpeg: 6, compression: 2 };
+  // Picture settings: JPEG quality and compression level (0–9) for LAN / balanced / slow link / custom
+  const levels = (p) => p == 0 ? { jpeg: 8, compression: 1 } : p == 2 ? { jpeg: 3, compression: 8 } : p == 3 ? custom : { jpeg: 6, compression: 2 };
+  const applyQuality = () => {
+    if (!rfb) return;
+    const l = levels(Number($('quality').value));
+    rfb.qualityLevel = l.jpeg;
+    rfb.compressionLevel = l.compression;
+  };
 
   const show = (text, canRetry) => {
     msg.textContent = text;
@@ -79,8 +97,10 @@ function ji(i){return i>>>0}function it(i){return i|0}var qi="warn",L=()=>{},V=(
   const hide = () => { overlay.style.display = 'none'; };
   const setButtons = () => {
     $('scale').classList.toggle('on', scale);
+    $('resize').classList.toggle('on', resize);
     $('view').classList.toggle('on', viewOnly);
     for (const id of ['cad', 'clip']) $(id).disabled = !connected || viewOnly;
+    if (noClip) $('clip').disabled = true;
     $('shot').disabled = !connected;
   };
   // Text the host writes "into the terminal" (connecting, errors): shown in the box, ANSI colors removed
@@ -95,6 +115,10 @@ function ji(i){return i>>>0}function it(i){return i|0}var qi="warn",L=()=>{},V=(
     if (rfb) { try { rfb.disconnect(); } catch (e) {} rfb = null; }
     connected = false;
     viewOnly = !!m.viewOnly;
+    resize = !!m.resize;
+    noClip = !!m.noClip;
+    custom = { jpeg: m.jpeg ?? 6, compression: m.compression ?? 2 };
+    $('quality').value = String(m.preset ?? 1);
     setButtons();
     show(L.connecting || 'Connecting…', false);
     const creds = {};
@@ -102,10 +126,11 @@ function ji(i){return i>>>0}function it(i){return i|0}var qi="warn",L=()=>{},V=(
     if (m.password) creds.password = m.password;
     lastError = '';
     post({ t: 'log', d: 'creating RFB' });
-    rfb = new window.RFB(screen, m.url, { credentials: creds, shared: true });
+    rfb = new window.RFB(screen, m.url, { credentials: creds, shared: m.shared !== false });
     post({ t: 'log', d: 'RFB created' });
     rfb.scaleViewport = scale;
-    rfb.resizeSession = false;
+    rfb.resizeSession = resize;
+    applyQuality();
     rfb.viewOnly = viewOnly;
     rfb.focusOnClick = true;
     rfb.background = '#111316';
@@ -122,7 +147,7 @@ function ji(i){return i>>>0}function it(i){return i|0}var qi="warn",L=()=>{},V=(
       const key = d.publickey ? btoa(String.fromCharCode(...d.publickey)) : '';
       post({ t: 'verify', type: d.type || '', key });
     });
-    rfb.addEventListener('clipboard', (e) => post({ t: 'clip', text: (e.detail && e.detail.text) || '' }));
+    rfb.addEventListener('clipboard', (e) => { if (!noClip) post({ t: 'clip', text: (e.detail && e.detail.text) || '' }); });
     rfb.addEventListener('desktopname', (e) => { $('name').textContent = (e.detail && e.detail.name) || ''; });
   }
 
@@ -134,6 +159,10 @@ function ji(i){return i>>>0}function it(i){return i|0}var qi="warn",L=()=>{},V=(
         $('cad').textContent = m.cad; $('scale').textContent = m.scale; $('view').textContent = m.view;
         $('clip').textContent = m.clip; $('shot').textContent = m.shot; $('full').textContent = m.full;
         $('cad').title = m.cadTip; $('scale').title = m.scaleTip; $('view').title = m.viewTip;
+        $('resize').textContent = m.resize; $('resize').title = m.resizeTip;
+        $('qLan').textContent = m.qLan; $('qBalanced').textContent = m.qBalanced; $('qSlow').textContent = m.qSlow; $('qCustom').textContent = m.qCustom;
+        $('quality').title = m.qTip;
+        $('files').textContent = m.files; $('files').title = m.filesTip; $('files').style.display = m.hasFiles ? '' : 'none';
         $('clip').title = m.clipTip; $('shot').title = m.shotTip; $('full').title = m.fullTip;
         again.textContent = m.again;
         break;
@@ -159,6 +188,9 @@ function ji(i){return i>>>0}function it(i){return i|0}var qi="warn",L=()=>{},V=(
 
   $('cad').onclick = () => { if (rfb && connected) { rfb.sendCtrlAltDel(); rfb.focus(); } };
   $('scale').onclick = () => { scale = !scale; if (rfb) rfb.scaleViewport = scale; setButtons(); };
+  $('resize').onclick = () => { resize = !resize; if (rfb) rfb.resizeSession = resize; setButtons(); post({ t: 'resize', v: resize }); };
+  $('quality').onchange = () => { applyQuality(); post({ t: 'quality', preset: Number($('quality').value) }); if (rfb) rfb.focus(); };
+  $('files').onclick = () => post({ t: 'files' });
   $('view').onclick = () => { viewOnly = !viewOnly; if (rfb) rfb.viewOnly = viewOnly; setButtons(); post({ t: 'viewOnly', v: viewOnly }); };
   $('clip').onclick = () => post({ t: 'getclip' });  // the host reads the local clipboard and sends 'paste'
   $('shot').onclick = () => { if (rfb && connected) post({ t: 'shot', data: rfb.toDataURL('image/png') }); };

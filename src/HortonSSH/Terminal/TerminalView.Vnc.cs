@@ -6,8 +6,11 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using HortonSSH.Models;
 using HortonSSH.Services;
 using HortonSSH.Views;
+using Renci.SshNet;
+using Renci.SshNet.Common;
 
 namespace HortonSSH.Terminal;
 
@@ -21,6 +24,51 @@ public sealed partial class TerminalView
     bool _vncWasConnected;
     bool _vncAskPassword;   // the saved password was refused: ask next time
     string? _vncPassword;   // typed this session (memory only, for reconnect)
+    SshRoute? _vncRoute;    // the SSH connection that carries the VNC tunnel
+
+    /// <summary>The SSH session that belongs to a VNC tab (tunnel, file panel), or null. Terminal tabs: null.</summary>
+    SessionEntry? SshTarget => Session.IsVnc && Session.VncViaSessionId is Guid id
+        ? AppData.Sessions.FirstOrDefault(x => x.Id == id && !x.IsVnc && !x.IsSerial) : null;
+
+    bool VncTunnel => Session.VncTunnel && SshTarget != null;
+
+    /// <summary>The address shown and used for the server's key: through a tunnel "ssh-host>host".</summary>
+    string VncKeyHost => VncTunnel ? $"{SshTarget!.Host.Trim()}>{Session.Host.Trim()}" : Session.Host.Trim();
+
+    void VncDropTunnel()
+    {
+        try { _vncRoute?.Dispose(); } catch { }
+        _vncRoute = null;
+    }
+
+    /// <summary>
+    /// Logs in data for the VNC tab's SSH session (jump hosts too), asked like for a terminal; kept for
+    /// reconnect and the file panel. False when cancelled or the session is missing.
+    /// </summary>
+    async Task<bool> EnsureSshCredsAsync()
+    {
+        if (_creds != null) return true;
+        var ssh = SshTarget;
+        if (ssh == null) return false;
+        var chain = BuildJumpChain(ssh, out var err);
+        if (chain == null) { await Dialogs.Message(Session.Name, err ?? "", Owner); return false; }
+        var jumps = new List<JumpHop>();
+        foreach (var js in chain)
+        {
+            var c = await PrepareHop(js);
+            if (c == null) return false;
+            jumps.Add(new JumpHop(js, c.Value.User, c.Value.Password, c.Value.Key));
+        }
+        var t = await PrepareHop(ssh);
+        if (t == null) return false;
+        _creds = (jumps, t.Value.User, t.Value.Password, t.Value.Key);
+        return true;
+    }
+
+    async Task OpenVncFilesAsync()
+    {
+        if (await EnsureSshCredsAsync() && !_disposed) ToggleFiles();
+    }
 
     void LoadVncPage()
     {
@@ -44,7 +92,12 @@ public sealed partial class TerminalView
         shot = Loc.T("Vnc_Shot"), shotTip = Loc.T("Vnc_ShotTip"),
         full = Loc.T("Vnc_Full"), fullTip = Loc.T("Vnc_FullTip"), fullExit = Loc.T("Vnc_FullExit"),
         again = Loc.T("Vnc_Reconnect"),
-        connecting = Loc.T("Vnc_Connecting", Session.Host + ":" + Session.Port)
+        connecting = Loc.T("Vnc_Connecting", Session.Host + ":" + Session.Port + (VncTunnel ? "  (SSH: " + SshTarget!.Name + ")" : "")),
+        qLan = Loc.T("Vnc_QLan"), qBalanced = Loc.T("Vnc_QBalanced"), qSlow = Loc.T("Vnc_QSlow"), qCustom = Loc.T("Vnc_QCustom"),
+        qTip = Loc.T("Vnc_QualityTip"),
+        resize = Loc.T("Vnc_Resize"), resizeTip = Loc.T("Vnc_ResizeTip"),
+        files = Loc.T("Vnc_Files"), filesTip = Loc.T("Vnc_FilesTip"),
+        hasFiles = SshTarget != null
     });
 
     async Task ConnectVncAsync()
@@ -52,6 +105,51 @@ public sealed partial class TerminalView
         if (_vnc == null) { Disconnected("VNC"); return; }
         var host = Session.Host.Trim();
         var port = Session.Port;
+        var ssh = SshTarget;
+        if (VncTunnel)
+        {
+            // Through SSH: log in data first (dialogs here), the connection itself when the page asks for it
+            if (!await EnsureSshCredsAsync()) { Disconnected(Loc.T("Conn_Cancelled")); return; }
+            var creds = _creds!.Value;
+            var owner = Dialogs.MainWindow;
+            VncLog.Write($"ConnectVncAsync: through SSH '{ssh!.Name}' to {host}:{port}");
+            _vnc.OpenTarget = async ct =>
+            {
+                VncDropTunnel();
+                var route = new SshRoute
+                {
+                    VerifyHostKey = HostKeyVerifier.Verify,
+                    AskPrompt = (hop, prompt, echo) => Dialogs.OnUi(() => Dialogs.Prompt(hop, prompt, secret: !echo, owner: owner)),
+                    AskPassword = AskPasswordLater
+                };
+                route.Jumps.AddRange(creds.Jumps);
+                route.KeepAlive = KeepAliveOf(ssh);
+                _vncRoute = route;
+                SshClient client;
+                try
+                {
+                    client = await Task.Run(() => route.Connect(ssh, creds.User, creds.Password, creds.Key, info => new SshClient(info)), ct);
+                }
+                catch (SshAuthenticationException)
+                {
+                    var hop = route.CurrentHop ?? ssh;
+                    _forcePasswordPrompt.Add(hop.Id); // a saved password may be outdated: ask next time
+                    _creds = null;
+                    throw new InvalidOperationException(HopPrefix(hop) + Loc.T("Conn_AuthFailed"));
+                }
+                VncLog.Write("bridge: SSH connected, opening the tunnel");
+                var fwd = new ForwardedPortLocal("127.0.0.1", 0, host, (uint)port);
+                client.AddForwardedPort(fwd);
+                fwd.Start();
+                var tc = new TcpClient { NoDelay = true };
+                try { await tc.ConnectAsync("127.0.0.1", (int)fwd.BoundPort, ct); }
+                catch { tc.Dispose(); throw; }
+                return new NetworkStream(tc.Client, ownsSocket: true);
+            };
+            PostVncConnect();
+            return;
+        }
+
         VncLog.Write("ConnectVncAsync: sending 'connect' to the page");
         _vnc.OpenTarget = async ct =>
         {
@@ -66,17 +164,29 @@ public sealed partial class TerminalView
             return new NetworkStream(tc.Client, ownsSocket: true);
         };
 
+        PostVncConnect();
+        await Task.CompletedTask;
+    }
+
+    void PostVncConnect()
+    {
         // The saved password (if any) goes along; noVNC uses it only if the server asks.
         var password = _vncAskPassword ? null : _vncPassword ?? Secrets.Unprotect(Session.ProtectedPassword);
+        var (jpeg, compression) = Session.VncLevels;
         Post(new
         {
             t = "connect",
-            url = _vnc.WsUrl,
+            url = _vnc!.WsUrl,
             user = Session.User,
             password = password ?? "",
-            viewOnly = Session.VncViewOnly
+            viewOnly = Session.VncViewOnly,
+            shared = Session.VncShared,
+            noClip = Session.VncNoClipboard,
+            resize = Session.VncResizeRemote,
+            preset = Session.VncQuality,
+            jpeg,
+            compression
         });
-        await Task.CompletedTask;
     }
 
     /// <summary>Messages of the VNC page. True when handled.</summary>
@@ -124,13 +234,27 @@ public sealed partial class TerminalView
                 _ = VerifyVncServer(Str(m, "type"), Str(m, "key"));
                 return true;
 
+            case "quality": // toolbar: another picture setting, remembered for this connection
+                if (m.TryGetProperty("preset", out var qp) && qp.TryGetInt32(out var q) && q is >= 0 and <= 3)
+                    SaveSecret(Session, x => x.VncQuality = q);
+                return true;
+
+            case "resize":
+                SaveSecret(Session, x => x.VncResizeRemote = m.TryGetProperty("v", out var rv) && rv.ValueKind == JsonValueKind.True);
+                return true;
+
+            case "files":
+                ToggleFiles();
+                return true;
+
             case "clip": // the remote computer copied text
+                if (Session.VncNoClipboard) return true;
                 var text = Str(m, "text");
                 if (text.Length > 0 && text.Length < 1_000_000) _ = SetClipboardAsync(text);
                 return true;
 
             case "getclip": // "send clipboard" button: our clipboard to the remote computer
-                _ = SendClipboardToVnc();
+                if (!Session.VncNoClipboard) _ = SendClipboardToVnc();
                 return true;
 
             case "shot":
@@ -189,7 +313,8 @@ public sealed partial class TerminalView
         {
             var key = Convert.FromBase64String(keyB64);
             var fp = Convert.ToBase64String(SHA256.HashData(key)).TrimEnd('=');
-            ok = key.Length > 0 && await Task.Run(() => HostKeyVerifier.Verify(Session.Host.Trim(), Session.Port, "vnc-" + type.ToLowerInvariant(), fp));
+            var keyHost = VncKeyHost;
+            ok = key.Length > 0 && await Task.Run(() => HostKeyVerifier.Verify(keyHost, Session.Port, "vnc-" + type.ToLowerInvariant(), fp));
         }
         catch { ok = false; }
         if (ok) Post(new { t = "approve" });

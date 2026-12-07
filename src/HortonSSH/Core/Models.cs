@@ -85,8 +85,34 @@ public sealed class SessionEntry
 
     /// <summary>VNC: only watch, no mouse or keyboard (can be switched in the tab).</summary>
     public bool VncViewOnly { get; set; }
-    /// <summary>VNC through this saved SSH session (tunnel); Host / Port are then as seen from that server. Null = direct.</summary>
+    /// <summary>
+    /// VNC: a saved SSH session that belongs to this desktop – for the file panel, and (VncTunnel) to carry
+    /// the VNC connection itself. Null = none.
+    /// </summary>
     public Guid? VncViaSessionId { get; set; }
+    /// <summary>VNC goes through the SSH session above; Host / Port are then as seen from that server (e.g. localhost:5900).</summary>
+    public bool VncTunnel { get; set; } = true;
+    /// <summary>VNC picture: 0 = LAN, 1 = balanced, 2 = slow link, 3 = custom (VncJpeg / VncCompression).</summary>
+    public int VncQuality { get; set; } = 1;
+    /// <summary>JPEG quality 0–9 (custom).</summary>
+    public int VncJpeg { get; set; } = 6;
+    /// <summary>Compression level 0–9 (custom).</summary>
+    public int VncCompression { get; set; } = 2;
+    /// <summary>Ask the server to set its resolution to the size of the tab (if it can).</summary>
+    public bool VncResizeRemote { get; set; }
+    /// <summary>No clipboard in either direction.</summary>
+    public bool VncNoClipboard { get; set; }
+    /// <summary>Shared session: other viewers already connected stay connected.</summary>
+    public bool VncShared { get; set; } = true;
+
+    /// <summary>(JPEG quality, compression) for the chosen picture setting.</summary>
+    [JsonIgnore] public (int Jpeg, int Compression) VncLevels => VncQuality switch
+    {
+        0 => (8, 1),
+        2 => (3, 8),
+        3 => (Math.Clamp(VncJpeg, 0, 9), Math.Clamp(VncCompression, 0, 9)),
+        _ => (6, 2)
+    };
 
     /// <summary>"user@host:22" or "COM3 · 115200".</summary>
     [JsonIgnore] public string Address => IsSerial

@@ -295,6 +295,28 @@
     <sys:String x:Key="Vnc_User" xml:space="preserve">User name for the VNC server:</sys:String>
     <sys:String x:Key="Vnc_Password" xml:space="preserve">VNC password ({0}):</sys:String>
     <sys:String x:Key="Vnc_SessionHint" xml:space="preserve">Address and port of the VNC server (default 5900). The user name is only needed if the server asks for it (e.g. RealVNC system authentication, Mac).</sys:String>
+    <sys:String x:Key="Vnc_Ssh" xml:space="preserve">SSH connection</sys:String>
+    <sys:String x:Key="Vnc_SshNone" xml:space="preserve">(none)</sys:String>
+    <sys:String x:Key="Vnc_SshTip" xml:space="preserve">A saved SSH connection to the same computer: the file panel (SFTP) opens through it, and if ticked, VNC itself goes through it too.</sys:String>
+    <sys:String x:Key="Vnc_Tunnel" xml:space="preserve">Send VNC through this SSH connection (encrypted tunnel)</sys:String>
+    <sys:String x:Key="Vnc_TunnelTip" xml:space="preserve">Then the address and port above are as seen from the server – usually localhost and 5900 (or 5901, 5902 …). The VNC port does not need to be open on the network.</sys:String>
+    <sys:String x:Key="Vnc_Quality" xml:space="preserve">Picture</sys:String>
+    <sys:String x:Key="Vnc_QualityTip" xml:space="preserve">For a faster connection: lower picture quality, stronger compression. Can also be changed on the toolbar while connected.</sys:String>
+    <sys:String x:Key="Vnc_QLan" xml:space="preserve">Local network (best picture)</sys:String>
+    <sys:String x:Key="Vnc_QBalanced" xml:space="preserve">Balanced</sys:String>
+    <sys:String x:Key="Vnc_QSlow" xml:space="preserve">Slow link (VPN, mobile)</sys:String>
+    <sys:String x:Key="Vnc_QCustom" xml:space="preserve">Custom</sys:String>
+    <sys:String x:Key="Vnc_Jpeg" xml:space="preserve">JPEG quality (0 poor – 9 best)</sys:String>
+    <sys:String x:Key="Vnc_Compression" xml:space="preserve">Compression (0 fast – 9 strongest)</sys:String>
+    <sys:String x:Key="Vnc_Resize" xml:space="preserve">Remote resolution to fit</sys:String>
+    <sys:String x:Key="Vnc_ResizeTip" xml:space="preserve">The server sets its own resolution to the size of the tab (if it can – e.g. TigerVNC), so nothing needs to be scaled down.</sys:String>
+    <sys:String x:Key="Vnc_NoClip" xml:space="preserve">No clipboard</sys:String>
+    <sys:String x:Key="Vnc_NoClipTip" xml:space="preserve">No clipboard text goes between the two computers in either direction.</sys:String>
+    <sys:String x:Key="Vnc_Shared" xml:space="preserve">Shared session</sys:String>
+    <sys:String x:Key="Vnc_SharedTip" xml:space="preserve">Other VNC viewers already connected stay connected (off: the server may disconnect them).</sys:String>
+    <sys:String x:Key="Vnc_Files" xml:space="preserve">Files</sys:String>
+    <sys:String x:Key="Vnc_FilesTip" xml:space="preserve">File panel (SFTP) over the computer's SSH connection: upload and download, folders too</sys:String>
+    <sys:String x:Key="Vnc_NoFiles" xml:space="preserve">This VNC connection has no SSH connection set. For files: Edit connection → SSH connection.</sys:String>
     <sys:String x:Key="Serial_Port" xml:space="preserve">Port:</sys:String>
     <sys:String x:Key="Serial_Refresh" xml:space="preserve">Rescan ports (if you just plugged in the cable)</sys:String>
     <sys:String x:Key="Serial_Baud" xml:space="preserve">Speed (baud):</sys:String>
