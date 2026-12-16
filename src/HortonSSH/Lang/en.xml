@@ -7,6 +7,19 @@
     <sys:String x:Key="Tb_NewCommand" xml:space="preserve">+ New command</sys:String>
     <sys:String x:Key="Tb_Font" xml:space="preserve">Font:</sys:String>
     <sys:String x:Key="Tb_DataFolder" xml:space="preserve">Data folder</sys:String>
+    <sys:String x:Key="Mn_DataLocation" xml:space="preserve">Data folder location…</sys:String>
+    <sys:String x:Key="DataLoc_Title" xml:space="preserve">Data folder location</sys:String>
+    <sys:String x:Key="DataLoc_Intro" xml:space="preserve">The program keeps the sessions, commands, settings and backups here now:&#x0a;{0}&#x0a;&#x0a;Choose another folder (e.g. a synced or network folder)? The data is copied at the next start, and stays in the old place as a safety copy. Passwords do not move: they are in the system password store.</sys:String>
+    <sys:String x:Key="DataLoc_IntroCustom" xml:space="preserve">The data folder is here now:&#x0a;{0}&#x0a;&#x0a;Yes: choose another folder&#x0a;No: back to the default place ({1})</sys:String>
+    <sys:String x:Key="DataLoc_Pick" xml:space="preserve">New place of the data folder</sys:String>
+    <sys:String x:Key="DataLoc_Portable" xml:space="preserve">The program runs in portable mode; its data is in the folder next to it:&#x0a;{0}&#x0a;&#x0a;If you do not want this, close the program and rename or move that folder.</sys:String>
+    <sys:String x:Key="DataLoc_Nested" xml:space="preserve">The new place cannot be inside the current data folder, and the current one cannot be inside the new place.</sys:String>
+    <sys:String x:Key="DataLoc_NotWritable" xml:space="preserve">This folder cannot be written:&#x0a;{0}&#x0a;({1})</sys:String>
+    <sys:String x:Key="DataLoc_HasData" xml:space="preserve">This folder already holds Horton SSH data:&#x0a;{0}&#x0a;&#x0a;Yes: use that data (the current data is not copied there)&#x0a;No: replace it with the current data</sys:String>
+    <sys:String x:Key="DataLoc_Restart" xml:space="preserve">The data folder moves here at the next start:&#x0a;{0}&#x0a;&#x0a;The program restarts now.</sys:String>
+    <sys:String x:Key="DataLoc_Moved" xml:space="preserve">The data folder is now: {0}. The data stays in the old place too, as a safety copy.</sys:String>
+    <sys:String x:Key="DataLoc_MoveFailed" xml:space="preserve">The data folder could not be moved; the old place is used. ({0})</sys:String>
+    <sys:String x:Key="DataLoc_Missing" xml:space="preserve">The chosen data folder cannot be reached (e.g. the network drive is not connected):&#x0a;{0}&#x0a;&#x0a;The default folder is used now: {1}. When the chosen one can be reached again, it is used from the next start; changes made now do not go into it.</sys:String>
     <sys:String x:Key="Tb_About" xml:space="preserve">About</sys:String>
     <sys:String x:Key="Pane_Sessions" xml:space="preserve">Saved sessions</sys:String>
     <sys:String x:Key="Pane_Commands" xml:space="preserve">Pinned commands</sys:String>
@@ -184,6 +197,25 @@
     <sys:String x:Key="Sftp_NewFolder" xml:space="preserve">＋ New folder…</sys:String>
     <sys:String x:Key="Sftp_Rename" xml:space="preserve">Rename… (F2)</sys:String>
     <sys:String x:Key="Sftp_Delete" xml:space="preserve">Delete (Del)</sys:String>
+    <sys:String x:Key="Sftp_Perms" xml:space="preserve">🔒 Permissions…</sys:String>
+    <sys:String x:Key="Sftp_PermsTip" xml:space="preserve">Read, write and execute rights (chmod) for the selected files and folders; for folders also everything inside</sys:String>
+    <sys:String x:Key="Sftp_Chmod" xml:space="preserve">Setting permissions…</sys:String>
+    <sys:String x:Key="Sftp_ChmodDone" xml:space="preserve">Done: permissions set on {0} items.</sys:String>
+    <sys:String x:Key="Sftp_ChmodCancelled" xml:space="preserve">Cancelled: permissions were set on {0} items until then.</sys:String>
+    <sys:String x:Key="Perm_Title" xml:space="preserve">Permissions</sys:String>
+    <sys:String x:Key="Perm_What" xml:space="preserve">{0} items:&#x0a;{1}</sys:String>
+    <sys:String x:Key="Perm_Dirs" xml:space="preserve">Folders</sys:String>
+    <sys:String x:Key="Perm_Files" xml:space="preserve">Files</sys:String>
+    <sys:String x:Key="Perm_FilesIn" xml:space="preserve">Files (in the folders too)</sys:String>
+    <sys:String x:Key="Perm_Owner" xml:space="preserve">Owner</sys:String>
+    <sys:String x:Key="Perm_Group" xml:space="preserve">Group</sys:String>
+    <sys:String x:Key="Perm_Others" xml:space="preserve">Others</sys:String>
+    <sys:String x:Key="Perm_Read" xml:space="preserve">Read</sys:String>
+    <sys:String x:Key="Perm_Write" xml:space="preserve">Write</sys:String>
+    <sys:String x:Key="Perm_Exec" xml:space="preserve">Execute</sys:String>
+    <sys:String x:Key="Perm_Number" xml:space="preserve">Number:</sys:String>
+    <sys:String x:Key="Perm_Recursive" xml:space="preserve">Also everything inside the folders (subfolders and files)</sys:String>
+    <sys:String x:Key="Perm_RecursiveTip" xml:space="preserve">Folders get the Folders setting, the files in them the Files setting (e.g. folders 755, files 644). Links are skipped; setuid, setgid and sticky bits are kept.</sys:String>
     <sys:String x:Key="Sftp_ColName" xml:space="preserve">Name</sys:String>
     <sys:String x:Key="Sftp_ColSize" xml:space="preserve">Size</sys:String>
     <sys:String x:Key="Sftp_ColModified" xml:space="preserve">Modified</sys:String>

@@ -7,6 +7,19 @@
     <sys:String x:Key="Tb_NewCommand" xml:space="preserve">+ Új parancs</sys:String>
     <sys:String x:Key="Tb_Font" xml:space="preserve">Betűméret:</sys:String>
     <sys:String x:Key="Tb_DataFolder" xml:space="preserve">Adatmappa</sys:String>
+    <sys:String x:Key="Mn_DataLocation" xml:space="preserve">Adatmappa helye…</sys:String>
+    <sys:String x:Key="DataLoc_Title" xml:space="preserve">Adatmappa helye</sys:String>
+    <sys:String x:Key="DataLoc_Intro" xml:space="preserve">A program most itt tárolja a kapcsolatokat, parancsokat, beállításokat és mentéseket:&#x0a;{0}&#x0a;&#x0a;Választasz másik mappát (például szinkronizált vagy hálózati mappát)? Az adatok a következő indításkor átmásolódnak, a régi helyen biztonsági másolatként megmaradnak. A jelszavak nem költöznek: azok a rendszer jelszótárolójában vannak.</sys:String>
+    <sys:String x:Key="DataLoc_IntroCustom" xml:space="preserve">Az adatmappa most itt van:&#x0a;{0}&#x0a;&#x0a;Igen: másik mappa választása&#x0a;Nem: vissza az alapértelmezett helyre ({1})</sys:String>
+    <sys:String x:Key="DataLoc_Pick" xml:space="preserve">Az adatmappa új helye</sys:String>
+    <sys:String x:Key="DataLoc_Portable" xml:space="preserve">A program hordozható módban fut, az adatai a program melletti mappában vannak:&#x0a;{0}&#x0a;&#x0a;Ha nem ezt szeretnéd, zárd be a programot, és nevezd át vagy helyezd át ezt a mappát.</sys:String>
+    <sys:String x:Key="DataLoc_Nested" xml:space="preserve">Az új hely nem lehet a mostani adatmappán belül, és a mostani sem lehet az új helyen belül.</sys:String>
+    <sys:String x:Key="DataLoc_NotWritable" xml:space="preserve">Ebbe a mappába nem lehet írni:&#x0a;{0}&#x0a;({1})</sys:String>
+    <sys:String x:Key="DataLoc_HasData" xml:space="preserve">Ebben a mappában már vannak Horton SSH-adatok:&#x0a;{0}&#x0a;&#x0a;Igen: azokat használja (a mostaniakat nem másolja oda)&#x0a;Nem: a mostani adatokkal felülírja őket</sys:String>
+    <sys:String x:Key="DataLoc_Restart" xml:space="preserve">Az adatmappa a következő indításkor kerül ide:&#x0a;{0}&#x0a;&#x0a;A program most újraindul.</sys:String>
+    <sys:String x:Key="DataLoc_Moved" xml:space="preserve">Az adatmappa új helye: {0}. A régi helyen az adatok biztonsági másolatként megmaradtak.</sys:String>
+    <sys:String x:Key="DataLoc_MoveFailed" xml:space="preserve">Az adatmappát nem sikerült áthelyezni, a régi helyet használom. ({0})</sys:String>
+    <sys:String x:Key="DataLoc_Missing" xml:space="preserve">A beállított adatmappa nem érhető el (például nincs csatlakoztatva a hálózati meghajtó):&#x0a;{0}&#x0a;&#x0a;Most az alapértelmezett mappát használom: {1}. Ha az eredeti újra elérhető, a következő indításkor azt használja; a mostani változtatások abba nem kerülnek át.</sys:String>
     <sys:String x:Key="Tb_About" xml:space="preserve">Névjegy</sys:String>
     <sys:String x:Key="Pane_Sessions" xml:space="preserve">Mentett kapcsolatok</sys:String>
     <sys:String x:Key="Pane_Commands" xml:space="preserve">Kitűzött parancsok</sys:String>
@@ -184,6 +197,25 @@
     <sys:String x:Key="Sftp_NewFolder" xml:space="preserve">＋ Új mappa…</sys:String>
     <sys:String x:Key="Sftp_Rename" xml:space="preserve">Átnevezés… (F2)</sys:String>
     <sys:String x:Key="Sftp_Delete" xml:space="preserve">Törlés (Del)</sys:String>
+    <sys:String x:Key="Sftp_Perms" xml:space="preserve">🔒 Jogosultságok…</sys:String>
+    <sys:String x:Key="Sftp_PermsTip" xml:space="preserve">Olvasási, írási és futtatási jog (chmod) a kijelölt fájlokra és mappákra; mappáknál a teljes tartalmukra is</sys:String>
+    <sys:String x:Key="Sftp_Chmod" xml:space="preserve">Jogosultságok beállítása…</sys:String>
+    <sys:String x:Key="Sftp_ChmodDone" xml:space="preserve">Kész: {0} elem jogosultsága beállítva.</sys:String>
+    <sys:String x:Key="Sftp_ChmodCancelled" xml:space="preserve">Megszakítva: addig {0} elem jogosultsága lett beállítva.</sys:String>
+    <sys:String x:Key="Perm_Title" xml:space="preserve">Jogosultságok</sys:String>
+    <sys:String x:Key="Perm_What" xml:space="preserve">{0} elem:&#x0a;{1}</sys:String>
+    <sys:String x:Key="Perm_Dirs" xml:space="preserve">Mappák</sys:String>
+    <sys:String x:Key="Perm_Files" xml:space="preserve">Fájlok</sys:String>
+    <sys:String x:Key="Perm_FilesIn" xml:space="preserve">Fájlok (a mappákban is)</sys:String>
+    <sys:String x:Key="Perm_Owner" xml:space="preserve">Tulajdonos</sys:String>
+    <sys:String x:Key="Perm_Group" xml:space="preserve">Csoport</sys:String>
+    <sys:String x:Key="Perm_Others" xml:space="preserve">Mások</sys:String>
+    <sys:String x:Key="Perm_Read" xml:space="preserve">Olvasás</sys:String>
+    <sys:String x:Key="Perm_Write" xml:space="preserve">Írás</sys:String>
+    <sys:String x:Key="Perm_Exec" xml:space="preserve">Futtatás</sys:String>
+    <sys:String x:Key="Perm_Number" xml:space="preserve">Szám:</sys:String>
+    <sys:String x:Key="Perm_Recursive" xml:space="preserve">A mappák teljes tartalmára is (almappák és fájlok)</sys:String>
+    <sys:String x:Key="Perm_RecursiveTip" xml:space="preserve">A mappák a Mappák, a bennük lévő fájlok a Fájlok beállítást kapják (például mappák 755, fájlok 644). A hivatkozásokat (linkeket) kihagyja; a setuid, setgid és sticky bitek megmaradnak.</sys:String>
     <sys:String x:Key="Sftp_ColName" xml:space="preserve">Név</sys:String>
     <sys:String x:Key="Sftp_ColSize" xml:space="preserve">Méret</sys:String>
     <sys:String x:Key="Sftp_ColModified" xml:space="preserve">Módosítva</sys:String>

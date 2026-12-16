@@ -26,6 +26,16 @@ The **Files** panel opens next to the terminal: *Terminal → 📁 Files (SFTP)*
 
 **＋ New folder…**, **Rename…** (F2), **Delete** (Del), also with right click. Folders are deleted only when empty – no recursive delete, on purpose.
 
+## Permissions (chmod)
+
+The **🔒 Permissions…** button or a right click sets read, write and execute rights of the selected files and folders – for the owner, the group and others, with tick boxes or the usual number (e.g. `755`). No separate `chmod` command in the terminal needed.
+
+- **For folders** you can tick *Also everything inside the folders* – then every subfolder and file gets it too. Folders and files get separate settings (typically folders `755`, files `644`, so the files are not executable).
+- Links are skipped, because chmod would change the file they point to.
+- The special bits (setuid, setgid, sticky) are kept.
+- You can only change your own files (or any as root) – that is the server's rule.
+- Not available over a VNC server's own file transfer (TightVNC, UltraVNC); the button is hidden there.
+
 ## Cancel
 
 The **Cancel** button stops a long job. If the server does not stop within 5 seconds, the program closes the file connection; **Reconnect** opens it again.

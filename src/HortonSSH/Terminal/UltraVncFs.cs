@@ -133,6 +133,8 @@ public sealed class UltraVncFs : IRemoteFs
     public string Home { get; private set; } = "/";
     public bool IsConnected => !_broken && _tcp.Connected;
     public bool IsEncrypted => false;
+    public bool CanChmod => false;
+    public void Chmod(string path, int mode) => throw new NotSupportedException();
     public event Action<string>? Error;
 
     sealed class FtRefused(string message) : Exception(message);

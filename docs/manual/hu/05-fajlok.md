@@ -26,6 +26,16 @@ A **Fájlok** panel a terminál mellett nyílik meg: *Terminál → 📁 Fájlok
 
 **＋ Új mappa…**, **Átnevezés…** (F2), **Törlés** (Del), jobb klikkel is. Mappát csak üresen töröl – rekurzív törlést szándékosan nem végez.
 
+## Jogosultságok (chmod)
+
+A **🔒 Jogosultságok…** gombbal vagy jobb klikkel a kijelölt fájlok és mappák olvasási, írási és futtatási joga állítható – a tulajdonosnak, a csoportnak és másoknak, pipákkal vagy a megszokott számmal (például `755`). Nem kell hozzá külön `chmod` parancsot kiadni a terminálban.
+
+- **Mappáknál** bepipálható: *A mappák teljes tartalmára is* – ilyenkor minden almappa és fájl is megkapja a jogot. A mappák és a fájlok külön beállítást kapnak (tipikusan mappák `755`, fájlok `644`, hogy a fájlok ne legyenek futtathatók).
+- A hivatkozásokat (linkeket) kihagyja, mert a chmod a hivatkozott fájlt módosítaná.
+- A különleges bitek (setuid, setgid, sticky) megmaradnak.
+- Csak a saját fájljaid jogát állíthatod (vagy rootként bármelyikét) – ez a szerver szabálya.
+- VNC-szerver saját fájlátvitelénél (TightVNC, UltraVNC) nincs ilyen, ott a gomb nem látszik.
+
 ## Megszakítás
 
 Hosszú műveletnél a **Megszakítás** gomb leállítja. Ha a szerver 5 másodpercen belül nem áll le, a program bontja a fájlkapcsolatot; az **Újracsatlakozás** gombbal újra megnyitható.

@@ -1788,6 +1788,56 @@ public partial class MainWindow : Window
 
     bool _restartAfterClose;
 
+    /// <summary>
+    /// Tools > Data folder location: another folder (e.g. a synced or network folder), or back to the default.
+    /// The move itself is done at the next start, before anything is loaded (Storage.ScheduleMove).
+    /// </summary>
+    async void DataLocation_Click(object? sender, RoutedEventArgs e)
+    {
+        var title = Loc.T("DataLoc_Title");
+        if (Storage.IsPortable) { await Dialogs.Message(title, Loc.T("DataLoc_Portable", Storage.DataDir), this); return; }
+
+        string? target;
+        if (Storage.SamePath(Storage.DataDir, Storage.DefaultDataDir))
+        {
+            if (!await Dialogs.Confirm(title, Loc.T("DataLoc_Intro", Storage.DataDir), owner: this)) return;
+            target = await Dialogs.PickFolder(Loc.T("DataLoc_Pick"), this);
+        }
+        else
+        {
+            // Now elsewhere: another folder (Yes), or back to the default one (No)
+            var r = await Dialogs.YesNoCancel(title, Loc.T("DataLoc_IntroCustom", Storage.DataDir, Storage.DefaultDataDir), this);
+            if (r == null) return;
+            target = r.Value ? await Dialogs.PickFolder(Loc.T("DataLoc_Pick"), this) : Storage.DefaultDataDir;
+        }
+        if (string.IsNullOrEmpty(target) || Storage.SamePath(target, Storage.DataDir)) return;
+        if (Storage.Nested(target, Storage.DataDir)) { await Dialogs.Message(title, Loc.T("DataLoc_Nested"), this); return; }
+
+        // Can we write there? (read-only share, no rights)
+        try
+        {
+            System.IO.Directory.CreateDirectory(target);
+            var probe = System.IO.Path.Combine(target, ".horton-write-test");
+            System.IO.File.WriteAllText(probe, "");
+            System.IO.File.Delete(probe);
+        }
+        catch (Exception ex) { await Dialogs.Message(title, Loc.T("DataLoc_NotWritable", target, ex.Message), this); return; }
+
+        bool copy = true;
+        if (Storage.HasData(target))
+        {
+            // Yes: use the data already there (e.g. the other computer's); No: overwrite it with the current data
+            var r = await Dialogs.YesNoCancel(title, Loc.T("DataLoc_HasData", target), this);
+            if (r == null) return;
+            copy = !r.Value;
+        }
+        Storage.ScheduleMove(target, copy);
+        await Dialogs.Message(title, Loc.T("DataLoc_Restart", target), this);
+        _restartAfterClose = true;
+        _closeConfirmed = false;
+        Close();
+    }
+
     async void Backup_Click(object? sender, RoutedEventArgs e)
     {
         if (!await BackupDialog.Open(this)) return;

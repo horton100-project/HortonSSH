@@ -38,6 +38,8 @@ public sealed class TightVncFs : IRemoteFs
     public string Home { get; private set; } = "/";
     public bool IsConnected => !_broken && _tcp.Connected;
     public bool IsEncrypted => false;
+    public bool CanChmod => false;
+    public void Chmod(string path, int mode) => throw new NotSupportedException();
     public event Action<string>? Error;
 
     /// <summary>The server refused one request (the connection is still fine): its message.</summary>

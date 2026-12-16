@@ -21,6 +21,20 @@ A program a beállításait egy mappában tartja; a pontos helyét az *Eszközö
 
 A fájlokat a program úgy hozza létre, hogy csak a saját felhasználód olvashassa őket.
 
+### Másik hely
+
+*Eszközök → Adatmappa helye…*: az adatmappa bármilyen mappába tehető, például szinkronizált (OneDrive) vagy hálózati mappába.
+
+- Az áthelyezés a **következő indításkor** történik (a program ehhez újraindul): az adatok átmásolódnak, a régi helyen biztonsági másolatként megmaradnak.
+- Ha az új helyen már vannak Horton SSH-adatok (például egy másik gépről), választhatsz: azokat használja, vagy felülírja őket a mostaniakkal.
+- Ugyanitt lehet visszaállni az alapértelmezett helyre.
+- Ha a beállított mappa egyszer nem érhető el (például nincs csatlakoztatva a hálózati meghajtó), a program indításkor szól, és addig az alapértelmezett helyet használja.
+- A jelszavak nem költöznek: azok a gép jelszótárolójában maradnak.
+
+### Hordozható mód
+
+Ha a program mellett van egy **`HortonSSH-data`** nevű mappa, a program azt használja adatmappának – így például pendrive-ról, saját adatokkal futtatható. Ilyenkor az *Adatmappa helye* nem állítható. A mentett jelszavak ilyenkor is a használt gép jelszótárolójába kerülnek, ezért másik gépen újra kéri őket.
+
 A **naplók** (*Naplózás fájlba*) külön mappában vannak, alapból a Dokumentumok mappán belül: `HortonSSH\Logs`. Megnyitás: *Eszközök → Naplómappa megnyitása*.
 
 ## Biztonsági mentés

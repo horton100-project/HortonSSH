@@ -96,6 +96,10 @@ public sealed class App : Application
         Backup.ApplyPendingRestore();   // a restore chosen last time, before anything is loaded
         AppData.LoadData();
         Storage.LoadFailed -= loadErrors.Add;
+        // Data folder: moved at this start (chosen last time), or the chosen one cannot be reached now
+        if (Storage.MovedTo is { } moved) loadErrors.Add(Loc.T("DataLoc_Moved", moved));
+        if (Storage.MoveError is { } moveErr) loadErrors.Add(Loc.T("DataLoc_MoveFailed", moveErr));
+        if (Storage.DataDirMissing is { } missing) loadErrors.Add(Loc.T("DataLoc_Missing", missing, Storage.DataDir));
         Storage.Saved += Backup.Changed;
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

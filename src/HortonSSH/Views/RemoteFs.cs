@@ -31,6 +31,13 @@ public interface IRemoteFs : IDisposable
     void Download(string remote, Stream target, Action<ulong> progress);
     /// <summary>The desktop folder(s) files dropped on a VNC picture go to (none, one or one per user).</summary>
     List<string> DesktopFolders();
+    /// <summary>Unix permissions can be changed (SFTP; not over a VNC server's own file transfer).</summary>
+    bool CanChmod { get; }
+    /// <summary>
+    /// Read / write / execute for owner, group and others: the 9 low bits of <paramref name="mode"/> (0755 = 493).
+    /// The special bits (setuid, setgid, sticky) of the file stay as they are.
+    /// </summary>
+    void Chmod(string path, int mode);
 }
 
 /// <summary>SFTP over an SSH route (jump hosts included).</summary>
@@ -62,6 +69,18 @@ public sealed class SftpFs : IRemoteFs
     public void Rename(string from, string to) => _sftp.RenameFile(from, to);
     public void Upload(Stream source, string remote, Action<ulong> progress) => _sftp.UploadFile(source, remote, true, progress);
     public void Download(string remote, Stream target, Action<ulong> progress) => _sftp.DownloadFile(remote, target, progress);
+
+    public bool CanChmod => true;
+
+    public void Chmod(string path, int mode)
+    {
+        var a = _sftp.GetAttributes(path);
+        int special = (a.IsUIDBitSet ? 4 : 0) | (a.IsGroupIDBitSet ? 2 : 0) | (a.IsStickyBitSet ? 1 : 0);
+        // SSH.NET takes the mode as decimal digits of the octal value (e.g. 2755)
+        int digits = special * 1000 + ((mode >> 6) & 7) * 100 + ((mode >> 3) & 7) * 10 + (mode & 7);
+        a.SetPermissions((short)digits);
+        _sftp.SetAttributes(path, a);
+    }
 
     public List<string> DesktopFolders()
     {

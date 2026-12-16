@@ -21,6 +21,20 @@ The program keeps its settings in one folder; *Tools → Data folder* opens it.
 
 The program creates these files so that only your own user can read them.
 
+### Another place
+
+*Tools → Data folder location…*: the data folder can be put in any folder, e.g. a synced (OneDrive) or network folder.
+
+- The move happens at the **next start** (the program restarts for it): the data is copied, and stays in the old place as a safety copy.
+- If the new place already holds Horton SSH data (e.g. from another computer), you choose: use that data, or replace it with the current data.
+- The same menu goes back to the default place.
+- If the chosen folder cannot be reached once (e.g. the network drive is not connected), the program tells you at start and uses the default place until then.
+- Passwords do not move: they stay in the computer's password store.
+
+### Portable mode
+
+If there is a folder named **`HortonSSH-data`** next to the program, it is used as the data folder – so the program can run from e.g. a USB stick with its own data. *Data folder location* cannot be changed then. Saved passwords still go into the password store of the computer in use, so on another computer they are asked again.
+
 **Logs** (*Log to file*) are in a separate folder, by default inside Documents: `HortonSSH\Logs`. Open it with *Tools → Open log folder*.
 
 ## Backup

@@ -1,6 +1,6 @@
 # Horton SSH – Kézikönyv
 
-Ez a kézikönyv a Horton SSH **0.5.1-es** verziójához készült. A program ingyenes, nyílt forráskódú SSH-, soros konzol- és VNC-kliens Windowsra, Linuxra és macOS-re.
+Ez a kézikönyv a Horton SSH **0.5.2-es** verziójához készült. A program ingyenes, nyílt forráskódú SSH-, soros konzol- és VNC-kliens Windowsra, Linuxra és macOS-re.
 
 ## Használat
 

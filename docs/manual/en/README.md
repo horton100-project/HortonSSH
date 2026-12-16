@@ -1,6 +1,6 @@
 # Horton SSH – Manual
 
-This manual is for Horton SSH **0.5.1**, a free, open-source SSH, serial console and VNC client for Windows, Linux and macOS.
+This manual is for Horton SSH **0.5.2**, a free, open-source SSH, serial console and VNC client for Windows, Linux and macOS.
 
 ## Using Horton SSH
 

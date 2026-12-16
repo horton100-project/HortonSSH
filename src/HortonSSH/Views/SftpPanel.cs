@@ -26,6 +26,8 @@ public sealed class RemoteItem
     public long Length { get; init; }
     public DateTime Modified { get; init; }
     public string Perms { get; init; } = "";
+    /// <summary>Unix permission bits (9 low bits, e.g. 0755), or -1 when not known (VNC file transfer).</summary>
+    public int Mode { get; init; } = -1;
 
     public string Display => (IsDir ? "📁 " : IsLink ? "🔗 " : "📄 ") + Visible(Name);
 
@@ -48,6 +50,9 @@ public sealed class RemoteItem
         IsLink = f.IsSymbolicLink,
         Length = f.Length,
         Modified = f.LastWriteTime,
+        Mode = (f.OwnerCanRead ? 256 : 0) | (f.OwnerCanWrite ? 128 : 0) | (f.OwnerCanExecute ? 64 : 0)
+             | (f.GroupCanRead ? 32 : 0) | (f.GroupCanWrite ? 16 : 0) | (f.GroupCanExecute ? 8 : 0)
+             | (f.OthersCanRead ? 4 : 0) | (f.OthersCanWrite ? 2 : 0) | (f.OthersCanExecute ? 1 : 0),
         Perms = (f.IsDirectory ? "d" : f.IsSymbolicLink ? "l" : "-")
                 + Rwx(f.OwnerCanRead, f.OwnerCanWrite, f.OwnerCanExecute)
                 + Rwx(f.GroupCanRead, f.GroupCanWrite, f.GroupCanExecute)
@@ -84,6 +89,7 @@ public sealed class SftpPanel : UserControl, IDisposable
     readonly List<Button> _needSession = new();
     readonly List<Button> _needSelection = new();
     readonly Button _renameBtn;
+    readonly Button _permsBtn;
     readonly Button _cancelBtn = new() { Margin = new Thickness(6, 4, 0, 0), IsVisible = false };
 
     /// <summary>Automatic refresh: the list is read again every few seconds while the panel is shown.</summary>
@@ -154,6 +160,8 @@ public sealed class SftpPanel : UserControl, IDisposable
         _renameBtn = Btn(null, "Sftp_Rename", null, () => _ = Rename());
         actions.Children.Add(_renameBtn);
         actions.Children.Add(Btn(null, "Sftp_Delete", null, () => _ = Delete(), selection: true));
+        _permsBtn = Btn(null, "Sftp_Perms", "Sftp_PermsTip", () => _ = Permissions(), selection: true);
+        actions.Children.Add(_permsBtn);
         DockPanel.SetDock(actions, Dock.Top);
         root.Children.Add(actions);
 
@@ -275,6 +283,7 @@ public sealed class SftpPanel : UserControl, IDisposable
         var dl = Item("Sftp_Download", () => _ = Download(Selected()));
         var rn = Item("Sftp_Rename", () => _ = Rename());
         var del = Item("Sftp_Delete", () => _ = Delete());
+        var perms = Item("Sftp_Perms", () => _ = Permissions());
         items.Add(new Separator());
         var nf = Item("Sftp_NewFolder", () => _ = NewFolder());
         var rf = Item("Sftp_Refresh", () => _ = Navigate(_cwd));
@@ -284,6 +293,8 @@ public sealed class SftpPanel : UserControl, IDisposable
             bool ok = _fs != null && !_busy;
             int n = _list.SelectedItems?.Count ?? 0;
             dl.IsEnabled = del.IsEnabled = ok && n > 0;
+            perms.IsEnabled = ok && n > 0 && _fs?.CanChmod == true;
+            perms.IsVisible = _fs?.CanChmod != false;
             rn.IsEnabled = ok && n == 1;
             nf.IsEnabled = rf.IsEnabled = ok;
         };
@@ -312,6 +323,8 @@ public sealed class SftpPanel : UserControl, IDisposable
         foreach (var b in _needSession) b.IsEnabled = ok;
         foreach (var b in _needSelection) b.IsEnabled = ok && n > 0;
         _renameBtn.IsEnabled = ok && n == 1;
+        _permsBtn.IsVisible = _fs?.CanChmod != false; // not over a VNC server's own file transfer
+        _permsBtn.IsEnabled = ok && n > 0 && _fs?.CanChmod == true;
         _pathBox.IsEnabled = ok;
     }
 
@@ -904,6 +917,62 @@ public sealed class SftpPanel : UserControl, IDisposable
             if (f.IsDir) PlanRemoteDir(fs, f.FullName, lp, dirs, plan, ref links, ct, depth + 1, limits);
             else plan.Add((f.FullName, lp, f.Length));
         }
+    }
+
+    /// <summary>
+    /// chmod for the selected items (SFTP). Folders can take the change into everything inside, with their own
+    /// setting for folders and for files. Links are skipped (chmod would change what they point to).
+    /// </summary>
+    async Task Permissions()
+    {
+        var fs = _fs;
+        if (fs == null || !fs.CanChmod || Owner is not { } owner) return;
+        var items = Selected().Where(i => !i.IsLink).ToList();
+        if (items.Count == 0) return;
+        var dirs = items.Where(i => i.IsDir).ToList();
+        var files = items.Where(i => !i.IsDir).ToList();
+        int dirMode = dirs.Count > 0 && dirs[0].Mode >= 0 ? dirs[0].Mode : 493;                 // 755
+        int fileMode = files.Count > 0 && files[0].Mode >= 0 ? files[0].Mode : dirMode & ~73;    // without x: 644
+
+        var choice = await PermissionsDialog.Ask(owner, Loc.T("Perm_What", items.Count, Names(items.Select(i => i.Display))),
+                                                 dirMode, fileMode, dirs.Count > 0, files.Count > 0);
+        if (choice == null) return;
+
+        var limits = (Deep: Loc.T("Sftp_TooDeep"), Many: Loc.T("Sftp_TooMany")); // read on the UI thread
+        int count = 0;
+        var cwd = _cwd;
+        var ok = await RunAsync(Loc.T("Sftp_Chmod"), ct =>
+        {
+            // A folder whose new rights lock its owner out (no read or no enter) is set after its content
+            bool openAfter = (choice.DirMode & 320) == 320; // owner r + x
+            void Dir(string path, int depth)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (depth > 40) throw new InvalidOperationException(string.Format(limits.Deep, path));
+                if (openAfter) { fs.Chmod(path, choice.DirMode); count++; }
+                if (choice.Recursive)
+                    foreach (var f in fs.List(path))
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        if (f.IsLink) continue;
+                        if (f.IsDir) Dir(f.FullName, depth + 1);
+                        else { fs.Chmod(f.FullName, choice.FileMode); count++; }
+                        if (count > 200_000) throw new InvalidOperationException(limits.Many);
+                    }
+                if (!openAfter) { fs.Chmod(path, choice.DirMode); count++; }
+            }
+            foreach (var i in items)
+            {
+                if (i.IsDir) Dir(i.FullName, 0);
+                else { fs.Chmod(i.FullName, choice.FileMode); count++; }
+            }
+        }, cancellable: true);
+        bool cancelled = _cancelled;
+        var err = ok || cancelled ? null : _status.Text;
+        await Navigate(cwd);
+        if (ok) SetStatus(Loc.T("Sftp_ChmodDone", count));
+        else if (cancelled) SetStatus(Loc.T("Sftp_ChmodCancelled", count));
+        else if (err != null) SetStatus(err, error: true);
     }
 
     async Task NewFolder()
