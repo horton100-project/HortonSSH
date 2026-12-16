@@ -2,7 +2,7 @@
 
 <img src="docs/HortonSSH-1024.png" width="128" align="right" alt="Horton SSH logó">
 
-**[English description](README.md)** · **[Code signing policy](CODE_SIGNING.md)** · **[Adatvédelem](CODE_SIGNING.md#privacy-policy)**
+**[English description](README.md)** · **[Kézikönyv](docs/manual/hu/README.md)** · **[Code signing policy](CODE_SIGNING.md)** · **[Adatvédelem](CODE_SIGNING.md#privacy-policy)**
 
 Ingyenes, nyílt forráskódú SSH-kliens **Windowsra, Linuxra és macOS-re**: balra a mentett kapcsolatok, középen a fülekre bontott terminálok,
 jobbra pedig **a saját kitűzött parancsaid** – azok, amikre időnként szükség van, de mindig elfelejtődnek.
