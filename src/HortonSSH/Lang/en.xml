@@ -13,6 +13,7 @@
     <sys:String x:Key="Pane_Filter" xml:space="preserve">Type to filter</sys:String>
     <sys:String x:Key="Pane_CollapseAll" xml:space="preserve">Collapse all folders</sys:String>
     <sys:String x:Key="Pane_ExpandAll" xml:space="preserve">Expand all folders</sys:String>
+    <sys:String x:Key="Pane_SortByName" xml:space="preserve">Sort by name (sessions and folders)</sys:String>
     <sys:String x:Key="Pane_CommandsHint" xml:space="preserve">Click: type into the active tab (Enter is up to you). Right click: run, copy, edit.</sys:String>
     <sys:String x:Key="Menu_Connect" xml:space="preserve">Connect</sys:String>
     <sys:String x:Key="Menu_Edit" xml:space="preserve">Edit…</sys:String>
@@ -97,6 +98,7 @@
     <sys:String x:Key="Session_GroupPick" xml:space="preserve">Existing folders</sys:String>
     <sys:String x:Key="Session_NoGroup" xml:space="preserve">(no folder)</sys:String>
     <sys:String x:Key="Mn_AutoKeys" xml:space="preserve">Use SSH agent and ~/.ssh keys automatically</sys:String>
+    <sys:String x:Key="Mn_PasteWarn" xml:space="preserve">Ask before pasting several lines</sys:String>
     <sys:String x:Key="Mn_VncLog" xml:space="preserve">VNC debug log (vnc-debug.log)</sys:String>
     <sys:String x:Key="VncLog_On" xml:space="preserve">Switched on. VNC tabs write here what happens while connecting (no passwords, no screen content):&#x0a;{0}&#x0a;&#x0a;Each start of the program begins a new log; the previous one is kept with an .old ending.</sys:String>
     <sys:String x:Key="AutoKeys_Confirm" xml:space="preserve">When a session has no key file, the keys of a running ssh-agent (Windows OpenSSH agent, Pageant, Linux / macOS ssh-agent) and the ~/.ssh/id_* keys without a passphrase are tried first, like the ssh command does.&#x0a;&#x0a;EVERY server then gets the public half of these keys and can recognize them (e.g. one that belongs to a GitHub account). Hardware or confirm-on-use keys may ask for a touch / approval at every connection. Can also be turned off per session.&#x0a;&#x0a;Turn it on?</sys:String>
@@ -104,6 +106,7 @@
     <sys:String x:Key="Paste_Title" xml:space="preserve">Multi-line paste</sys:String>
     <sys:String x:Key="Paste_Confirm" xml:space="preserve">The clipboard holds several lines ({0}). Most shells run them right away, one after the other:&#x0a;&#x0a;{1}&#x0a;&#x0a;Paste them?</sys:String>
     <sys:String x:Key="Paste_ConfirmBc" xml:space="preserve">The clipboard holds several lines ({0}) and BROADCAST is on: they may run on EVERY selected tab:&#x0a;&#x0a;{1}&#x0a;&#x0a;Paste them?</sys:String>
+    <sys:String x:Key="Paste_DontAsk" xml:space="preserve">Don't ask again for this connection ({0})</sys:String>
     <sys:String x:Key="Kh_Import" xml:space="preserve">Import known hosts from ~/.ssh/known_hosts…</sys:String>
     <sys:String x:Key="Kh_ImportNone" xml:space="preserve">There is no known_hosts file on this computer:&#x0a;{0}&#x0a;&#x0a;Choose another file?</sys:String>
     <sys:String x:Key="Kh_ImportDone" xml:space="preserve">Keys imported: {0}&#x0a;Already known, same: {1}&#x0a;Already known but DIFFERENT: {2} (the saved one stays; you get a warning at the next connection)&#x0a;Hashed host names, cannot be imported: {3}&#x0a;Skipped (patterns, @cert-authority, broken lines): {4}</sys:String>
@@ -560,6 +563,8 @@
     <sys:String x:Key="Conn_TryLegacy" xml:space="preserve">(If this is an old device: Edit connection → "Old device".)</sys:String>
     <sys:String x:Key="Session_LegacyTip" xml:space="preserve">Only for very old switches, routers, servers: by default the oldest, weak algorithms (diffie-hellman-group1-sha1, 3des-cbc) are not offered. If connecting fails because of that, turn this on for this connection.</sys:String>
     <sys:String x:Key="Session_Legacy" xml:space="preserve">Old device (allow weak SSH algorithms)</sys:String>
+    <sys:String x:Key="Session_PasteWarn" xml:space="preserve">Ask before pasting several lines</sys:String>
+    <sys:String x:Key="Session_PasteWarnTip" xml:space="preserve">Most shells run text of several lines at once, line by line. Off: not asked for this connection (still asked with broadcast input and hidden control characters). For all connections: Tools menu.</sys:String>
     <sys:String x:Key="Bk_RiskyQ" xml:space="preserve">In the backup these connections have a startup command or tunnels that are not in use now. A startup command runs at every login, tunnels start when connecting:&#x0a;&#x0a;{0}&#x0a;&#x0a;Only restore if the backup is yours and you know these. Continue?</sys:String>
     <sys:String x:Key="Ai_ErrRedirect" xml:space="preserve">The service redirected to another address. For safety this is not followed (the key may not go elsewhere) – check the address you set.</sys:String>
     <sys:String x:Key="Ai_ErrTooLong" xml:space="preserve">The answer got too long and was stopped (broken or untrusted service?).</sys:String>

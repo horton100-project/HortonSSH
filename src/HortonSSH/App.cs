@@ -35,6 +35,19 @@ public sealed class App : Application
             Views.Layouts.MainLayout.Current?.StyleDialog(w);
         });
 
+        // Alt+Tab back to the program: the system may activate the main window while a dialog (e.g. a new
+        // connection) is open over it. The open dialog is brought to the front instead, so typing and
+        // Ctrl+V go into it without a click.
+        Window.WindowOpenedEvent.AddClassHandler<Window>((w, _) =>
+        {
+            w.Activated += (_, _) =>
+            {
+                var top = w;
+                while (top.OwnedWindows.LastOrDefault(o => o.IsVisible && o.IsDialog) is { } child) top = child;
+                if (!ReferenceEquals(top, w)) Avalonia.Threading.Dispatcher.UIThread.Post(() => top.Activate());
+            };
+        });
+
         // Linux: many window managers draw no shadow or border, so a dialog melts into the dark main
         // window behind it. Every dialog gets a thin frame there (the main window does not need one).
         if (OperatingSystem.IsLinux())

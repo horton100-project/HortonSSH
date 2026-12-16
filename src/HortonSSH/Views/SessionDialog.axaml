@@ -97,6 +97,9 @@
             <CheckBox x:Name="LegacyBox" Margin="0,4,0,0" ToolTip.Tip="{DynamicResource Session_LegacyTip}">
                 <TextBlock Text="{DynamicResource Session_Legacy}" TextWrapping="Wrap"/>
             </CheckBox>
+            <CheckBox x:Name="PasteWarnBox" Margin="0,4,0,0" ToolTip.Tip="{DynamicResource Session_PasteWarnTip}">
+                <TextBlock Text="{DynamicResource Session_PasteWarn}" TextWrapping="Wrap"/>
+            </CheckBox>
         </StackPanel>
 
         <!-- VNC options: shown instead of the jump host row -->

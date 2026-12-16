@@ -282,14 +282,27 @@ public sealed partial class TerminalView : Grid, IDisposable
         // Several lines run right away in most shells (and hidden line breaks in text copied from a web
         // page are a known trick): ask first, and say so when broadcast sends them to other tabs too.
         var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-        if (lines.Length > 1)
+        // Not asked when switched off (Tools menu, or for this connection with the tick box below); always
+        // asked when it goes to several tabs (broadcast) or hidden control characters were removed.
+        bool quiet = !InBroadcast && !stripped && (!AppData.Settings.PasteWarnMultiLine || Session.NoPasteWarning);
+        if (lines.Length > 1 && !quiet)
         {
             var shown = lines.Where(l => l.Length > 0).Take(8)
                 .Select(l => l.Length > 100 ? l[..100] + "…" : l);
             var preview = string.Join("\n", shown) + (lines.Length > 9 ? "\n…" : "");
             var key = InBroadcast ? "Paste_ConfirmBc" : "Paste_Confirm";
             var q = (stripped ? Loc.T("Paste_StrippedNote") + "\n\n" : "") + Loc.T(key, lines.Length, preview);
-            if (!await Dialogs.Confirm(Loc.T("Paste_Title"), q, warning: true, owner: Owner)) return;
+            if (InBroadcast || stripped)
+            {
+                if (!await Dialogs.Confirm(Loc.T("Paste_Title"), q, warning: true, owner: Owner)) return;
+            }
+            else
+            {
+                var (yes, dontAsk) = await Dialogs.ConfirmCheck(Loc.T("Paste_Title"), q, Loc.T("Paste_DontAsk", Session.Name),
+                                                                warning: true, owner: Owner);
+                if (!yes) return;
+                if (dontAsk) SaveSecret(Session, x => x.NoPasteWarning = true);
+            }
             if (State != TabState.Connected) return;
         }
         // The page pastes it (bracketed paste); what it sends comes back as input ("in"), mirrored to
@@ -790,6 +803,14 @@ public sealed partial class TerminalView : Grid, IDisposable
         State = s;
         StateChanged?.Invoke();
         if (s == TabState.Connected && FilesVisible) _files!.Activate();
+        if (s == TabState.Connected && !Session.IsVnc)
+        {
+            // The terminal could stay sized / scrolled for a moment before the login (only a tab switch fixed
+            // it): fit again and go to the bottom, now and a bit later (banner and prompt still arriving).
+            Post(new { t = "refit" });
+            DispatcherTimer.RunOnce(() => Post(new { t = "refit" }), TimeSpan.FromMilliseconds(400));
+            DispatcherTimer.RunOnce(() => Post(new { t = "refit" }), TimeSpan.FromMilliseconds(1500));
+        }
     }
 
     // ---------- file panel (SFTP) ----------
@@ -826,6 +847,7 @@ public sealed partial class TerminalView : Grid, IDisposable
         if (FilesVisible)
         {
             _filesWidth = _filesCol.ActualWidth;
+            FilesToggled?.Invoke(false, _filesCol.ActualWidth + _splitCol.ActualWidth);
             _files!.IsVisible = false;
             _splitter.IsVisible = false;
             _splitCol.Width = new GridLength(0);
@@ -841,6 +863,7 @@ public sealed partial class TerminalView : Grid, IDisposable
             SetColumn(_files, 2);
             Children.Add(_files);
         }
+        FilesToggled?.Invoke(true, Math.Max(260, _filesWidth) + 5);
         _files.IsVisible = true;
         _splitter.IsVisible = true;
         _splitCol.Width = new GridLength(5);
@@ -1021,6 +1044,25 @@ public sealed partial class TerminalView : Grid, IDisposable
     /// <summary>The tab is split into two terminals.</summary>
     public bool IsSplit => _pane != null;
 
+    /// <summary>The file panel opens (true) / closes, taking / giving back this many pixels (split pane: see KeepSplitRatio).</summary>
+    public event Action<bool, double>? FilesToggled;
+
+    /// <summary>
+    /// Side by side, the right pane opened or closed its file panel: the two terminals get narrower / wider
+    /// together, keeping their proportion (instead of only the right one losing the room).
+    /// </summary>
+    void KeepSplitRatio(bool opened, double panel)
+    {
+        if (_paneWrap == null || _area.ColumnDefinitions.Count != 3) return;
+        double left = _web.Bounds.Width, right = _paneWrap.Bounds.Width, total = left + right;
+        if (left < 1 || total <= panel + 300) return;
+        double terminals = opened ? total : total - panel;   // terminal room now
+        double after = opened ? total - panel : total;       // terminal room afterwards
+        double newLeft = left / terminals * after;
+        _area.ColumnDefinitions[0].Width = new GridLength(newLeft, GridUnitType.Star);
+        _area.ColumnDefinitions[2].Width = new GridLength(total - newLeft, GridUnitType.Star);
+    }
+
     /// <summary>User name of the last successful login (may differ from the session's, if it was asked).</summary>
     public string? LoginUser => _creds?.User;
 
@@ -1081,6 +1123,7 @@ public sealed partial class TerminalView : Grid, IDisposable
         _area.Children.Add(_paneWrap);
 
         pane.Focused += () => SetFocusedPane(pane);
+        if (!vertical) pane.FilesToggled += KeepSplitRatio;
         PaneCreated?.Invoke(pane);
         SetFocusedPane(pane);
     }

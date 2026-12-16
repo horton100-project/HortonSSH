@@ -48,6 +48,7 @@ public sealed class ExportSession
     public bool? UseAgent { get; set; }         // only written when false
     public bool? AiDisabled { get; set; }       // only written when true
     public bool? LegacyAlgorithms { get; set; } // only written when true
+    public bool? NoPasteWarning { get; set; }   // only written when true
     public bool? VncViewOnly { get; set; }      // VNC: only written when true
     /// <summary>VNC through this SSH session (by name, like Jump).</summary>
     public string? VncVia { get; set; }
@@ -242,6 +243,7 @@ public static class Exchange
                 UseAgent = s.UseAgent ?? true,
                 AiDisabled = s.AiDisabled ?? false,
                 LegacyAlgorithms = s.LegacyAlgorithms ?? false,
+                NoPasteWarning = s.NoPasteWarning ?? false,
                 KeepAliveSeconds = s.KeepAliveSeconds is >= 0 and <= 3600 ? s.KeepAliveSeconds.Value : 30
             };
 
@@ -315,6 +317,7 @@ public static class Exchange
         UseAgent = s.UseAgent ? null : false,
         AiDisabled = s.AiDisabled ? true : null,
         LegacyAlgorithms = s.LegacyAlgorithms ? true : null,
+        NoPasteWarning = s.NoPasteWarning ? true : null,
         KeepAliveSeconds = s.KeepAliveSeconds == 30 || s.IsSerial ? null : s.KeepAliveSeconds,
         TabColor = NullIfEmpty(s.TabColor),
         Icon = NullIfEmpty(s.Icon),

@@ -49,6 +49,7 @@
                 <MenuItem Header="{DynamicResource Kh_Import}" Click="KnownHostsImport_Click"/>
                 <MenuItem x:Name="MiAutoKeys" Header="{DynamicResource Mn_AutoKeys}" ToggleType="CheckBox" Click="MiAutoKeys_Click"/>
                 <MenuItem x:Name="MiVncLog" Header="{DynamicResource Mn_VncLog}" ToggleType="CheckBox" Click="MiVncLog_Click"/>
+                <MenuItem x:Name="MiPasteWarn" Header="{DynamicResource Mn_PasteWarn}" ToggleType="CheckBox" Click="MiPasteWarn_Click"/>
                 <MenuItem Header="{DynamicResource Mn_AiSettings}" Click="AiSettings_Click"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource Tb_DataFolder}" Click="OpenDataFolder_Click"/>
@@ -120,6 +121,7 @@
                         <Separator/>
                         <MenuItem Header="{DynamicResource Pane_CollapseAll}" Click="CollapseAllGroups_Click"/>
                         <MenuItem Header="{DynamicResource Pane_ExpandAll}" Click="ExpandAllGroups_Click"/>
+                        <MenuItem Header="{DynamicResource Pane_SortByName}" Click="SortSessionsByName_Click"/>
                     </ContextMenu>
                 </TreeView.ContextMenu>
             </TreeView>

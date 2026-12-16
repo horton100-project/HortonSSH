@@ -491,6 +491,11 @@ html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #1e1e
     switch (m.t) {
       case 'out': term.write(m.d); break;
       case 'focus': term.focus(); break;
+      case 'refit': // after connecting: size and scroll area once more (the view may have got its size late)
+        fitSoon();
+        try { const v = term._core && (term._core._viewport || term._core.viewport); if (v && v.queueSync) v.queueSync(); } catch (e) { }
+        requestAnimationFrame(() => term.scrollToBottom());
+        break;
       case 'font':
         if (m.size) term.options.fontSize = m.size;
         if (m.family) term.options.fontFamily = "'" + String(m.family).replace(/'/g, '') + "', 'Cascadia Mono', Consolas, 'Courier New', monospace";

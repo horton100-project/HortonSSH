@@ -13,6 +13,7 @@
     <sys:String x:Key="Pane_Filter" xml:space="preserve">Gépelj a szűréshez</sys:String>
     <sys:String x:Key="Pane_CollapseAll" xml:space="preserve">Összes mappa becsukása</sys:String>
     <sys:String x:Key="Pane_ExpandAll" xml:space="preserve">Összes mappa kinyitása</sys:String>
+    <sys:String x:Key="Pane_SortByName" xml:space="preserve">Rendezés név szerint (kapcsolatok és mappák)</sys:String>
     <sys:String x:Key="Pane_CommandsHint" xml:space="preserve">Kattintás: beírja az aktív fülre (az Entert te nyomod). Jobb klikk: futtatás, másolás, szerkesztés.</sys:String>
     <sys:String x:Key="Menu_Connect" xml:space="preserve">Csatlakozás</sys:String>
     <sys:String x:Key="Menu_Edit" xml:space="preserve">Szerkesztés…</sys:String>
@@ -97,6 +98,7 @@
     <sys:String x:Key="Session_GroupPick" xml:space="preserve">Meglévő mappák</sys:String>
     <sys:String x:Key="Session_NoGroup" xml:space="preserve">(mappa nélkül)</sys:String>
     <sys:String x:Key="Mn_AutoKeys" xml:space="preserve">SSH agent és ~/.ssh kulcsok automatikus használata</sys:String>
+    <sys:String x:Key="Mn_PasteWarn" xml:space="preserve">Rákérdezés többsoros beillesztés előtt</sys:String>
     <sys:String x:Key="Mn_VncLog" xml:space="preserve">VNC hibanapló (vnc-debug.log)</sys:String>
     <sys:String x:Key="VncLog_On" xml:space="preserve">Bekapcsolva. A VNC-fülek ide írják, mi történik csatlakozáskor (jelszó és képernyőtartalom nélkül):&#x0a;{0}&#x0a;&#x0a;A program minden indításakor új napló kezdődik, az előző .old végződéssel megmarad.</sys:String>
     <sys:String x:Key="AutoKeys_Confirm" xml:space="preserve">Ha egy kapcsolathoz nincs kulcsfájl megadva, a program először a futó ssh-agent (Windows OpenSSH agent, Pageant, Linux / macOS ssh-agent) kulcsaival és a jelmondat nélküli ~/.ssh/id_* kulcsokkal próbál belépni, mint az ssh parancs.&#x0a;&#x0a;Ilyenkor MINDEN szerver megkapja ezeknek a kulcsoknak a nyilvános részét, és felismerheti őket (például egy GitHub-fiókhoz tartozót). Hardveres vagy megerősítést kérő kulcsnál minden csatlakozáskor érintés / jóváhagyás kellhet. Kapcsolatonként ki is kapcsolható.&#x0a;&#x0a;Bekapcsolod?</sys:String>
@@ -104,6 +106,7 @@
     <sys:String x:Key="Paste_Title" xml:space="preserve">Többsoros beillesztés</sys:String>
     <sys:String x:Key="Paste_Confirm" xml:space="preserve">A vágólapon több sor van ({0}). A legtöbb shell ezeket azonnal lefuttatja, sorban:&#x0a;&#x0a;{1}&#x0a;&#x0a;Beillesszem?</sys:String>
     <sys:String x:Key="Paste_ConfirmBc" xml:space="preserve">A vágólapon több sor van ({0}), és be van kapcsolva a KÖZÖS BEVITEL: MINDEN kijelölt fülön lefuthatnak, sorban:&#x0a;&#x0a;{1}&#x0a;&#x0a;Beillesszem?</sys:String>
+    <sys:String x:Key="Paste_DontAsk" xml:space="preserve">Ennél a kapcsolatnál ({0}) ne kérdezze többet</sys:String>
     <sys:String x:Key="Kh_Import" xml:space="preserve">Ismert gépek importálása ~/.ssh/known_hosts fájlból…</sys:String>
     <sys:String x:Key="Kh_ImportNone" xml:space="preserve">Nincs known_hosts fájl ezen a gépen:&#x0a;{0}&#x0a;&#x0a;Kiválasztasz egy másik fájlt?</sys:String>
     <sys:String x:Key="Kh_ImportDone" xml:space="preserve">Átvett kulcsok: {0}&#x0a;Már ismert, azonos: {1}&#x0a;Már ismert, de ELTÉRŐ: {2} (a mentett marad, a következő csatlakozáskor figyelmeztetést kapsz)&#x0a;Titkosított (hashed) gépnév, nem átvehető: {3}&#x0a;Kihagyva (minták, @cert-authority, hibás sor): {4}</sys:String>
@@ -560,6 +563,8 @@
     <sys:String x:Key="Conn_TryLegacy" xml:space="preserve">(Ha ez egy régi eszköz: Kapcsolat szerkesztése → „Régi eszköz”.)</sys:String>
     <sys:String x:Key="Session_LegacyTip" xml:space="preserve">Csak nagyon régi switchhez, routerhez, szerverhez: a program alapból nem ajánlja fel a legrégebbi, gyenge algoritmusokat (diffie-hellman-group1-sha1, 3des-cbc). Ha a kapcsolódás emiatt nem megy, kapcsold be ennél a kapcsolatnál.</sys:String>
     <sys:String x:Key="Session_Legacy" xml:space="preserve">Régi eszköz (gyenge SSH-algoritmusok engedése)</sys:String>
+    <sys:String x:Key="Session_PasteWarn" xml:space="preserve">Rákérdez többsoros beillesztés előtt</sys:String>
+    <sys:String x:Key="Session_PasteWarnTip" xml:space="preserve">A több sorból álló szöveget a legtöbb shell azonnal, soronként lefuttatja. Kikapcsolva ennél a kapcsolatnál nem kérdez (a közös bevitelnél és rejtett vezérlőkaraktereknél továbbra is igen). Az összes kapcsolatra: Eszközök menü.</sys:String>
     <sys:String x:Key="Bk_RiskyQ" xml:space="preserve">A mentésben ezeknél a kapcsolatoknál olyan indító parancs vagy tunnel van, ami most nincs használatban. Az indító parancs minden belépéskor lefut, a tunnelek csatlakozáskor elindulnak:&#x0a;&#x0a;{0}&#x0a;&#x0a;Csak akkor állítsd vissza, ha a mentés tőled származik, és ezeket ismered. Folytatod?</sys:String>
     <sys:String x:Key="Ai_ErrRedirect" xml:space="preserve">A szolgáltató másik címre irányított át. Biztonsági okból nem követem (a kulcs nem mehet más címre) – ellenőrizd a beállított címet.</sys:String>
     <sys:String x:Key="Ai_ErrTooLong" xml:space="preserve">A válasz túl hosszú lett, leállítottam (hibás vagy nem megbízható szolgáltató?).</sys:String>

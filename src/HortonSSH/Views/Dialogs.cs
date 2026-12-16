@@ -68,6 +68,22 @@ public static class Dialogs
         return result;
     }
 
+    /// <summary>Yes / No with a tick box under the text (e.g. "don't ask again"): (Yes pressed, box ticked).</summary>
+    public static async Task<(bool Yes, bool Checked)> ConfirmCheck(string title, string text, string checkLabel,
+                                                                     bool warning = false, Window? owner = null)
+    {
+        var yes = Btn("Btn_Yes", isDefault: !warning);
+        var no = Btn("Btn_No", isDefault: warning, isCancel: true);
+        var box = new CheckBox { Content = new TextBlock { Text = checkLabel, TextWrapping = TextWrapping.Wrap } };
+        var body = new StackPanel { Spacing = 10, Children = { Text(text), box } };
+        var w = Make(title, body, yes, no);
+        bool result = false;
+        yes.Click += (_, _) => { result = true; w.Close(); };
+        no.Click += (_, _) => w.Close();
+        await Show(w, owner);
+        return (result, box.IsChecked == true);
+    }
+
     /// <summary>A message with checkboxes (export / import). Returns which were ticked, or null if cancelled.</summary>
     public static async Task<bool[]?> Choices(string title, string text, Window? owner, params (string Label, bool Enabled, bool Checked)[] options)
     {

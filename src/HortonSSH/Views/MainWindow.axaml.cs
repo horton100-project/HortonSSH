@@ -51,6 +51,8 @@ public partial class MainWindow : Window
         BuildLangMenu();
         BuildLayoutMenu();
         QuickBox.ItemsSource = st.QuickHistory.ToList();
+        EnsureSessionOrder();
+        HookSessionDrag();
         RefreshSessions();
         CmdOnlyActive.IsChecked = st.CommandsOnlyActive;
         RefreshCommands();
@@ -103,6 +105,7 @@ public partial class MainWindow : Window
         MiUpdAuto.IsChecked = st.UpdateCheck && st.UpdateCheckAsked;
         MiAutoKeys.IsChecked = st.AutoKeys;
         MiVncLog.IsChecked = st.VncDebugLog;
+        MiPasteWarn.IsChecked = st.PasteWarnMultiLine;
         UpdateMenuGestures();
         Opened += async (_, _) =>
         {
@@ -207,10 +210,11 @@ public partial class MainWindow : Window
             .Where(s => filter.Length == 0
                         || s.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
                         || s.Host.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
-                        || s.ComPort.Contains(filter, StringComparison.CurrentCultureIgnoreCase))
-            .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase);
+                        || s.ComPort.Contains(filter, StringComparison.CurrentCultureIgnoreCase));
 
-        foreach (var g in list.GroupBy(s => s.Group).OrderBy(g => g.Key.Length == 0).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
+        // The user's own order (drag and drop): sessions as saved, folders as in SessionGroupOrder
+        foreach (var g in list.GroupBy(s => s.Group).OrderBy(g => g.Key.Length == 0).ThenBy(g => GroupRank(g.Key))
+                              .ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
         {
             if (g.Key.Length > 0)
             {
@@ -1741,6 +1745,15 @@ public partial class MainWindow : Window
         }
         st.AutoKeys = !st.AutoKeys;
         MiAutoKeys.IsChecked = st.AutoKeys;
+        AppData.SaveSettings();
+    }
+
+    /// <summary>Tools > ask before pasting several lines (on by default; per connection it can be switched off too).</summary>
+    void MiPasteWarn_Click(object? sender, RoutedEventArgs e)
+    {
+        var st = AppData.Settings;
+        st.PasteWarnMultiLine = !st.PasteWarnMultiLine;
+        MiPasteWarn.IsChecked = st.PasteWarnMultiLine;
         AppData.SaveSettings();
     }
 

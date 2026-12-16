@@ -145,6 +145,9 @@ public sealed class SessionEntry
     /// </summary>
     public bool LegacyAlgorithms { get; set; }
 
+    /// <summary>Several lines pasted at once go in without asking (set from the question's tick box).</summary>
+    public bool NoPasteWarning { get; set; }
+
     /// <summary>Keepalive interval in seconds, 0 = off.</summary>
     public int KeepAliveSeconds { get; set; } = 30;
 
@@ -279,6 +282,10 @@ public sealed class AppSettings
     public Dictionary<string, string> KeyBindings { get; set; } = new();
     /// <summary>Session folders (and the Favorites / Recent groups) the user closed in the side panel.</summary>
     public List<string> CollapsedGroups { get; set; } = new();
+    /// <summary>The user's order of the session folders (drag and drop); folders not in it come after, by name.</summary>
+    public List<string> SessionGroupOrder { get; set; } = new();
+    /// <summary>The session list was put in name order once (0.5.1): from then on the saved order is the user's.</summary>
+    public bool SessionOrderCustom { get; set; }
     /// <summary>Pinned command folders the user closed.</summary>
     public List<string> CollapsedCommandGroups { get; set; } = new();
     /// <summary>AI assistant (off by default). See Services.Ai.</summary>
@@ -287,6 +294,9 @@ public sealed class AppSettings
     public string LogFolder { get; set; } = "";
     /// <summary>Command panel shows only the commands meant for the active tab's session.</summary>
     public bool CommandsOnlyActive { get; set; } = true;
+    /// <summary>Ask before pasting several lines (they run at once in most shells). Off: only per-tab warnings stay
+    /// (broadcast to several tabs, hidden control characters).</summary>
+    public bool PasteWarnMultiLine { get; set; } = true;
     /// <summary>Last quick-connect addresses, newest first.</summary>
     public List<string> QuickHistory { get; set; } = new();
 

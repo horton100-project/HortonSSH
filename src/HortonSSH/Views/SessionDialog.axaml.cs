@@ -49,6 +49,7 @@ public partial class SessionDialog : Window
         UseAgentBox.IsChecked = entry.UseAgent;
         AiDisabledBox.IsChecked = entry.AiDisabled;
         LegacyBox.IsChecked = entry.LegacyAlgorithms;
+        PasteWarnBox.IsChecked = !entry.NoPasteWarning;
         UseAgentBox.IsVisible = AppData.Settings.AutoKeys; // the global switch (Tools menu) is off: nothing to choose here
         KeepAliveBox.Text = entry.KeepAliveSeconds.ToString();
         AuthPassword.IsChecked = entry.Auth == AuthKind.Password;
@@ -233,7 +234,7 @@ public partial class SessionDialog : Window
         KeepAlivePanel.IsVisible = !serial && !vnc;
         LogBox.IsVisible = !vnc;
         UseAgentBox.IsVisible = AppData.Settings.AutoKeys && !vnc;
-        AiDisabledBox.IsVisible = LegacyBox.IsVisible = !vnc;
+        AiDisabledBox.IsVisible = LegacyBox.IsVisible = PasteWarnBox.IsVisible = !vnc;
         if (vnc)
         {
             AuthPassword.IsChecked = true; // VNC: a password (no key files)
@@ -412,6 +413,7 @@ public partial class SessionDialog : Window
         Result.UseAgent = UseAgentBox.IsChecked == true;
         Result.AiDisabled = AiDisabledBox.IsChecked == true;
         Result.LegacyAlgorithms = LegacyBox.IsChecked == true;
+        Result.NoPasteWarning = PasteWarnBox.IsChecked != true;
         Result.KeepAliveSeconds = keepAlive;
         Result.ProxyType = proxyKind;
         if (proxyKind != ProxyKind.None)
