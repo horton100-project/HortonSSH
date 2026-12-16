@@ -2,7 +2,7 @@
 
 <img src="docs/HortonSSH-1024.png" width="128" align="right" alt="Horton SSH logo">
 
-**[Magyar leírás](README.hu.md)** · **[Code signing policy](CODE_SIGNING.md)** · **[Privacy](CODE_SIGNING.md#privacy-policy)**
+**[Magyar leírás](README.hu.md)** · **[Manual](docs/manual/en/README.md)** · **[Code signing policy](CODE_SIGNING.md)** · **[Privacy](CODE_SIGNING.md#privacy-policy)**
 
 A free, open-source SSH client for **Windows, Linux and macOS**: saved sessions on the left, tabbed terminals in the middle,
 and **your own pinned commands** on the right – the commands you need now and then but keep forgetting.

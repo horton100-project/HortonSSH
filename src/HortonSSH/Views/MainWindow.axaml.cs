@@ -1893,6 +1893,10 @@ public partial class MainWindow : Window
         UpdBanner.IsVisible = true;
     }
 
+    /// <summary>Help > Manual: the manual on GitHub, in the interface's language.</summary>
+    void Manual_Click(object? sender, RoutedEventArgs e) =>
+        Updater.OpenPage($"https://github.com/{Updater.Repo}/blob/main/docs/manual/{(Loc.Current == "hu" ? "hu" : "en")}/README.md");
+
     void UpdWhatsNew_Click(object? sender, RoutedEventArgs e) => Updater.OpenPage(_update?.PageUrl ?? Updater.ReleasesPage);
 
     void UpdLater_Click(object? sender, RoutedEventArgs e) => UpdBanner.IsVisible = false;

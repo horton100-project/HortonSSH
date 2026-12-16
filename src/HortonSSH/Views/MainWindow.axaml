@@ -58,6 +58,7 @@
                 <MenuItem Header="{DynamicResource Bk_Menu}" Click="Backup_Click"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource Mn_Help}">
+                <MenuItem Header="{DynamicResource Mn_Manual}" Click="Manual_Click"/>
                 <MenuItem Header="{DynamicResource Mn_Shortcuts}" Click="Shortcuts_Click"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource Upd_MenuCheck}" Click="UpdCheck_Click"/>

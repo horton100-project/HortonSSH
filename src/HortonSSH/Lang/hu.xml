@@ -447,6 +447,7 @@
     <sys:String x:Key="Layout_classic" xml:space="preserve">Klasszikus (0.3)</sys:String>
     <sys:String x:Key="Layout_Restart" xml:space="preserve">Az új elrendezés a program újraindítása után lép életbe.&#x0a;&#x0a;Újraindítod most?</sys:String>
     <sys:String x:Key="Mn_Language" xml:space="preserve">Nyelv</sys:String>
+    <sys:String x:Key="Mn_Manual" xml:space="preserve">Kézikönyv</sys:String>
     <sys:String x:Key="Mn_Shortcuts" xml:space="preserve">Gyorsbillentyűk</sys:String>
     <sys:String x:Key="Km_new" xml:space="preserve">Új kapcsolat</sys:String>
     <sys:String x:Key="Km_quick" xml:space="preserve">Gyors csatlakozás</sys:String>

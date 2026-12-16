@@ -21,4 +21,4 @@ Ez a kézikönyv a Horton SSH **0.5.1-es** verziójához készült. A program in
 12. [Hibaelhárítás](12-hibaelharitas.md)
 13. [Fejlesztőknek](13-fejlesztoknek.md) – felépítés, fordítás, fordítás más nyelvre, kiadás
 
-A program felülete magyar és angol nyelvű (*Nézet → Nyelv*). A kézikönyvben a menüpontok a magyar felület szerint szerepelnek.
+A program felülete magyar és angol nyelvű (*Nézet → Nyelv*). A kézikönyvben a menüpontok a magyar felület szerint szerepelnek. Angol változat: [../en](../en/README.md).
