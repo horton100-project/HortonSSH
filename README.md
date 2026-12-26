@@ -11,6 +11,8 @@ and **your own pinned commands** on the right – the commands you need now and 
 
 ![Horton SSH: split view with two terminals and the pinned commands panel](docs/screenshot-en.png)
 
+📣 **News and updates on Facebook** (in Hungarian): [Horton 100 Gaming Tech](https://www.facebook.com/profile.php?id=61552259891042)
+
 ## Download and start
 
 Download from the [latest release](../../releases/latest). No installation and no .NET runtime needed.

@@ -11,6 +11,8 @@ jobbra pedig **a saját kitűzött parancsaid** – azok, amikre időnként szü
 
 ![Horton SSH: osztott nézet két terminállal és a kitűzött parancsok panelje](docs/screenshot-hu.png)
 
+📣 **Hírek és új verziók a Facebookon:** [Horton 100 Gaming Tech](https://www.facebook.com/profile.php?id=61552259891042)
+
 ## Letöltés és indítás
 
 A [legutóbbi kiadás](../../releases/latest) oldaláról tölthető le. Nem kell telepíteni, és .NET sem kell hozzá.
